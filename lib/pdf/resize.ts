@@ -1,4 +1,5 @@
 import { PDFDocument } from "pdf-lib";
+import { embedVisiblePage, drawVisiblePage, visiblePageGeometry } from "./page-geometry";
 
 export type TargetPageSize = "a4" | "a3" | "letter" | "legal" | "custom";
 export type ResizeOrientation = "auto" | "portrait" | "landscape";
@@ -29,7 +30,7 @@ export async function resizePdfPages(
 
   let baseDimensions: { width: number; height: number };
   if (pageSize === "custom") {
-    if (!customWidth || customWidth <= 0 || !customHeight || customHeight <= 0) {
+    if (!Number.isFinite(customWidth) || customWidth <= 0 || !Number.isFinite(customHeight) || customHeight <= 0) {
       throw new Error("Custom page dimensions must be greater than 0 points.");
     }
     baseDimensions = { width: customWidth, height: customHeight };
@@ -41,13 +42,13 @@ export async function resizePdfPages(
     throw new Error("Invalid target page size.");
   }
 
-  const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const srcDoc = await PDFDocument.load(pdfBytes);
   const outDoc = await PDFDocument.create();
   const totalPages = srcDoc.getPageCount();
 
   for (let i = 0; i < totalPages; i++) {
     const srcPage = srcDoc.getPage(i);
-    const { width: srcW, height: srcH } = srcPage.getSize();
+    const { width: srcW, height: srcH } = visiblePageGeometry(srcPage);
 
     // Determine target orientation
     let targetW = baseDimensions.width;
@@ -72,7 +73,7 @@ export async function resizePdfPages(
     }
 
     // Embed source page
-    const embeddedPage = await outDoc.embedPage(srcPage);
+    const embeddedPage = await embedVisiblePage(outDoc, srcPage);
 
     // Compute proportional fit
     const scale = Math.min(targetW / srcW, targetH / srcH);
@@ -82,12 +83,7 @@ export async function resizePdfPages(
     const offsetY = (targetH - scaledH) / 2;
 
     const outPage = outDoc.addPage([targetW, targetH]);
-    outPage.drawPage(embeddedPage, {
-      x: offsetX,
-      y: offsetY,
-      width: scaledW,
-      height: scaledH,
-    });
+    drawVisiblePage(outPage, embeddedPage, offsetX, offsetY, scale);
 
     if (onProgress) {
       onProgress(i + 1, totalPages);

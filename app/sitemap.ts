@@ -1,8 +1,9 @@
 import { MetadataRoute } from "next";
 import { PDF_TOOLS } from "@/lib/tools-data";
+import { SITE_CONFIG } from "@/lib/site-config";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://editmypdf.co.in";
+  const baseUrl = SITE_CONFIG.url;
 
   // Core informational pages
   const staticRoutes: MetadataRoute.Sitemap = [

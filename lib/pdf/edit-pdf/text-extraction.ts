@@ -206,7 +206,8 @@ export interface HarvestedFont {
   registered: boolean;
 }
 
-const harvestCache = new Map<string, HarvestedFont>();
+const harvestCache = new WeakMap<object, Map<string, HarvestedFont>>();
+let nextEmbeddedFamily = 0;
 
 function sanitizeFamily(s: string): string {
   return s.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 40) || "EmbFont";
@@ -226,12 +227,16 @@ export async function harvestEmbeddedFont(
   pageNumber: number,
   fontKey: string
 ): Promise<HarvestedFont | null> {
-  const cacheKey = `${pageNumber}::${fontKey}`;
-  const cached = harvestCache.get(cacheKey);
+  const commonObjs = page?.commonObjs;
+  if (!commonObjs || typeof commonObjs.get !== "function") return null;
+  let documentFonts = harvestCache.get(commonObjs);
+  if (!documentFonts) {
+    documentFonts = new Map();
+    harvestCache.set(commonObjs, documentFonts);
+  }
+  const cached = documentFonts.get(fontKey);
   if (cached) return cached;
   try {
-    const commonObjs = page?.commonObjs;
-    if (!commonObjs || typeof commonObjs.get !== "function") return null;
     let fontObj: any = null;
     try {
       fontObj = commonObjs.get(fontKey);
@@ -245,12 +250,12 @@ export async function harvestEmbeddedFont(
     const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
     if (bytes.length < 100 || bytes.length > 8 * 1024 * 1024) return null;
     if (!looksLikeEmbeddableFont(bytes)) return null;
-    const family = `EditPdfEmb-${pageNumber}-${sanitizeFamily(stripSubsetPrefix(fontKey))}`;
+    const family = `EditPdfEmb-${++nextEmbeddedFamily}-${pageNumber}-${sanitizeFamily(stripSubsetPrefix(fontKey))}`;
     const copy = new Uint8Array(bytes.length);
     copy.set(bytes);
-    const registered = await registerEmbeddedFontFace(family, copy);
+    const registered = await registerEmbeddedFontFace(family, copy, { bold: fontObj.bold || fontObj.black || detectBoldFromName(fontObj.name || ""), italic: fontObj.italic || detectItalicFromName(fontObj.name || "") });
     const result: HarvestedFont = { family, bytes: copy, registered };
-    harvestCache.set(cacheKey, result);
+    documentFonts.set(fontKey, result);
     return result;
   } catch {
     return null;
@@ -347,7 +352,7 @@ export async function extractPageBlocks(
           const lastRun = rawRuns[rawRuns.length - 1];
           if (!lastRun.str.endsWith(" ")) {
             lastRun.str += " ";
-            const w = typeof item.width === "number" && item.width > 0 ? item.width : lastRun.fontSize * 0.25;
+            const w = typeof item.width === "number" && Number.isFinite(item.width) && item.width > 0 ? item.width : lastRun.fontSize * 0.25;
             lastRun.width += w;
           }
         }
@@ -369,9 +374,9 @@ export async function extractPageBlocks(
       const styleObj = styles[fontKey] ?? {};
       const effectiveName: string = styleObj.fontFamily || fontKey;
       const fontFamily: string = effectiveName;
-      const ascent = typeof styleObj.ascent === "number" ? styleObj.ascent : 0.8;
-      const descent = typeof styleObj.descent === "number" ? Math.abs(styleObj.descent) : 0.25;
-      const w = typeof item.width === "number" && item.width > 0 ? item.width : fontSize * 0.5 * str.length;
+      const ascent = typeof styleObj.ascent === "number" && Number.isFinite(styleObj.ascent) ? styleObj.ascent : 0.8;
+      const descent = typeof styleObj.descent === "number" && Number.isFinite(styleObj.descent) ? Math.abs(styleObj.descent) : 0.25;
+      const w = typeof item.width === "number" && Number.isFinite(item.width) && item.width > 0 ? item.width : fontSize * 0.5 * str.length;
 
       rawRuns.push({
         str,
@@ -406,7 +411,7 @@ export async function extractPageBlocks(
     }
 
     // Resolve bold/italic + embedded fonts per distinct font key (cached).
-    const fontMeta = new Map<string, { bold: boolean; italic: boolean; harvested: HarvestedFont | null }>();
+    const fontMeta = new Map<string, { bold: boolean; italic: boolean; fontName: string; harvested: HarvestedFont | null }>();
     for (const run of rawRuns) {
       let meta = fontMeta.get(run.fontKey);
       if (!meta) {
@@ -434,11 +439,15 @@ export async function extractPageBlocks(
         } catch {
           /* font not resolved yet — retry after render */
         }
-        meta = { bold, italic, harvested };
+        bold = bold || detectBoldFromName(run.fontName);
+        italic = italic || detectItalicFromName(run.fontName);
+        meta = { bold, italic, fontName: run.fontName, harvested };
         fontMeta.set(run.fontKey, meta);
       }
       run.bold = meta.bold;
       run.italic = meta.italic;
+      run.fontName = meta.fontName;
+      run.fontFamily = meta.fontName;
       if (meta.harvested) {
         run.hasEmbeddedFont = meta.harvested.registered;
         run.embeddedFamily = meta.harvested.family;
@@ -460,7 +469,7 @@ export async function extractPageBlocks(
 
 function fontKeyOf(r: RawRun): string {
   const sizeBucket = Math.round(r.fontSize * 2) / 2;
-  return `${r.fontName}|${sizeBucket}|${r.rotation}|${r.colorHex}`;
+  return `${r.fontKey}|${sizeBucket}|${r.rotation}|${r.colorHex}`;
 }
 
 /** Local bbox corners of a run (rotated), then unioned axis-aligned. */
@@ -526,7 +535,7 @@ function groupRunsIntoBlocks(runs: RawRun[], srcPageIndex: number): TextBlock[] 
       gap <= Math.max(1.5, Math.min(r.fontSize * 0.45, 5))
     );
 
-    const sameLine = sameRotation && sameBaseline && sameFontSize && isAdjacentWord;
+    const sameLine = last && last.key === key && sameRotation && sameBaseline && sameFontSize && isAdjacentWord;
     if (sameLine) {
       const gap = r.x - last.endX;
       // In typography and PDF extraction, word spaces range from 0.12 to 0.35 * fontSize.
@@ -577,9 +586,15 @@ function buildBlock(lines: GroupedLine[], srcPageIndex: number, index: number): 
   const lineHeight = gaps.length > 0 ? gaps[Math.floor(gaps.length / 2)] : first.fontSize * 1.2;
 
   const totalChars = Math.max(1, text.replace(/\n/g, "").length);
-  const approxWidth = maxX - minX;
+  const rawW = maxX - minX;
+  const approxWidth = Number.isFinite(rawW) && rawW > 0 ? rawW : first.fontSize * 0.5 * totalChars;
   const perChar = approxWidth / totalChars;
   const charWidths = text.split("").map((ch) => (ch === "\n" ? 0 : perChar));
+
+  const safeBoxX = Number.isFinite(minX) ? minX : lines[0].x;
+  const safeBoxY = Number.isFinite(minY) ? minY : lines[0].y;
+  const safeBoxW = Number.isFinite(rawW) && rawW > 0 ? Math.max(1, rawW) : Math.max(1, approxWidth);
+  const safeBoxH = Number.isFinite(maxY - minY) && (maxY - minY) > 0 ? Math.max(1, maxY - minY) : Math.max(1, first.fontSize * 1.2);
 
   return {
     id: `b${srcPageIndex}-${index}-${newOverlayId("blk").slice(-6)}`,
@@ -587,10 +602,10 @@ function buildBlock(lines: GroupedLine[], srcPageIndex: number, index: number): 
     text,
     x: lines[0].x,
     y: lines[0].y,
-    boxX: minX,
-    boxY: minY,
-    boxW: Math.max(1, maxX - minX),
-    boxH: Math.max(1, maxY - minY),
+    boxX: safeBoxX,
+    boxY: safeBoxY,
+    boxW: safeBoxW,
+    boxH: safeBoxH,
     fontName: first.fontName,
     fontFamily: first.fontFamily,
     fontKey: first.fontKey,
@@ -604,7 +619,7 @@ function buildBlock(lines: GroupedLine[], srcPageIndex: number, index: number): 
     lineHeight,
     width: approxWidth,
     charWidths,
-    hasEmbeddedFont: !!first.embeddedFamily,
+    hasEmbeddedFont: !!first.hasEmbeddedFont,
     embeddedFamily: first.embeddedFamily,
     embeddedBytes: first.embeddedBytes,
     matchedFontId: matchBundledFontId(first.fontName, text),

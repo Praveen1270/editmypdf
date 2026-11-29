@@ -1,212 +1,116 @@
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, rgb } from "pdf-lib";
+import { createTextLayout, TextStyle } from "./text-layout";
 
 export interface HtmlToPdfOptions {
-  pageSize?: "a4" | "letter";
-  fontSize?: number;
-  margin?: number;
+  pageSize?: "a4" | "letter"; fontSize?: number; margin?: number; title?: string;
 }
-
 const PAGE = { a4: { w: 595.28, h: 841.89 }, letter: { w: 612, h: 792 } };
 
-function safeFontText(text: string, font: any): string {
-  if (!text) return "";
-  const normalized = text
-    .replace(/[\u2192\u279E\u2794]/g, "->")
-    .replace(/[\u2190]/g, "<-")
-    .replace(/[\u2194]/g, "<->")
-    .replace(/[\u2013]/g, "-")
-    .replace(/[\u2014]/g, "--")
-    .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
-    .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
-    .replace(/[\u2026]/g, "...")
-    .replace(/[\u2022\u25CF\u25CB\u25AA]/g, "*")
-    .replace(/[\u00B7]/g, "|")
-    .replace(/[\u2713\u2714]/g, "[x]")
-    .replace(/[\u2717\u2718]/g, "[ ]");
-
-  let result = "";
-  for (let i = 0; i < normalized.length; i++) {
-    const char = normalized[i];
-    try {
-      font.encodeText(char);
-      result += char;
-    } catch {
-      result += " ";
-    }
-  }
-  return result;
-}
-
-/**
- * Converts an HTML string to a paginated PDF by walking the DOM.
- */
+/** Semantic HTML export. Embedded PNG/JPEG images are supported; remote content is never fetched. */
 export async function htmlToPdf(html: string, options: HtmlToPdfOptions = {}): Promise<Uint8Array> {
   const { pageSize = "a4", fontSize = 11, margin = 50 } = options;
   const base = PAGE[pageSize];
-  const pw = base.w, ph = base.h;
-  const usableW = pw - 2 * margin;
-
+  if (!base || !Number.isFinite(fontSize) || fontSize < 1 || fontSize > 72 || !Number.isFinite(margin) || margin < 0 || margin * 2 + fontSize * 2 >= Math.min(base.w, base.h)) throw new Error("Choose valid page dimensions, font size (1–72), and printable margins.");
+  const dom = new DOMParser().parseFromString(html, "text/html");
+  dom.querySelectorAll("script,style,noscript,iframe,object,template").forEach(el => el.remove());
   const doc = await PDFDocument.create();
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const italic = await doc.embedFont(StandardFonts.HelveticaOblique);
-  const mono = await doc.embedFont(StandardFonts.Courier);
-
-  const parser = new DOMParser();
-  const dom = parser.parseFromString(html, "text/html");
-
-  let page = doc.addPage([pw, ph]);
-  let y = ph - margin;
-
-  const newPage = () => { page = doc.addPage([pw, ph]); y = ph - margin; };
-  const ensure = (h: number) => { if (y - h < margin) newPage(); };
-
-  const drawWrapped = (text: string, size: number, f: any, color = rgb(0, 0, 0), indent = 0) => {
-    const sanitized = safeFontText(text, f);
-    const words = sanitized.split(/\s+/);
-    let line = "";
-    const lh = size + 4;
-    const startX = margin + indent;
-    const maxW = usableW - indent;
-    const flush = (ln: string) => {
-      if (!ln.trim()) return;
-      ensure(lh);
-      const safeLn = safeFontText(ln, f);
-      page.drawText(safeLn, { x: startX, y: y - size, size, font: f, color });
-      y -= lh;
-    };
-    for (const w of words) {
-      const test = line ? line + " " + w : w;
-      let width = 0;
-      try {
-        width = f.widthOfTextAtSize(test, size);
-      } catch {
-        const safeTest = safeFontText(test, f);
-        width = f.widthOfTextAtSize(safeTest, size);
-      }
-      if (width > maxW && line) { flush(line); line = w; }
-      else line = test;
+  if (options.title) doc.setTitle(options.title);
+  const layout = await createTextLayout(doc, dom.body.textContent || "");
+  const { w, h } = base, usableW = w - margin * 2;
+  let page = doc.addPage([w, h]), y = h - margin;
+  const newPage = () => { page = doc.addPage([w, h]); y = h - margin; };
+  const ensure = (height: number) => { if (y - height < margin) newPage(); };
+  const text = (value: string, size = fontSize, style: TextStyle = "normal", indent = 0) => {
+    for (const line of layout.wrap(value, usableW - indent, size, style)) {
+      ensure(size + 4); layout.draw(page, line, margin + indent, y - size, size, style); y -= size + 4;
     }
-    if (line) flush(line);
   };
-
-  const walk = (node: Node, ctx: { size: number; font: any; color: any; indent: number }) => {
-    if (node.nodeType === Node.TEXT_NODE) {
-      const txt = (node.textContent || "").replace(/\s+/g, " ");
-      if (txt.trim()) drawWrapped(txt, ctx.size, ctx.font, ctx.color, ctx.indent);
-      return;
-    }
-    if (node.nodeType !== Node.ELEMENT_NODE) return;
-    const el = node as Element;
-    const tag = el.tagName.toLowerCase();
-
-    if (tag === "h1" || tag === "h2" || tag === "h3" || tag === "h4") {
-      const level = parseInt(tag[1]);
-      const size = Math.max(12, 20 - (level - 1) * 2);
-      y -= 4;
-      const txt = el.textContent || "";
-      drawWrapped(txt, size, bold, rgb(0, 0, 0), ctx.indent);
-      y -= 4;
-      return; // don't recurse (text already consumed)
-    }
-    if (tag === "p") {
-      const txt = el.textContent || "";
-      drawWrapped(txt, ctx.size, ctx.font, ctx.color, ctx.indent);
-      y -= 6;
-      return;
-    }
-    if (tag === "br") { y -= ctx.size + 4; return; }
-    if (tag === "hr") {
-      ensure(6);
-      page.drawLine({ start: { x: margin, y }, end: { x: pw - margin, y }, thickness: 0.5, color: rgb(0.7, 0.7, 0.7) });
-      y -= 8;
-      return;
-    }
-    if (tag === "pre" || tag === "code") {
-      const code = el.textContent || "";
-      for (const line of code.split("\n")) {
-        ensure(ctx.size + 2);
-        page.drawRectangle({ x: margin + ctx.indent, y: y - ctx.size - 2, width: usableW - ctx.indent, height: ctx.size + 4, color: rgb(0.95, 0.95, 0.95) });
-        page.drawText(safeFontText(line || " ", mono), { x: margin + ctx.indent + 4, y: y - ctx.size, size: ctx.size - 1, font: mono, color: rgb(0.2, 0.2, 0.2) });
-        y -= ctx.size + 2;
-      }
-      y -= 6;
-      return;
-    }
-    if (tag === "ul" || tag === "ol") {
-      let idx = 1;
-      for (const child of Array.from(el.children)) {
-        if (child.tagName.toLowerCase() === "li") {
-          const bullet = tag === "ol" ? `${idx}. ` : "• ";
-          const txt = child.textContent || "";
-          drawWrapped(bullet + txt, ctx.size, ctx.font, ctx.color, ctx.indent + 12);
-          y -= 2;
-          idx++;
-        } else {
-          walk(child, ctx);
-        }
-      }
-      y -= 4;
-      return;
-    }
-    if (tag === "blockquote") {
-      const prevIndent = ctx.indent;
-      ctx.indent += 12;
-      for (const child of Array.from(el.childNodes)) walk(child, { ...ctx, font: italic, color: rgb(0.3, 0.3, 0.3) });
-      ctx.indent = prevIndent;
-      y -= 4;
-      return;
-    }
-    if (tag === "table") {
-      const rows: string[][] = [];
-      for (const tr of Array.from(el.querySelectorAll("tr"))) {
-        const cells: string[] = [];
-        for (const td of Array.from(tr.querySelectorAll("th, td"))) {
-          cells.push((td.textContent || "").trim());
-        }
-        rows.push(cells);
-      }
-      if (rows.length > 0) {
-        const colCount = rows.reduce((m, r) => Math.max(m, r.length), 0);
-        const colW = usableW / colCount;
-        const rh = ctx.size + 4;
-        // header
-        let x = margin + ctx.indent;
-        page.drawRectangle({ x: margin + ctx.indent, y: y - rh + 2, width: usableW - ctx.indent, height: rh, color: rgb(0.88, 0.88, 0.88) });
-        for (let c = 0; c < colCount; c++) {
-          page.drawText(safeFontText(String(rows[0][c] ?? "").slice(0, 30), bold), { x: x + 3, y: y - ctx.size, size: ctx.size, font: bold, color: rgb(0, 0, 0) });
-          page.drawRectangle({ x, y: y - rh + 2, width: colW, height: rh, borderColor: rgb(0.6, 0.6, 0.6), borderWidth: 0.5 });
-          x += colW;
-        }
-        y -= rh;
-        for (let r = 1; r < rows.length; r++) {
-          if (y < margin + rh) newPage();
-          x = margin + ctx.indent;
-          for (let c = 0; c < colCount; c++) {
-            page.drawText(safeFontText(String(rows[r][c] ?? "").slice(0, 30), font), { x: x + 3, y: y - ctx.size, size: ctx.size, font, color: rgb(0, 0, 0) });
-            page.drawRectangle({ x, y: y - rh + 2, width: colW, height: rh, borderColor: rgb(0.7, 0.7, 0.7), borderWidth: 0.5 });
-            x += colW;
+  const inline = (el: Node, size: number, style: TextStyle, indent: number) => {
+    let x = margin + indent;
+    const emit = (node: Node, face: TextStyle) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        for (const token of (node.textContent || "").replace(/\s+/g, " ").split(/(\s+)/).filter(Boolean)) {
+          const chunks = layout.wrap(token, usableW - indent, size, face);
+          for (let i = 0; i < chunks.length; i++) {
+            const chunk = chunks[i], width = layout.measure(chunk, size, face);
+            if (i || (x > margin + indent && x + width > w - margin)) { y -= size + 4; x = margin + indent; }
+            if (x === margin + indent && !chunk.trim()) continue;
+            ensure(size + 4); layout.draw(page, chunk, x, y - size, size, face); x += width;
           }
-          y -= rh;
         }
-        y -= 6;
+        return;
       }
-      return;
-    }
-    if (tag === "img") {
-      // skip images (would need fetch; keep private)
-      return;
-    }
-    // default: recurse
-    for (const child of Array.from(el.childNodes)) {
-      walk(child, ctx);
-    }
+      if (node.nodeType !== Node.ELEMENT_NODE) return;
+      const tag = (node as Element).tagName.toLowerCase();
+      if (tag === "br") { y -= size + 4; x = margin + indent; return; }
+      const next = /^(strong|b)$/.test(tag) ? "bold" : /^(em|i)$/.test(tag) ? "italic" : tag === "code" ? "mono" : face;
+      node.childNodes.forEach(child => emit(child, next));
+    };
+    emit(el, style); y -= size + 8;
   };
-
-  const body = dom.body;
-  for (const child of Array.from(body.childNodes)) {
-    walk(child, { size: fontSize, font, color: rgb(0, 0, 0), indent: 0 });
-  }
-
-  return await doc.save({ useObjectStreams: true });
+  const table = (el: Element, indent: number) => {
+    const rows = Array.from(el.querySelectorAll("tr")).filter(tr => tr.closest("table") === el).map(tr => Array.from(tr.children).filter(td => /^(TH|TD)$/.test(td.tagName)).map(td => td.textContent || ""));
+    const cols = Math.max(0, ...rows.map(r => r.length));
+    if (!cols) return;
+    const cellW = (usableW - indent) / cols, padding = 4, lh = fontSize + 4;
+    if (cellW <= padding * 2 + fontSize) throw new Error("This table has too many columns to fit. Reduce the font size or column count.");
+    const isHeader = !!el.querySelector("tr")?.querySelector("th");
+    const prepared = rows.map((row, r) => Array.from({ length: cols }, (_, c) => layout.wrap(row[c] || "", cellW - padding * 2, fontSize, r === 0 && isHeader ? "bold" : "normal")));
+    const headerCount = Math.max(...prepared[0].map(c => c.length));
+    const canRepeat = isHeader && headerCount * lh + padding * 2 < (h - margin * 2) / 2;
+    const chunk = (cells: string[][], offset: number, count: number, header: boolean) => {
+      const height = count * lh + padding * 2;
+      for (let c = 0; c < cols; c++) {
+        const x = margin + indent + c * cellW;
+        page.drawRectangle({ x, y: y - height, width: cellW, height, borderWidth: .5, borderColor: rgb(.7, .7, .7), ...(header ? { color: rgb(.92, .92, .92) } : {}) });
+        for (let n = 0; n < count; n++) layout.draw(page, cells[c][offset + n] || "", x + padding, y - padding - fontSize - n * lh, fontSize, header ? "bold" : "normal");
+      }
+      y -= height;
+    };
+    const continuePage = (header: boolean) => { newPage(); if (!header && canRepeat) chunk(prepared[0], 0, headerCount, true); };
+    for (let r = 0; r < prepared.length; r++) {
+      const cells = prepared[r], count = Math.max(...cells.map(c => c.length)), header = r === 0 && isHeader;
+      const height = count * lh + padding * 2;
+      if (height <= h - margin * 2 && y - height < margin && y < h - margin) continuePage(header);
+      let offset = 0;
+      while (offset < count) {
+        const available = Math.floor((y - margin - padding * 2) / lh);
+        if (available < 1) { continuePage(header); continue; }
+        const n = Math.min(available, count - offset); chunk(cells, offset, n, header); offset += n;
+        if (offset < count) continuePage(header);
+      }
+    }
+    y -= 8;
+  };
+  const walk = async (node: Node, indent = 0): Promise<void> => {
+    if (node.nodeType === Node.TEXT_NODE) { if (node.textContent?.trim()) text(node.textContent.trim(), fontSize, "normal", indent); return; }
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    const el = node as Element, tag = el.tagName.toLowerCase();
+    if ((el as HTMLElement).style?.display === "none" || el.hasAttribute("hidden")) return;
+    if (/^h[1-6]$/.test(tag)) { y -= 4; text(el.textContent || "", Math.max(fontSize, 22 - Number(tag[1]) * 2), "bold", indent); y -= 4; return; }
+    if (tag === "p") { inline(el, fontSize, "normal", indent); for (const image of Array.from(el.querySelectorAll("img"))) await walk(image, indent); return; }
+    if (tag === "pre") { text(el.textContent || "", Math.max(1, fontSize - 1), "mono", indent); y -= 6; return; }
+    if (tag === "table") { table(el, indent); return; }
+    if (tag === "ul" || tag === "ol") {
+      let n = Number(el.getAttribute("start") || 1);
+      for (const li of Array.from(el.children)) { if (li.tagName !== "LI") continue; text((tag === "ol" ? `${n++}. ` : "• ") + (li.textContent || ""), fontSize, "normal", indent + 12); y -= 2; }
+      return;
+    }
+    if (tag === "blockquote") { for (const child of Array.from(el.childNodes)) await walk(child, indent + 12); return; }
+    if (tag === "br") { y -= fontSize + 4; return; }
+    if (tag === "hr") { ensure(12); page.drawLine({ start: { x: margin + indent, y }, end: { x: w - margin, y }, color: rgb(.7, .7, .7), thickness: .5 }); y -= 12; return; }
+    if (tag === "img") {
+      const src = el.getAttribute("src") || "";
+      if (/^data:image\/(png|jpe?g);base64,/i.test(src)) {
+        const bytes = Uint8Array.from(atob(src.split(",")[1]), c => c.charCodeAt(0));
+        const image = /^data:image\/png/i.test(src) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+        const scale = Math.min(1, (usableW - indent) / image.width, (h - margin * 2) / image.height);
+        const iw = image.width * scale, ih = image.height * scale; ensure(ih); page.drawImage(image, { x: margin + indent, y: y - ih, width: iw, height: ih }); y -= ih + 8;
+      } else if (el.getAttribute("alt")) text(`[Image: ${el.getAttribute("alt")}]`, fontSize, "italic", indent);
+      return;
+    }
+    for (const child of Array.from(el.childNodes)) await walk(child, indent);
+  };
+  for (const child of Array.from(dom.body.childNodes)) await walk(child);
+  return doc.save({ useObjectStreams: true });
 }

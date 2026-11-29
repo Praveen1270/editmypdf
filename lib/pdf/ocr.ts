@@ -1,6 +1,7 @@
 import { PDFDocument, rgb } from "pdf-lib";
 import { getPdfJs } from "./pdf-loader";
 import Tesseract from "tesseract.js";
+import { createTextLayout } from "./text-layout";
 
 export interface OcrOptions {
   language?: string;
@@ -25,12 +26,16 @@ export async function ocrPdf(
 ): Promise<OcrResult> {
   const { language = "eng", dpi = 250, mode = "searchable-pdf", onProgress } = options;
 
+  if (!Number.isFinite(dpi) || dpi < 36 || dpi > 600) throw new Error("Choose OCR resolution between 36 and 600 DPI.");
   const pdfjs = await getPdfJs();
   const task = pdfjs.getDocument({ data: pdfBytes.slice() });
   const srcDoc = await task.promise;
   const totalPages = srcDoc.numPages;
 
-  const worker = await Tesseract.createWorker(language, 1, {
+  const canvases = new Set<HTMLCanvasElement>();
+  let worker: Awaited<ReturnType<typeof Tesseract.createWorker>> | undefined;
+  try {
+  worker = await Tesseract.createWorker(language, 1, {
     logger: (m: any) => {
       // progress logging
     },
@@ -50,9 +55,10 @@ export async function ocrPdf(
     const scale = dpi / 72;
     const viewport = page.getViewport({ scale });
 
-    const canvas = document.createElement("canvas");
+    const canvas = document.createElement("canvas"); canvases.add(canvas);
     canvas.width = Math.floor(viewport.width);
     canvas.height = Math.floor(viewport.height);
+    if (canvas.width * canvas.height > 64_000_000) throw new Error("This page is too large for OCR at this resolution. Choose a lower DPI.");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) throw new Error("Canvas unavailable");
 
@@ -72,21 +78,23 @@ export async function ocrPdf(
     ctx.putImageData(imgData, 0, 0);
 
     onProgress?.(p, totalPages, `Recognizing page ${p}…`);
-    const { data: ocrData } = await worker.recognize(canvas);
+    const { data: ocrData } = await worker.recognize(canvas, {}, { text: true, blocks: true });
+    const words = ocrData.blocks?.flatMap(block => block.paragraphs.flatMap(paragraph => paragraph.lines.flatMap(line => line.words))) ?? [];
     const pageText = ocrData.text || "";
     fullText += `\n===== Page ${p} =====\n${pageText}\n`;
 
-    for (const w of (ocrData as any).words || []) {
+    for (const w of words) {
       totalConf += w.confidence || 0;
       wordCount++;
     }
 
     if (mode === "searchable-pdf" && outDoc) {
       // Render original (color) page image for visual fidelity
-      const origCanvas = document.createElement("canvas");
+      const origCanvas = document.createElement("canvas"); canvases.add(origCanvas);
       origCanvas.width = Math.floor(viewport.width);
       origCanvas.height = Math.floor(viewport.height);
       const octx = origCanvas.getContext("2d");
+      if (!octx) throw new Error("Canvas unavailable");
       if (octx) {
         octx.fillStyle = "#ffffff";
         octx.fillRect(0, 0, origCanvas.width, origCanvas.height);
@@ -104,31 +112,23 @@ export async function ocrPdf(
       // Scale factor from canvas (dpi) to page points
       const sx = unscaled.width / canvas.width;
       const sy = unscaled.height / canvas.height;
-      for (const w of (ocrData as any).words || []) {
+      const layout = await createTextLayout(outDoc, words.map(w => w.text).join(" "));
+      for (const w of words) {
         const b = w.bbox;
         const x = b.x0 * sx;
         const y = unscaled.height - b.y1 * sy;
         const wPt = (b.x1 - b.x0) * sx;
         const hPt = (b.y1 - b.y0) * sy;
         const fontSize = Math.max(6, hPt * 0.85);
-        try {
-          outPage.drawText(w.text, {
-            x,
-            y,
-            size: fontSize,
-            color: rgb(0, 0, 0),
-            opacity: 0,
-          });
-        } catch {
-          /* skip unencodable glyphs */
-        }
+        const measured = layout.measure(w.text, fontSize);
+        const fittedSize = measured > 0 ? Math.min(fontSize, fontSize * wPt / measured) : fontSize;
+        layout.draw(outPage, w.text, x, y, Math.max(.1, fittedSize), "normal", rgb(0,0,0), 0);
         void wPt;
       }
     }
   }
 
-  await worker.terminate();
-  await srcDoc.destroy();
+
 
   const result: OcrResult = {
     text: fullText.trim(),
@@ -147,4 +147,8 @@ export async function ocrPdf(
   }
 
   return result;
+  } finally {
+    for (const canvas of canvases) { canvas.width = 0; canvas.height = 0; }
+    try { await worker?.terminate(); } finally { await srcDoc.destroy(); }
+  }
 }

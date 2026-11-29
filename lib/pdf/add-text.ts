@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { inVisiblePage } from "./page-geometry";
 
 export type TextPositionPreset = "header" | "footer" | "center" | "custom";
 
@@ -51,7 +52,7 @@ export async function addTextToPdf(
     throw new Error("Text content cannot be empty.");
   }
 
-  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const { r, g, b } = hexToRgb(colorHex);
   const color = rgb(r, g, b);
@@ -61,7 +62,7 @@ export async function addTextToPdf(
   for (const pageIdx of pageIndices) {
     if (pageIdx < 0 || pageIdx >= totalPages) continue;
     const page = doc.getPage(pageIdx);
-    const { width, height } = page.getSize();
+    inVisiblePage(page, ({ width, height }) => {
 
     const textWidth = font.widthOfTextAtSize(text, fontSize);
     const textHeight = font.heightAtSize(fontSize);
@@ -90,6 +91,7 @@ export async function addTextToPdf(
       font,
       color,
       opacity,
+    });
     });
   }
 

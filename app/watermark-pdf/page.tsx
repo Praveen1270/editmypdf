@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Stamp, Loader2, FileText } from "lucide-react";
+import { Stamp, Loader2, FileText, ArrowRight } from "lucide-react";
 import { ToolPageLayout } from "@/components/tools/ToolPageLayout";
 import { DropZone } from "@/components/tools/DropZone";
 import { ResultCard } from "@/components/tools/ResultCard";
-import { addWatermark, WatermarkPreset, WatermarkOptions } from "@/lib/pdf/watermark";
+import { PdfPagePreview } from "@/components/pdf/PdfPagePreview";
+import { addWatermark, WatermarkPreset } from "@/lib/pdf/watermark";
 import { getPdfInfo } from "@/lib/pdf/pdf-loader";
 import { downloadBytes } from "@/lib/files/download";
 import { formatFileSize } from "@/lib/utils";
@@ -18,12 +19,13 @@ export default function WatermarkPdfPage() {
     pageCount: number;
   } | null>(null);
 
+  const [previewPage, setPreviewPage] = useState(0);
   const [text, setText] = useState("CONFIDENTIAL");
   const [preset, setPreset] = useState<WatermarkPreset>("diagonal");
   const [opacity, setOpacity] = useState(0.25);
   const [fontSize, setFontSize] = useState(48);
   const [rotation, setRotation] = useState(45);
-  const [colorHex, setColorHex] = useState("#73716f");
+  const [colorHex, setColorHex] = useState("#bc452b");
   const [allPages, setAllPages] = useState(true);
   const [pageRangeStr, setPageRangeStr] = useState("");
 
@@ -47,6 +49,7 @@ export default function WatermarkPdfPage() {
         bytes: uint8,
         pageCount: info.pageCount,
       });
+      setPreviewPage(0);
     } catch (err: any) {
       setErrorMessage(`Failed to read PDF: ${err?.message || "File error"}`);
     }
@@ -94,6 +97,7 @@ export default function WatermarkPdfPage() {
     setFile(null);
     setResultBytes(null);
     setErrorMessage(null);
+    setPreviewPage(0);
   };
 
   const handleDownload = (customFilename?: string) => {
@@ -105,8 +109,8 @@ export default function WatermarkPdfPage() {
   return (
     <ToolPageLayout
       toolId="watermark"
-      toolName="Watermark PDF"
-      description="Add customizable text watermarks across every page or specific ranges. Adjust opacity, angle, colors, and presets with live visual preview."
+      toolName="Add Watermark"
+      description="Stamp customizable text watermarks across every page or selected ranges with a live PDF preview."
     >
       {resultBytes ? (
         <ResultCard
@@ -126,106 +130,145 @@ export default function WatermarkPdfPage() {
           onFilesSelected={handleFileSelected}
         />
       ) : (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between rounded-lg border border-border bg-muted/20 p-4">
-            <div className="flex items-center gap-3">
-              <FileText className="h-6 w-6 text-primary" />
-              <div>
-                <p className="font-semibold text-foreground text-sm">{file.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {formatFileSize(file.size)} · {file.pageCount} pages
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={handleReset}
-              className="text-xs font-medium text-muted-foreground hover:text-destructive"
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] items-start">
+          {/* Left: Live PDF Preview */}
+          <PdfPagePreview
+            pdfBytes={file.bytes}
+            pageCount={file.pageCount}
+            pageIndex={previewPage}
+            onPageChange={setPreviewPage}
+            title="Live Preview"
+          >
+            <div
+              className={`flex h-full w-full p-4 ${
+                preset === "footer" ? "items-end justify-center pb-5" : "items-center justify-center"
+              }`}
             >
-              Choose different file
-            </button>
-          </div>
+              <span
+                style={{
+                  color: colorHex,
+                  opacity,
+                  transform: `rotate(${preset === "footer" ? 0 : -rotation}deg)`,
+                  fontSize: `${Math.max(10, Math.round(fontSize * 0.62))}px`,
+                }}
+                className="select-none text-center font-bold tracking-wider transition-all"
+              >
+                {text || "WATERMARK"}
+              </span>
+            </div>
+          </PdfPagePreview>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Controls */}
-            <div className="space-y-4 rounded-xl border border-border bg-surface-raised p-5">
-              <h3 className="text-sm font-semibold text-foreground">
-                Watermark Settings
-              </h3>
+          {/* Right: Action Card & Settings */}
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-border bg-surface p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <FileText className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-foreground">{file.name}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {formatFileSize(file.size)} · {file.pageCount} {file.pageCount === 1 ? "page" : "pages"}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="shrink-0 text-[11px] font-medium text-muted-foreground hover:text-destructive"
+                >
+                  Change file
+                </button>
+              </div>
 
+              <button
+                type="button"
+                onClick={handleApplyWatermark}
+                disabled={isProcessing || !text.trim()}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition hover:brightness-95 disabled:opacity-50"
+              >
+                {isProcessing ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Applying watermark…</span>
+                  </>
+                ) : (
+                  <>
+                    <Stamp className="h-4 w-4" />
+                    <span>Apply Watermark</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
+              </button>
+            </div>
+
+            {errorMessage && (
+              <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
+                {errorMessage}
+              </div>
+            )}
+
+            <div className="rounded-2xl border border-border bg-surface p-4 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-foreground">
-                  Watermark Text
-                </label>
+                <label className="block text-xs font-semibold text-foreground">Watermark text</label>
                 <input
                   type="text"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   placeholder="e.g. CONFIDENTIAL, DRAFT"
-                  className="mt-1.5 w-full rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-focus font-medium"
+                  className="mt-1.5 h-9 w-full rounded-xl border border-border bg-surface-subtle/50 px-3 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-foreground">
-                  Position Presets
-                </label>
-                <div className="mt-1.5 grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleApplyPreset("diagonal")}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-                      preset === "diagonal"
-                        ? "border-action-primary bg-action-primary text-action-primary-text"
-                        : "border-border bg-surface-base text-text-primary hover:bg-surface-raised"
-                    }`}
-                  >
-                    Diagonal
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleApplyPreset("center")}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-                      preset === "center"
-                        ? "border-action-primary bg-action-primary text-action-primary-text"
-                        : "border-border bg-surface-base text-text-primary hover:bg-surface-raised"
-                    }`}
-                  >
-                    Centered
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleApplyPreset("footer")}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-                      preset === "footer"
-                        ? "border-action-primary bg-action-primary text-action-primary-text"
-                        : "border-border bg-surface-base text-text-primary hover:bg-surface-raised"
-                    }`}
-                  >
-                    Footer
-                  </button>
+                <label className="block text-xs font-semibold text-foreground">Pattern preset</label>
+                <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      ["diagonal", "Diagonal"],
+                      ["center", "Centered"],
+                      ["footer", "Footer"],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => handleApplyPreset(id)}
+                      className={`rounded-xl border px-2.5 py-2 text-xs font-medium transition ${
+                        preset === id
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-surface text-foreground hover:bg-surface-subtle"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-3 pt-1">
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">
-                    Opacity ({Math.round(opacity * 100)}%)
-                  </label>
+                  <div className="flex justify-between text-xs">
+                    <span className="font-semibold text-foreground">Opacity</span>
+                    <span className="font-mono text-muted-foreground">{Math.round(opacity * 100)}%</span>
+                  </div>
                   <input
                     type="range"
                     min={0.05}
-                    max={1.0}
+                    max={1}
                     step={0.05}
                     value={opacity}
                     onChange={(e) => setOpacity(parseFloat(e.target.value))}
-                    className="mt-2 w-full accent-action-primary"
+                    className="mt-1.5 w-full accent-primary"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">
-                    Font Size ({fontSize}pt)
-                  </label>
+                  <div className="flex justify-between text-xs">
+                    <span className="font-semibold text-foreground">Font size</span>
+                    <span className="font-mono text-muted-foreground">{fontSize} pt</span>
+                  </div>
                   <input
                     type="range"
                     min={12}
@@ -233,16 +276,15 @@ export default function WatermarkPdfPage() {
                     step={2}
                     value={fontSize}
                     onChange={(e) => setFontSize(parseInt(e.target.value, 10))}
-                    className="mt-2 w-full accent-action-primary"
+                    className="mt-1.5 w-full accent-primary"
                   />
                 </div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">
-                    Rotation ({rotation}°)
-                  </label>
+                  <div className="flex justify-between text-xs">
+                    <span className="font-semibold text-foreground">Angle</span>
+                    <span className="font-mono text-muted-foreground">{rotation}°</span>
+                  </div>
                   <input
                     type="range"
                     min={-90}
@@ -251,47 +293,45 @@ export default function WatermarkPdfPage() {
                     value={rotation}
                     disabled={preset === "footer"}
                     onChange={(e) => setRotation(parseInt(e.target.value, 10))}
-                    className="mt-2 w-full accent-action-primary disabled:opacity-40"
+                    className="mt-1.5 w-full accent-primary disabled:opacity-40"
                   />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-foreground">
-                    Color
-                  </label>
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <input
-                      type="color"
-                      value={colorHex}
-                      onChange={(e) => setColorHex(e.target.value)}
-                      className="h-8 w-12 cursor-pointer rounded border border-border p-0.5 bg-surface-base"
-                    />
-                    <span className="text-xs font-mono text-muted-foreground">{colorHex}</span>
-                  </div>
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-border">
+              <div className="flex items-center justify-between border-t border-border pt-3">
+                <span className="text-xs font-semibold text-foreground">Color</span>
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-border bg-surface-subtle/50 px-2.5 py-1">
+                  <input
+                    type="color"
+                    value={colorHex}
+                    onChange={(e) => setColorHex(e.target.value)}
+                    className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0"
+                  />
+                  <span className="font-mono text-[11px] text-muted-foreground">{colorHex}</span>
+                </label>
+              </div>
+
+              <div className="border-t border-border pt-3 space-y-2">
                 <div className="flex items-center gap-4 text-xs">
-                  <label className="flex items-center gap-1.5 cursor-pointer">
+                  <label className="flex cursor-pointer items-center gap-1.5">
                     <input
                       type="radio"
-                      name="pageSelection"
+                      name="wmPages"
                       checked={allPages}
                       onChange={() => setAllPages(true)}
-                      className="accent-action-primary"
+                      className="accent-primary"
                     />
-                    <span>All Pages</span>
+                    <span>All pages</span>
                   </label>
-                  <label className="flex items-center gap-1.5 cursor-pointer">
+                  <label className="flex cursor-pointer items-center gap-1.5">
                     <input
                       type="radio"
-                      name="pageSelection"
+                      name="wmPages"
                       checked={!allPages}
                       onChange={() => setAllPages(false)}
-                      className="accent-action-primary"
+                      className="accent-primary"
                     />
-                    <span>Custom Range</span>
+                    <span>Custom range</span>
                   </label>
                 </div>
                 {!allPages && (
@@ -300,75 +340,11 @@ export default function WatermarkPdfPage() {
                     value={pageRangeStr}
                     onChange={(e) => setPageRangeStr(e.target.value)}
                     placeholder="e.g. 1-3, 5"
-                    className="mt-2 w-full rounded-lg border border-border bg-surface-base px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-focus"
+                    className="h-8 w-full rounded-lg border border-border bg-surface-subtle/50 px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
                   />
                 )}
               </div>
             </div>
-
-            {/* Live Visual Preview */}
-            <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-surface-raised p-6">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">
-                Live Stamp Preview
-              </span>
-              <div className="relative aspect-[3/4] w-52 rounded-lg border-2 border-border bg-white shadow-sm p-4 flex items-center justify-center overflow-hidden">
-                <div className="absolute inset-0 flex flex-col justify-between p-4 opacity-15">
-                  <div className="h-2 bg-muted-foreground rounded w-1/3" />
-                  <div className="space-y-2">
-                    <div className="h-1.5 bg-muted-foreground rounded w-full" />
-                    <div className="h-1.5 bg-muted-foreground rounded w-5/6" />
-                    <div className="h-1.5 bg-muted-foreground rounded w-4/5" />
-                    <div className="h-1.5 bg-muted-foreground rounded w-full" />
-                  </div>
-                  <div className="h-1.5 bg-muted-foreground rounded w-1/4" />
-                </div>
-
-                <div
-                  style={{
-                    color: colorHex,
-                    opacity: opacity,
-                    transform: `rotate(${preset === "footer" ? 0 : rotation}deg)`,
-                    fontSize: `${Math.max(10, fontSize / 3.5)}px`,
-                  }}
-                  className={`font-bold tracking-wider select-none text-center pointer-events-none transition-all ${
-                    preset === "footer" ? "absolute bottom-3" : ""
-                  }`}
-                >
-                  {text || "WATERMARK"}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {errorMessage && (
-            <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
-              {errorMessage}
-            </div>
-          )}
-
-          {isProcessing && (
-            <div className="flex items-center justify-center gap-3 py-4 text-sm text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin text-primary" />
-              <span>Applying watermark locally...</span>
-            </div>
-          )}
-
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
-            <button
-              onClick={handleReset}
-              disabled={isProcessing}
-              className="rounded-lg border border-border bg-surface-base px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-raised"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleApplyWatermark}
-              disabled={isProcessing || !text.trim()}
-              className="inline-flex items-center gap-2 rounded-lg bg-action-primary px-6 py-2 text-sm font-semibold text-action-primary-text shadow-sm transition hover:opacity-90 disabled:opacity-50"
-            >
-              <Stamp className="h-4 w-4" />
-              <span>Add Watermark</span>
-            </button>
           </div>
         </div>
       )}

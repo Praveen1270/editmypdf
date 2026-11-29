@@ -15,6 +15,7 @@ export async function convertPdfToEpub(
   options: PdfToEpubOptions = {}
 ): Promise<Uint8Array> {
   const { title = "Converted Book", author = "", splitEvery = 10 } = options;
+  if (!Number.isInteger(splitEvery) || splitEvery < 1) throw new Error("Pages per chapter must be a positive whole number.");
   const pdfjs = await getPdfJs();
   const task = pdfjs.getDocument({ data: pdfBytes.slice() });
   const doc = await task.promise;
@@ -22,13 +23,14 @@ export async function convertPdfToEpub(
 
   // Extract text per page
   const pageTexts: string[] = [];
+  try {
   for (let p = 1; p <= totalPages; p++) {
     const page = await doc.getPage(p);
     const tc = await page.getTextContent();
     const text = (tc.items as any[]).map((i) => i.str).join(" ");
     pageTexts.push(text);
   }
-  await doc.destroy();
+  } finally { await doc.destroy(); }
 
   // Split into chapters
   const chapters: { title: string; body: string }[] = [];

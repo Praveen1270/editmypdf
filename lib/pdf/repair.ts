@@ -1,6 +1,13 @@
 import { PDFDocument } from "pdf-lib";
 import { getPdfJs } from "./pdf-loader";
 
+function binaryString(bytes: Uint8Array): string {
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return text;
+}
+const binaryBytes = (text: string) => Uint8Array.from(text, ch => ch.charCodeAt(0));
+
 export interface RepairResult {
   bytes: Uint8Array;
   strategy: string;
@@ -91,7 +98,7 @@ async function opensCleanly(bytes: Uint8Array): Promise<boolean> {
 }
 
 function rebuildXref(input: Uint8Array): Uint8Array | null {
-  const text = new TextDecoder("latin1").decode(input);
+  const text = binaryString(input);
   // Find all objects
   const objRegex = /(\d+)\s+(\d+)\s+obj\b/g;
   const offsets: { num: number; gen: number; off: number }[] = [];
@@ -118,7 +125,7 @@ function rebuildXref(input: Uint8Array): Uint8Array | null {
   if (!root) return null;
 
   const maxObj = Math.max(...offsets.map((o) => o.num));
-  const xrefOffset = text.length;
+  const xrefOffset = text.length + 1;
   // Build xref table
   let xref = "xref\n";
   xref += `0 ${maxObj + 1}\n`;
@@ -135,11 +142,11 @@ function rebuildXref(input: Uint8Array): Uint8Array | null {
   }
   const trailer = `trailer\n<< /Size ${maxObj + 1} /Root ${root} >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
   const out = text + "\n" + xref + trailer;
-  return new TextEncoder().encode(out);
+  return binaryBytes(out);
 }
 
 function repairTruncated(input: Uint8Array): Uint8Array | null {
-  const text = new TextDecoder("latin1").decode(input);
+  const text = binaryString(input);
   let fixed = text;
   // Ensure last object closed
   if (!fixed.includes("%%EOF")) {
@@ -165,11 +172,11 @@ function repairTruncated(input: Uint8Array): Uint8Array | null {
     const trailer = `trailer\n<< /Size ${maxObj + 1} /Root ${root} >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
     fixed = fixed.trimEnd() + "\n" + xref + trailer;
   }
-  return new TextEncoder().encode(fixed);
+  return binaryBytes(fixed);
 }
 
 function rebuildPageTree(input: Uint8Array): Uint8Array | null {
-  const text = new TextDecoder("latin1").decode(input);
+  const text = binaryString(input);
   // Collect /Type /Page objects
   const pageObjNums: number[] = [];
   const objRegex = /(\d+)\s+(\d+)\s+obj\b/g;
@@ -210,7 +217,7 @@ function rebuildPageTree(input: Uint8Array): Uint8Array | null {
   }
 
   fixed = fixed.trimEnd() + "\n" + pagesObj + "\n%%EOF\n";
-  return new TextEncoder().encode(fixed);
+  return binaryBytes(fixed);
 }
 
 async function salvagePages(input: Uint8Array): Promise<{ bytes: Uint8Array; count: number }> {

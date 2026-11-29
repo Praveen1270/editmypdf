@@ -20,7 +20,7 @@ export async function compressPDF(
 
   if (preset === "low") {
     // Structural optimization & object streams
-    const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+    const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
     // Remove unnecessary metadata or compact streams
     doc.setTitle("");
     doc.setAuthor("");
@@ -95,8 +95,8 @@ export async function compressPDF(
       reductionPercentage,
       notes:
         preset === "recommended"
-          ? "Balanced re-encoding at 150 DPI (75% quality). Text and imagery remain sharp for screen reading and printing."
-          : "Maximum compression at 100 DPI (55% quality). Smallest file size, ideal for email attachments and web sharing.",
+          ? "Re-encoded at 108 DPI (75% JPEG quality). Pages become images; selectable text, links and form fields are not preserved."
+          : "Re-encoded at 72 DPI (55% JPEG quality). Pages become images; selectable text, links and form fields are not preserved.",
     };
   } else {
     // If re-rasterization produced a larger file (e.g., small text-only PDF), keep original

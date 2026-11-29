@@ -21,6 +21,7 @@
  */
 import {
   PDFDocument,
+  PDFTextField, PDFCheckBox, PDFRadioGroup, PDFDropdown, PDFOptionList,
   StandardFonts,
   rgb,
   degrees,
@@ -43,8 +44,10 @@ import type {
 import { hexToRgb01 } from "./text-extraction";
 import {
   getBundledFont,
-  getStandardFontOption,
   isStandardFontId,
+  styledStandardFont,
+  matchBundledFontId,
+  detectScript,
   ttfPathFor,
 } from "./font-matching";
 
@@ -79,7 +82,8 @@ export function wrapTextToWidth(
   text: string,
   font: PDFFont,
   size: number,
-  maxW: number
+  maxW: number,
+  measure = (value: string) => safeMeasureTextWidth(font, value, size)
 ): string[] {
   const out: string[] = [];
   const paragraphs = text.split("\n");
@@ -92,16 +96,16 @@ export function wrapTextToWidth(
     let line = "";
     for (const word of words) {
       const trial = line + word;
-      const w = safeMeasureTextWidth(font, trial, size);
+      const w = measure(trial);
       if (w <= maxW || line.length === 0) {
         line = trial;
       } else {
         out.push(line.trimEnd());
         line = word.trimStart();
         // Single very long word: hard-break it.
-        while (safeMeasureTextWidth(font, line, size) > maxW && line.length > 1) {
+        while (measure(line) > maxW && line.length > 1) {
           let k = line.length - 1;
-          while (k > 1 && safeMeasureTextWidth(font, line.slice(0, k), size) > maxW) k -= 1;
+          while (k > 1 && measure(line.slice(0, k)) > maxW) k -= 1;
           out.push(line.slice(0, k));
           line = line.slice(k);
         }
@@ -167,11 +171,11 @@ async function createFontResolver(
   return {
     async getFont(fontId, bold, italic, embeddedBytes) {
       if (isStandardFontId(fontId)) {
-        const opt = getStandardFontOption(fontId);
-        const key = `s:${fontId}`;
+        const standard = styledStandardFont(fontId, bold, italic);
+        const key = `s:${standard}`;
         let f = cache.get(key);
         if (!f) {
-          f = await outDoc.embedFont(opt?.pdfLib ?? StandardFonts.Helvetica);
+          f = await outDoc.embedFont(standard);
           cache.set(key, f);
         }
         return f;
@@ -181,26 +185,9 @@ async function createFontResolver(
           const key = `e:${fontId}`;
           const hit = cache.get(key);
           if (hit) return hit;
-          try {
-            // Verify that the harvested subset font has a glyph for space (0x20).
-            // Subset fonts in PDFs often omit glyph 32, which causes pdf-lib/fontkit
-            // to draw space as a missing-glyph question mark '?'.
-            const { default: fontkit } = await import("@pdf-lib/fontkit");
-            const parsed = fontkit.create(embeddedBytes);
-            const hasSpace =
-              typeof parsed.hasGlyphForCodePoint === "function"
-                ? parsed.hasGlyphForCodePoint(32)
-                : typeof parsed.glyphForCodePoint === "function"
-                  ? !!parsed.glyphForCodePoint(32)?.id
-                  : false;
-            if (hasSpace) {
-              const f = await outDoc.embedFont(embeddedBytes, { subset: true });
-              cache.set(key, f);
-              return f;
-            }
-          } catch {
-            /* fall through to bundled */
-          }
+          const f = await outDoc.embedFont(embeddedBytes, { subset: true });
+          cache.set(key, f);
+          return f;
         }
         return embedBundled("Arimo", bold, italic);
       }
@@ -225,30 +212,52 @@ function drawWrappedText(
     align: "left" | "center" | "right";
     underline: boolean;
     fallbackFont?: PDFFont;
+    glyphFallback?: PDFFont;
   }
 ) {
   const { r, g, b } = hexToRgb01(opts.colorHex);
   const color = rgb(r, g, b);
   // Normalize any exotic unicode whitespace/non-breaking spaces to standard ASCII space (0x20)
   const normalizedText = opts.text.replace(/[\u00A0\u1680\u2000-\u200B\u202F\u205F\u3000\uFEFF]/g, " ");
-  const lines = wrapTextToWidth(normalizedText, font, opts.size, Math.max(10, opts.wrapW));
+  const glyphFallback = opts.glyphFallback;
+  const covered = glyphFallback ? new Set(font.getCharacterSet()) : null;
+  const fontRuns = (text: string) => {
+    if (!glyphFallback || !covered) return [{ text, font }];
+    const runs: { text: string; font: PDFFont }[] = [];
+    for (const char of text) {
+      const face = covered.has(char.codePointAt(0)!) ? font : glyphFallback;
+      const last = runs[runs.length - 1];
+      if (last?.font === face) last.text += char;
+      else runs.push({ text: char, font: face });
+    }
+    return runs;
+  };
+  const measure = (text: string) => fontRuns(text).reduce(
+    (width, run) => width + safeMeasureTextWidth(run.font, run.text, opts.size), 0
+  );
+  const lines = wrapTextToWidth(normalizedText, font, opts.size, Math.max(10, opts.wrapW), measure);
   const rad = (opts.rotation * Math.PI) / 180;
   const dir = { x: Math.cos(rad), y: Math.sin(rad) };
   const normal = { x: Math.sin(rad), y: -Math.cos(rad) }; // "down" in text space
   lines.forEach((line, i) => {
     const ox = opts.x + normal.x * opts.lineHeight * i;
     const oy = opts.y + normal.y * opts.lineHeight * i;
-    const lineW = line.length > 0 ? safeMeasureTextWidth(font, line, opts.size) : 0;
+    const lineW = measure(line);
     const alignOff = opts.align === "center" ? lineW / 2 : opts.align === "right" ? lineW : 0;
     const lx = ox - dir.x * alignOff;
     const ly = oy - dir.y * alignOff;
-    if (line.length > 0) {
+    let advance = 0;
+    for (const run of fontRuns(line)) {
+      if (!run.text) continue;
+      const x = lx + dir.x * advance;
+      const y = ly + dir.y * advance;
+      advance += safeMeasureTextWidth(run.font, run.text, opts.size);
       try {
-        page.drawText(line, {
-          x: lx,
-          y: ly,
+        page.drawText(run.text, {
+          x,
+          y,
           size: opts.size,
-          font,
+          font: run.font,
           color,
           rotate: degrees(opts.rotation),
         });
@@ -256,9 +265,9 @@ function drawWrappedText(
         // Fallback to standard/bundled font if subset font lacked a glyph or threw encoding error
         try {
           if (opts.fallbackFont) {
-            page.drawText(line, {
-              x: lx,
-              y: ly,
+            page.drawText(run.text, {
+              x,
+              y,
               size: opts.size,
               font: opts.fallbackFont,
               color,
@@ -269,10 +278,10 @@ function drawWrappedText(
           // Last resort: sanitize non-ASCII characters to guarantee text is drawn and never blank
           try {
             if (opts.fallbackFont) {
-              const clean = line.replace(/[^\x20-\x7E]/g, "?");
+              const clean = run.text.replace(/[^\x20-\x7E]/g, "?");
               page.drawText(clean, {
-                x: lx,
-                y: ly,
+                x,
+                y,
                 size: opts.size,
                 font: opts.fallbackFont,
                 color,
@@ -317,18 +326,18 @@ export async function exportEditedPdf(
           const field = srcForm.getFieldMaybe?.(fill.name) ?? srcForm.getField(fill.name);
           if (!field) continue;
           const ctor = field.constructor.name;
-          if (ctor === "PDFTextField") {
+          if (field instanceof PDFTextField) {
             (field as any).setText(fill.value ?? "");
-          } else if (ctor === "PDFCheckBox") {
+          } else if (field instanceof PDFCheckBox) {
             if (fill.value === "true" || fill.value === "Yes" || fill.value === "On") (field as any).check();
             else (field as any).uncheck();
-          } else if (ctor === "PDFRadioGroup") {
+          } else if (field instanceof PDFRadioGroup) {
             try {
               (field as any).select(fill.value);
             } catch {
               /* unknown option */
             }
-          } else if (ctor === "PDFDropdown" || ctor === "PDFOptionList") {
+          } else if (field instanceof PDFDropdown || field instanceof PDFOptionList) {
             try {
               (field as any).select(fill.value);
             } catch {
@@ -373,6 +382,7 @@ export async function exportEditedPdf(
       }
     } else {
       libPage = outDoc.addPage([ep.src.width, ep.src.height]);
+      libPage.setRotation(degrees((ep.rotateDelta + 360) % 360));
     }
     pageIndexByKey.set(ep.key, outDoc.getPageCount() - 1);
     libPageByKey.set(ep.key, libPage);
@@ -423,40 +433,25 @@ export async function exportEditedPdf(
         } else if (ov.kind === "edit") {
           const edit = ov as EditTextOverlay;
           const embeddedBytes = input.embeddedBytesByBlock.get(edit.blockId);
-          // Only attempt embedded font if it actually covers ALL characters in edit.text!
+          const embedded = edit.fontId.startsWith("embedded:");
+          const fallbackId = detectScript(edit.text) === "latin-other"
+            ? edit.saveFontId || "Arimo"
+            : matchBundledFontId("", edit.text);
           let font: PDFFont | null = null;
-          if (edit.fontId.startsWith("embedded:") && embeddedBytes && embeddedBytes.length > 100) {
+          if (embedded && embeddedBytes && embeddedBytes.length > 100) {
             try {
-              const { default: fontkit } = await import("@pdf-lib/fontkit");
-              const parsed = fontkit.create(embeddedBytes);
-              const textToCheck = edit.text || "";
-              let allGlyphsPresent = true;
-              for (let i = 0; i < textToCheck.length; i++) {
-                const cp = textToCheck.codePointAt(i) || 32;
-                const has =
-                  typeof parsed.hasGlyphForCodePoint === "function"
-                    ? parsed.hasGlyphForCodePoint(cp)
-                    : typeof parsed.glyphForCodePoint === "function"
-                      ? Boolean(parsed.glyphForCodePoint(cp)?.id)
-                      : false;
-                if (!has) {
-                  allGlyphsPresent = false;
-                  break;
-                }
-              }
-              if (allGlyphsPresent) {
-                font = await resolver.getFont(edit.fontId, edit.bold, edit.italic, embeddedBytes);
-              }
+              font = await resolver.getFont(edit.fontId, edit.bold, edit.italic, embeddedBytes);
             } catch {
               font = null;
             }
           }
-          if (!font) {
-            font = await resolver.getFont(
-              edit.saveFontId || "Arimo",
-              edit.bold,
-              edit.italic
-            );
+          font ??= await resolver.getFont(embedded ? fallbackId : edit.fontId, edit.bold, edit.italic);
+          let glyphFallback: PDFFont | undefined;
+          if (embedded || isStandardFontId(edit.fontId)) {
+            const coverage = new Set(font.getCharacterSet());
+            if (Array.from(edit.text).some(char => !/\s/.test(char) && !coverage.has(char.codePointAt(0)!)) || !coverage.has(32)) {
+              glyphFallback = await resolver.getFont(fallbackId, edit.bold, edit.italic);
+            }
           }
           const fallbackStandardFont = await resolver.getFont("std-Helvetica", false, false);
 
@@ -464,12 +459,10 @@ export async function exportEditedPdf(
           const box = input.blockBoxById.get(edit.blockId);
           if (box) {
             const { r, g, b } = hexToRgb01(edit.bgHex || "#ffffff");
-            const textW = edit.text && edit.text.length > 0 ? safeMeasureTextWidth(font, edit.text, edit.fontSize) : 0;
-            const coverW = Math.max(box.w + 2, textW + 4);
             libPage.drawRectangle({
               x: Math.max(0, box.x - 1),
               y: Math.max(0, box.y - 1),
-              width: Math.min(pw, coverW),
+              width: Math.min(pw, box.w + 2),
               height: Math.min(ph, box.h + 2),
               color: rgb(r, g, b),
               borderWidth: 0,
@@ -493,6 +486,7 @@ export async function exportEditedPdf(
             align: edit.align,
             underline: edit.underline,
             fallbackFont: fallbackStandardFont,
+            glyphFallback,
           });
         } else if (ov.kind === "text") {
           const t = ov as AddTextOverlay;

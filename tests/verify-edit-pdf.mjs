@@ -30,7 +30,7 @@ async function openDoc(bytes) {
   const task = pdfjs.getDocument({
     data: bytes.slice(),
     fontExtraProperties: true,
-    standardFontDataUrl: new URL("../node_modules/pdfjs-dist/standard_fonts/", import.meta.url).href,
+    standardFontDataUrl: join(process.cwd(), "node_modules", "pdfjs-dist", "standard_fonts") + "/",
   });
   return task.promise;
 }
@@ -206,7 +206,7 @@ const cases = [
   { file: "word.pdf", desc: "Word-style", pages: 1, expect: ["Quarterly Report Q3", "Revenue grew 12 percent"], expectColor: true, expectMatch: "Arimo" },
   { file: "gdocs.pdf", desc: "Google-Docs-style", pages: 1, expect: ["Meeting notes", "Priya to circulate"], expectMatch: "Arimo" },
   { file: "latex.pdf", desc: "LaTeX-style", pages: 1, expect: ["electrodynamics"], expectMatch: "Tinos" },
-  { file: "indesign.pdf", desc: "InDesign-style", pages: 1, expect: ["Design Annual 2026", "MARGIN NOTE"], expectColor: true, expectRotation: 90, expectMatch: "Arimo" },
+  { file: "indesign.pdf", desc: "InDesign-style", pages: 1, expect: ["Design Annual 2026", "MARGIN NOTE"], expectColor: true, expectRotation: 90, expectMatch: "Caladea" },
   { file: "scanned.pdf", desc: "Scanned/image-only", pages: 1, scanned: true },
   { file: "rotated.pdf", desc: "Rotated page", pages: 1, srcRotation: 90, expect: ["stored rotated 90 degrees"], expectMatch: "Arimo" },
   { file: "big.pdf", desc: "100-page file", pages: 100, testPage: 50, expect: ["Page 50", "DOC-2026-0050"], expectMatch: "Arimo" },

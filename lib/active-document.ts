@@ -64,9 +64,11 @@ async function persistToIdb(doc: ActiveDocumentState | null): Promise<void> {
 }
 
 let activeDoc: ActiveDocumentState | null = null;
+let activeRevision = 0;
 const LISTENERS = new Set<() => void>();
 
 export function setActiveDocument(doc: Omit<ActiveDocumentState, "timestamp"> | null) {
+  activeRevision++;
   if (doc) {
     activeDoc = {
       ...doc,
@@ -94,6 +96,7 @@ export function getActiveDocument(): ActiveDocumentState | null {
 
 export async function loadPersistedActiveDocument(): Promise<ActiveDocumentState | null> {
   if (activeDoc) return activeDoc;
+  const revision = activeRevision;
   const db = await openDb();
   if (!db) return null;
   return new Promise((resolve) => {
@@ -102,6 +105,10 @@ export async function loadPersistedActiveDocument(): Promise<ActiveDocumentState
       const store = tx.objectStore(STORE_NAME);
       const req = store.get(KEY_NAME);
       req.onsuccess = () => {
+        if (activeDoc || revision !== activeRevision) {
+          resolve(activeDoc);
+          return;
+        }
         const val = req.result;
         if (val && val.bytes && val.bytes.length > 0) {
           activeDoc = {

@@ -1,13 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Sparkles, Loader2, Download, RefreshCw, Copy, Check } from "lucide-react";
 import { ToolPageLayout } from "@/components/tools/ToolPageLayout";
 import { DropZone } from "@/components/tools/DropZone";
 import { streamGemini, extractPdfTextForContext } from "@/lib/ai/gemini";
+import { summarizeDocument } from "@/lib/ai/summarize";
 import { downloadBytes } from "@/lib/files/download";
 
 export default function AiSummarizerPage() {
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
   const [file, setFile] = useState<File | null>(null);
   const [apiKey, setApiKey] = useState("");
   const [mode, setMode] = useState<"quick" | "bullets" | "detailed">("quick");
@@ -23,25 +26,19 @@ export default function AiSummarizerPage() {
   };
 
   const handleRun = async () => {
-    if (!file || !apiKey) return;
+    if (!file || !apiKey.trim() || isProcessing) return;
+    const controller = new AbortController(); request.current?.abort(); request.current = controller;
     setIsProcessing(true);
     setErrorMessage(null);
     setSummary("");
     try {
       const buf = await file.arrayBuffer();
       const text = await extractPdfTextForContext(new Uint8Array(buf));
-      const prompts = {
-        quick: "Write a 3-5 sentence overview of the document.",
-        bullets: "Write 8-12 bullet points summarizing the key information.",
-        detailed: "Write a detailed section-by-section summary of the document.",
-      };
-      const system = `You are a summarizer. ${prompts[mode]} Use only the document content.`;
-      const user = `DOCUMENT:\n${text.slice(0, 150000)}`;
-      await streamGemini(apiKey, system, [], user, (token) => setSummary((s) => s + token));
+      await summarizeDocument(apiKey.trim(), text, mode, token => { if (!controller.signal.aborted) setSummary(s => s + token); }, controller.signal);
     } catch (err: any) {
-      setErrorMessage(`Failed: ${err?.message || "Unknown error"}`);
+      if (!controller.signal.aborted) setErrorMessage(`Failed: ${err?.message || "Unknown error"}`);
     } finally {
-      setIsProcessing(false);
+      if (request.current === controller) setIsProcessing(false);
     }
   };
 
@@ -55,7 +52,7 @@ export default function AiSummarizerPage() {
     downloadBytes(enc.encode(summary), "summary.txt", "text/plain;charset=utf-8");
   };
 
-  const handleReset = () => { setFile(null); setSummary(""); setErrorMessage(null); };
+  const handleReset = () => { request.current?.abort(); setIsProcessing(false); setFile(null); setSummary(""); setErrorMessage(null); };
 
   return (
     <ToolPageLayout toolId="ai-summarizer" toolName="AI PDF Summarizer" description="Summarize a PDF with quick, bullet or detailed modes using Gemini.">

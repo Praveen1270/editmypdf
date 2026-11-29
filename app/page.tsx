@@ -4,9 +4,11 @@ import { WebsiteJsonLd } from "@/components/seo/JsonLd";
 import { SITE_CONFIG } from "@/lib/site-config";
 
 export const metadata: Metadata = {
-  title: "Free PDF Tools Online – Edit, Convert & Compress PDFs | EditMyPDF",
+  title: {
+    absolute: "EditMyPDF: 73 Free Private PDF Tools in Your Browser",
+  },
   description:
-    "Merge, split, compress, convert, edit, and organize PDF files for free. Process supported documents directly in your browser with no account or file upload required.",
+    "Merge, split, compress, convert, edit, redact, and sign PDFs for free in your browser. Zero uploads across 73 local WebAssembly PDF tools.",
   keywords: [
     "PDF tools",
     "edit PDF text",
@@ -32,7 +34,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "EditMyPDF — Privacy-First PDF Utilities",
-    description: "57 functional PDF tools that run locally in your browser. Files never leave your device.",
+    description: SITE_CONFIG.description,
     type: "website",
     images: [
       {
@@ -49,9 +51,9 @@ export default function HomePage() {
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    name: "EditMyPDF",
+    name: SITE_CONFIG.name,
     url: SITE_CONFIG.url,
-    description: "Privacy-first suite of 57 browser-powered PDF utilities operating with zero server uploads.",
+    description: SITE_CONFIG.description,
     applicationCategory: "UtilitiesApplication",
     operatingSystem: "All modern web browsers",
     offers: {

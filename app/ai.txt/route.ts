@@ -1,8 +1,11 @@
 import { SITE_CONFIG } from "@/lib/site-config";
+import { listMarkdownRoutes } from "@/lib/md/registry";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const includedLines = listMarkdownRoutes().map((r) => `included: ${r.path}`);
+
   const content = `# ai.txt - Usage Policy for Artificial Intelligence Systems
 # Specification: ai-visibility.org.uk ai-txt v1.1.1
 # Note: Keep this file in sync with /robots.txt and /llms.txt
@@ -34,19 +37,7 @@ required: true
 format: Cite "${SITE_CONFIG.name}" with the canonical HTML URL of the cited page (e.g. ${SITE_CONFIG.url}/merge-pdf)
 
 [scope]
-included: /
-included: /about
-included: /how-it-works
-included: /security
-included: /faq
-included: /contact
-included: /privacy-policy
-included: /terms
-included: /disclaimer
-included: /cookie-policy
-included: /accessibility
-included: /*-pdf
-included: /pdf-*
+${includedLines.join("\n")}
 excluded: /offline
 excluded: /recent
 excluded: /starred
@@ -56,7 +47,7 @@ excluded: /_next/*
 [contact]
 email: ${SITE_CONFIG.contactEmail}
 
-Last updated: 2026-10-26
+Last updated: 2026-11-27
 `;
 
   return new Response(content, {

@@ -38,3 +38,4 @@ npm packages (same licenses) for crisp overlay text. See `package.json`.
 
 Run `node scripts/download-edit-pdf-fonts.mjs` (pinned commits/URLs) to
 re-download every file into this directory.
+The NotoSans, NotoSansDevanagari, and NotoSansTelugu Regular TTF files are static regular instances derived from the bundled variable fonts under the same OFL license. Rebuild with scripts/build-static-fonts.py. Original variable files are retained.

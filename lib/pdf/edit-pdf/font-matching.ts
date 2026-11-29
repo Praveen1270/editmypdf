@@ -15,8 +15,7 @@
  *       anything else   -> Noto Sans   (OFL; widest coverage)
  *  4. Embedded subsets harvested from the PDF are registered via FontFace so
  *     the overlay renders with the REAL font; on every keystroke we check the
- *     subset cmap (fontkit) and fall back to the matched bundled font when a
- *     typed glyph is missing, showing a notice.
+ *     subset cmap and use a matched bundled font for individual missing glyphs.
  *  5. The font dropdown offers bundled fonts + the standard 14 PDF fonts.
  */
 import { StandardFonts } from "pdf-lib";
@@ -171,6 +170,36 @@ export function getStandardFontOption(fontId: string): StandardFontOption | null
   return STANDARD_FONT_OPTIONS.find((f) => f.id === fontId) ?? null;
 }
 
+export function sourceFontId(block: {
+  fontName: string;
+  matchedFontId: string;
+  hasEmbeddedFont: boolean;
+  embeddedFamily?: string;
+}): string {
+  // PDF.js may also synthesize a browser font for a PDF's unembedded base font.
+  // Keep the PDF base font on export instead of embedding that substitute.
+  const name = normalizeFontName(block.fontName);
+  if (/^helvetica(?:-(?:bold)?(?:oblique)?)?$/.test(name)) return "std-Helvetica";
+  if (/^times-(?:roman|bold|italic|bolditalic)$/.test(name)) return "std-Times-Roman";
+  if (/^courier(?:-(?:bold)?(?:oblique)?)?$/.test(name)) return "std-Courier";
+  if (block.hasEmbeddedFont && block.embeddedFamily) return `embedded:${block.embeddedFamily}`;
+  return block.matchedFontId;
+}
+
+export function styledStandardFont(fontId: string, bold: boolean, italic: boolean): StandardFonts {
+  const weight = bold || fontId.endsWith("-Bold");
+  if (fontId.startsWith("std-Times-")) {
+    if (weight) return italic ? StandardFonts.TimesRomanBoldItalic : StandardFonts.TimesRomanBold;
+    return italic ? StandardFonts.TimesRomanItalic : StandardFonts.TimesRoman;
+  }
+  if (fontId.startsWith("std-Courier")) {
+    if (weight) return italic ? StandardFonts.CourierBoldOblique : StandardFonts.CourierBold;
+    return italic ? StandardFonts.CourierOblique : StandardFonts.Courier;
+  }
+  if (weight) return italic ? StandardFonts.HelveticaBoldOblique : StandardFonts.HelveticaBold;
+  return italic ? StandardFonts.HelveticaOblique : StandardFonts.Helvetica;
+}
+
 /** CSS font-family stack for any font id (bundled, standard, or embedded). */
 export function cssFamilyForFontId(fontId: string, bold: boolean): string {
   const isSerif =
@@ -228,6 +257,14 @@ export function cssFamilyForFontId(fontId: string, bold: boolean): string {
   return isSerif ? '"Times New Roman", Times, Georgia, serif' : 'Arial, Helvetica, sans-serif';
 }
 
+/** The selected font wins over generic PDF.js metadata and the source font name. */
+export function editorFontFamily(block: { matchedFontId: string; bold: boolean }, value: { fontId: string; bold?: boolean }): string {
+  if (value.fontId.startsWith("embedded:")) {
+    return JSON.stringify(value.fontId.slice("embedded:".length)) + ", " + cssFamilyForFontId(block.matchedFontId, value.bold ?? block.bold);
+  }
+  return cssFamilyForFontId(value.fontId, value.bold ?? block.bold);
+}
+
 /** Strip subset prefix ("ABCDEF+MyFont" -> "MyFont"). */
 export function stripSubsetPrefix(name: string): string {
   const m = /^[A-Z]{6}\+(.+)$/.exec((name || "").trim());
@@ -276,7 +313,7 @@ export function matchBundledFontId(pdfFontName: string, sampleText = ""): string
   if (script === "devanagari") return "NotoSansDevanagari";
   if (script === "telugu") return "NotoSansTelugu";
 
-  const n = normalizeFontName(pdfFontName);
+  const n = normalizeFontName(pdfFontName).replace(/sans[-\s]*serif/g, "sans");
   // Bare pdf.js fallback generics (font not yet loaded): map conservatively.
   if (n === "sans-serif") return "Arimo";
   if (n === "serif") return "Tinos";
@@ -307,12 +344,12 @@ export function ttfPathFor(fontId: string, bold: boolean, italic: boolean): stri
 }
 
 /** Register harvested embedded-subset bytes as a browser FontFace. */
-export async function registerEmbeddedFontFace(family: string, bytes: Uint8Array): Promise<boolean> {
+export async function registerEmbeddedFontFace(family: string, bytes: Uint8Array, style: { bold?: boolean; italic?: boolean } = {}): Promise<boolean> {
   try {
     if (typeof window === "undefined" || !("FontFace" in window)) return false;
     const copy = new Uint8Array(bytes.length);
     copy.set(bytes);
-    const face = new FontFace(family, copy.buffer as ArrayBuffer, {});
+    const face = new FontFace(family, copy.buffer as ArrayBuffer, { weight: style.bold ? "700" : "400", style: style.italic ? "italic" : "normal" });
     const loaded = await face.load();
     document.fonts.add(loaded);
     return true;
@@ -331,28 +368,24 @@ export async function getFontkit(): Promise<any> {
   return fontkitModule;
 }
 
-const coverageCache = new Map<string, any>();
+const coverageCache = new WeakMap<Uint8Array, any>();
 
 /**
  * Check whether every character of `text` exists in the font's cmap.
- * Uses fontkit; results cached per font-bytes identity + text.
+ * Cache parsed fonts by byte identity so another document cannot reuse stale glyph data.
  */
 export async function checkGlyphCoverage(
   fontBytes: Uint8Array,
-  cacheKey: string,
+  _cacheKey: string,
   text: string
 ): Promise<{ covered: boolean; missing: string[] }> {
   const missing: string[] = [];
   try {
-    let font = coverageCache.get(cacheKey);
+    let font = coverageCache.get(fontBytes);
     if (!font) {
       const fk = await getFontkit();
       font = fk.create(fontBytes);
-      coverageCache.set(cacheKey, font);
-      if (coverageCache.size > 24) {
-        const first = coverageCache.keys().next().value as string;
-        coverageCache.delete(first);
-      }
+      coverageCache.set(fontBytes, font);
     }
     const seen = new Set<string>();
     for (const ch of text) {

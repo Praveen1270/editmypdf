@@ -1,12 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { MessageSquare, Loader2, Send, Upload, RefreshCw } from "lucide-react";
 import { ToolPageLayout } from "@/components/tools/ToolPageLayout";
 import { DropZone } from "@/components/tools/DropZone";
 import { streamGemini, extractPdfTextForContext, ChatMessage } from "@/lib/ai/gemini";
 
 export default function ChatWithPdfPage() {
+  const request = useRef<AbortController | null>(null);
+  const version = useRef(0);
+  useEffect(() => () => request.current?.abort(), []);
   const [files, setFiles] = useState<File[]>([]);
   const [apiKey, setApiKey] = useState("");
   const [context, setContext] = useState("");
@@ -17,6 +20,8 @@ export default function ChatWithPdfPage() {
   const [isBuilding, setIsBuilding] = useState(false);
 
   const handleFilesSelected = async (fs: File[]) => {
+    if (fs.length > 10) { setErrorMessage("Choose up to 10 PDFs at a time."); return; }
+    version.current++; request.current?.abort();
     setFiles(fs);
     setContext("");
     setMessages([]);
@@ -24,6 +29,7 @@ export default function ChatWithPdfPage() {
 
   const buildContext = async () => {
     if (files.length === 0) return;
+    const currentVersion = version.current;
     setIsBuilding(true);
     setErrorMessage(null);
     try {
@@ -33,7 +39,9 @@ export default function ChatWithPdfPage() {
         const text = await extractPdfTextForContext(new Uint8Array(buf));
         parts.push(`===== DOCUMENT: ${f.name} =====\n${text}`);
       }
-      setContext(parts.join("\n\n"));
+      const full = parts.join("\n\n");
+      if (full.length > 200000) throw new Error("The selected documents exceed the chat context limit. Split them into smaller PDFs so every page can be included.");
+      if (currentVersion === version.current) setContext(full);
     } catch (err: any) {
       setErrorMessage(`Failed to extract text: ${err?.message || "Unknown error"}`);
     } finally {
@@ -42,7 +50,7 @@ export default function ChatWithPdfPage() {
   };
 
   const handleSend = async () => {
-    if (!input.trim() || !apiKey || !context) return;
+    if (!input.trim() || !apiKey.trim() || !context || isStreaming) return;
     const userMsg: ChatMessage = { role: "user", text: input.trim() };
     setMessages((m) => [...m, userMsg]);
     setInput("");
@@ -52,11 +60,12 @@ export default function ChatWithPdfPage() {
     let reply = "";
     setMessages((m) => [...m, { role: "model", text: "" }]);
 
-    const system = `You are a helpful assistant answering questions about the provided documents. Answer only from the document content. Cite page numbers like [Page 3]. If the answer is not in the documents, say so.\n\nDOCUMENTS:\n${context.slice(0, 200000)}`;
+    const system = `You are a helpful assistant answering questions about the provided documents. Answer only from the document content. Cite page numbers like [Page 3]. If the answer is not in the documents, say so.\n\nDOCUMENTS:\n${context}`;
 
-    const controller = new AbortController();
+    const controller = new AbortController(); request.current?.abort(); request.current = controller;
     try {
       await streamGemini(apiKey, system, messages, userMsg.text, (token) => {
+        if (controller.signal.aborted) return;
         reply += token;
         setMessages((m) => {
           const copy = [...m];
@@ -65,13 +74,13 @@ export default function ChatWithPdfPage() {
         });
       }, controller.signal);
     } catch (err: any) {
-      setErrorMessage(`Gemini error: ${err?.message || "Unknown error"}`);
+      if (!controller.signal.aborted) setErrorMessage(`Gemini error: ${err?.message || "Unknown error"}`);
     } finally {
-      setIsStreaming(false);
+      if (request.current === controller) setIsStreaming(false);
     }
   };
 
-  const handleReset = () => { setFiles([]); setContext(""); setMessages([]); setInput(""); setErrorMessage(null); };
+  const handleReset = () => { version.current++; request.current?.abort(); setIsStreaming(false); setFiles([]); setContext(""); setMessages([]); setInput(""); setErrorMessage(null); };
 
   return (
     <ToolPageLayout toolId="chat-with-pdf" toolName="Chat with PDF" description="Ask questions about your PDFs; answers stream back with page citations. Requires a Gemini API key.">
@@ -99,7 +108,7 @@ export default function ChatWithPdfPage() {
           </>
         ) : (
           <>
-            <div className="rounded-lg border border-border bg-surface-raised p-2 text-xs text-muted-foreground">Context ready ({context.length} chars). <button onClick={() => setContext("")} className="underline">Reset</button></div>
+            <div className="rounded-lg border border-border bg-surface-raised p-2 text-xs text-muted-foreground">Context ready ({context.length} chars). <button onClick={handleReset} className="underline">Reset</button></div>
             <div className="h-64 overflow-auto rounded-xl border border-border bg-muted/20 p-3 space-y-3">
               {messages.map((m, i) => (
                 <div key={i} className={`text-xs ${m.role === "user" ? "text-right" : ""}`}>

@@ -18,18 +18,20 @@ export async function organizePdf(
     throw new Error("Cannot generate a PDF with zero pages. Please keep at least one page.");
   }
 
-  const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
   const outDoc = await PDFDocument.create();
 
   const total = pageItems.length;
 
   for (let i = 0; i < total; i++) {
     const item = pageItems[i];
+    if (!Number.isInteger(item.originalIndex) || item.originalIndex < 0 || item.originalIndex >= srcDoc.getPageCount()) throw new Error("Selected page numbers must be within the document.");
+    if (!Number.isFinite(item.rotation) || item.rotation % 90 !== 0) throw new Error("Page rotation must be a multiple of 90 degrees.");
     const [copiedPage] = await outDoc.copyPages(srcDoc, [item.originalIndex]);
 
     if (item.rotation) {
       const currentRotation = copiedPage.getRotation().angle;
-      copiedPage.setRotation(degrees((currentRotation + item.rotation) % 360));
+      copiedPage.setRotation(degrees(((currentRotation + item.rotation) % 360 + 360) % 360));
     }
 
     outDoc.addPage(copiedPage);

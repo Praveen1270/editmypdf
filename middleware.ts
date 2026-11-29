@@ -1,14 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { prefersMarkdown } from "@/lib/md/negotiate";
+import { listMarkdownRoutes, normalizePath } from "@/lib/md/registry";
+import { SITE_CONFIG } from "@/lib/site-config";
 
-const DESCRIBED_BY_LINK =
-  '<https://editmypdf.co.in/llms.txt>; rel="describedby", <https://editmypdf.co.in/llms-full.txt>; rel="describedby", <https://editmypdf.co.in/ai.txt>; rel="describedby"';
+const DESCRIBED_BY_LINK = `<${SITE_CONFIG.url}/llms.txt>; rel="describedby", <${SITE_CONFIG.url}/llms-full.txt>; rel="describedby", <${SITE_CONFIG.url}/ai.txt>; rel="describedby"`;
 
-const EXCLUDED_PREFIXES = [
-  "/api/",
-  "/_next/",
-  "/.well-known/",
-];
+// Explicit allowlist of public content routes eligible for Accept: text/markdown negotiation
+const ALLOWED_NEGOTIATION_PATHS = new Set<string>(
+  listMarkdownRoutes().map((r) => r.path)
+);
+
+const EXCLUDED_PREFIXES = ["/api/", "/_next/", "/.well-known/"];
 
 const EXCLUDED_EXACT = new Set([
   "/llms.txt",
@@ -28,7 +30,7 @@ const EXCLUDED_EXACT = new Set([
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // 1. Direct pass-through for excluded routes and static files
+  // 1. Pass through excluded system/static paths untouched
   if (
     EXCLUDED_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
     EXCLUDED_EXACT.has(pathname) ||
@@ -37,9 +39,9 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 2. Handle .md URL suffix (e.g., /pricing.md -> /api/md/pricing, /index.md -> /api/md/index)
+  // 2. Explicit .md suffix (e.g. /index.md, /pricing.md -> /api/md/...)
   if (pathname.endsWith(".md")) {
-    const rawSlug = pathname.slice(1, -3); // remove leading '/' and trailing '.md'
+    const rawSlug = pathname.slice(1, -3);
     const targetSlug = rawSlug === "" ? "index" : rawSlug;
 
     const rewriteUrl = new URL(`/api/md/${targetSlug}`, request.url);
@@ -55,10 +57,11 @@ export function middleware(request: NextRequest) {
     return response;
   }
 
-  // 3. Content negotiation via Accept header
+  // 3. Content negotiation via Accept header (strictly gated by explicit content allowlist)
+  const normalizedPath = normalizePath(pathname);
   const acceptHeader = request.headers.get("accept");
-  if (prefersMarkdown(acceptHeader)) {
-    const targetSlug = pathname === "/" ? "index" : pathname.slice(1);
+  if (ALLOWED_NEGOTIATION_PATHS.has(normalizedPath) && prefersMarkdown(acceptHeader)) {
+    const targetSlug = normalizedPath === "/" ? "index" : normalizedPath.slice(1);
     const rewriteUrl = new URL(`/api/md/${targetSlug}`, request.url);
 
     const rewriteHeaders = new Headers(request.headers);
@@ -74,7 +77,7 @@ export function middleware(request: NextRequest) {
     return response;
   }
 
-  // 4. Default HTML response - attach describedby Link header
+  // 4. Default HTML response — attach describedby discovery Link header
   const response = NextResponse.next();
   const existingLink = response.headers.get("Link");
   if (existingLink) {
@@ -87,13 +90,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    /*
-     * Match all request paths except for:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     */
-    "/((?!_next/static|_next/image|favicon.ico).*)",
-  ],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

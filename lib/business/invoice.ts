@@ -1,4 +1,4 @@
-import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
+import { htmlToPdf } from "../pdf/html-to-pdf";
 import { calcInvoice, InvoiceTotals, LineItem, validateGstin, stateName } from "./tax";
 
 export interface SellerProfile {
@@ -42,192 +42,33 @@ export interface GeneratedInvoice {
   sameState: boolean;
 }
 
-export async function generateInvoicePdf(inv: InvoiceData): Promise<GeneratedInvoice> {
-  const sameState = (validateGstin(inv.seller.gstin).stateCode || inv.seller.state) ===
-    (validateGstin(inv.buyer.gstin || "").stateCode || inv.buyer.state);
-  const totals = calcInvoice(inv.items, inv.seller.state, inv.buyer.state);
-
-  const doc = await PDFDocument.create();
-  const page = doc.addPage([595.28, 841.89]); // A4
-  const { width, height } = page.getSize();
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const small = 9;
-  const normal = 10;
-
-  let y = height - 40;
-  const margin = 40;
-
-  const text = (s: string, x: number, yy: number, opts: any = {}) => {
-    page.drawText(String(s ?? ""), { x, y: yy, size: opts.size || normal, font: opts.bold ? bold : font, color: opts.color || rgb(0, 0, 0) });
-  };
-
-  // Title
-  text("TAX INVOICE", width / 2 - 40, y, { size: 16, bold: true });
-  y -= 24;
-
-  // Seller block
-  text(inv.seller.name, margin, y, { size: 13, bold: true });
-  y -= 14;
-  wrapText(inv.seller.address, margin, y, width - 2 * margin, font, small, page);
-  y -= 26;
-  text(`GSTIN: ${inv.seller.gstin}`, margin, y, { size: small });
-  text(`State: ${inv.seller.state} - ${stateName(inv.seller.state)}`, margin + 200, y, { size: small });
-  y -= 12;
-  if (inv.seller.phone) { text(`Phone: ${inv.seller.phone}`, margin, y, { size: small }); y -= 12; }
-  if (inv.seller.email) { text(`Email: ${inv.seller.email}`, margin, y, { size: small }); y -= 12; }
-
-  y -= 6;
-  // Invoice meta
-  text(`Invoice No: ${inv.number}`, margin, y, { size: small, bold: true });
-  text(`Date: ${inv.date}`, margin + 260, y, { size: small, bold: true });
-  y -= 12;
-  if (inv.reverseCharge) { text("Reverse Charge: Yes", margin, y, { size: small }); y -= 12; }
-
-  y -= 6;
-  // Buyer block
-  text("Bill To:", margin, y, { size: small, bold: true });
-  y -= 12;
-  text(inv.buyer.name, margin, y, { size: normal, bold: true });
-  y -= 12;
-  wrapText(inv.buyer.address, margin, y, width - 2 * margin, font, small, page);
-  y -= 24;
-  if (inv.buyer.gstin) { text(`GSTIN: ${inv.buyer.gstin}`, margin, y, { size: small }); y -= 12; }
-  text(`State: ${inv.buyer.state} - ${stateName(inv.buyer.state)}`, margin, y, { size: small });
-  y -= 12;
-  if (inv.shippingAddress) {
-    text("Ship To:", margin, y, { size: small, bold: true }); y -= 12;
-    wrapText(inv.shippingAddress, margin, y, width - 2 * margin, font, small, page);
-    y -= 24;
-  }
-
-  // Items table
-  y -= 4;
-  const tableX = margin;
-  const cols = { desc: tableX, hsn: tableX + 170, qty: tableX + 230, rate: tableX + 270, taxable: tableX + 330, gst: tableX + 390, total: tableX + 450 };
-  // header
-  page.drawRectangle({ x: tableX, y: y - 12, width: width - 2 * margin, height: 14, color: rgb(0.9, 0.9, 0.9) });
-  text("Description", cols.desc + 2, y - 9, { size: 8, bold: true });
-  text("HSN/SAC", cols.hsn + 2, y - 9, { size: 8, bold: true });
-  text("Qty", cols.qty + 2, y - 9, { size: 8, bold: true });
-  text("Rate", cols.rate + 2, y - 9, { size: 8, bold: true });
-  text("Taxable", cols.taxable + 2, y - 9, { size: 8, bold: true });
-  text("GST%", cols.gst + 2, y - 9, { size: 8, bold: true });
-  text("Total", cols.total + 2, y - 9, { size: 8, bold: true });
-  y -= 16;
-
-  for (const item of inv.items) {
-    const t = (calcInvoice as any).__line ? null : null;
-    const lineTaxable = Math.max(0, item.qty * item.rate - (item.discount || 0));
-    const lineTotal = lineTaxable * (1 + item.gstRate / 100) + lineTaxable * ((item.cess || 0) / 100);
-    text(item.description.slice(0, 28), cols.desc + 2, y, { size: 8 });
-    text(item.hsn, cols.hsn + 2, y, { size: 8 });
-    text(String(item.qty), cols.qty + 2, y, { size: 8 });
-    text(item.rate.toFixed(2), cols.rate + 2, y, { size: 8 });
-    text(lineTaxable.toFixed(2), cols.taxable + 2, y, { size: 8 });
-    text(String(item.gstRate), cols.gst + 2, y, { size: 8 });
-    text(lineTotal.toFixed(2), cols.total + 2, y, { size: 8 });
-    y -= 12;
-    if (y < 120) {
-      // new page
-      const np = doc.addPage([595.28, 841.89]);
-      // redirect drawing to new page by reassigning? We'll just stop; simple invoices fit one page
-      break;
-    }
-  }
-
-  y -= 4;
-  // Totals
-  const tx = cols.taxable;
-  text("Subtotal (Taxable):", tx - 60, y, { size: small, bold: true });
-  text(totals.subtotal.toFixed(2), cols.total + 2, y, { size: small, bold: true });
-  y -= 12;
-  if (totals.totalCgst > 0) {
-    text("CGST:", tx - 60, y, { size: small }); text(totals.totalCgst.toFixed(2), cols.total + 2, y, { size: small }); y -= 12;
-  }
-  if (totals.totalSgst > 0) {
-    text("SGST:", tx - 60, y, { size: small }); text(totals.totalSgst.toFixed(2), cols.total + 2, y, { size: small }); y -= 12;
-  }
-  if (totals.totalIgst > 0) {
-    text("IGST:", tx - 60, y, { size: small }); text(totals.totalIgst.toFixed(2), cols.total + 2, y, { size: small }); y -= 12;
-  }
-  if (totals.totalCess > 0) {
-    text("Cess:", tx - 60, y, { size: small }); text(totals.totalCess.toFixed(2), cols.total + 2, y, { size: small }); y -= 12;
-  }
-  text("Round Off:", tx - 60, y, { size: small }); text(totals.roundOff.toFixed(2), cols.total + 2, y, { size: small }); y -= 12;
-  page.drawRectangle({ x: tx - 62, y: y - 2, width: width - margin - (tx - 62), height: 16, color: rgb(0.9, 0.9, 0.9) });
-  text("Grand Total:", tx - 60, y + 2, { size: normal, bold: true });
-  text(totals.grandTotal.toFixed(2), cols.total + 2, y + 2, { size: normal, bold: true });
-  y -= 16;
-  text(`Amount in words: ${totals.amountInWords}`, margin, y, { size: small });
-  y -= 14;
-
-  // Tax summary table by rate
-  y -= 4;
-  text("Tax Summary by Rate", margin, y, { size: small, bold: true });
-  y -= 12;
-  const sc = { rate: margin, taxable: margin + 60, cgst: margin + 130, sgst: margin + 190, igst: margin + 250, cess: margin + 310, total: margin + 370 };
-  page.drawRectangle({ x: margin, y: y - 11, width: width - 2 * margin, height: 13, color: rgb(0.9, 0.9, 0.9) });
-  text("Rate%", sc.rate + 2, y - 8, { size: 8, bold: true });
-  text("Taxable", sc.taxable + 2, y - 8, { size: 8, bold: true });
-  text("CGST", sc.cgst + 2, y - 8, { size: 8, bold: true });
-  text("SGST", sc.sgst + 2, y - 8, { size: 8, bold: true });
-  text("IGST", sc.igst + 2, y - 8, { size: 8, bold: true });
-  text("Cess", sc.cess + 2, y - 8, { size: 8, bold: true });
-  y -= 14;
-  for (const b of totals.byRate) {
-    text(String(b.rate), sc.rate + 2, y, { size: 8 });
-    text(b.taxable.toFixed(2), sc.taxable + 2, y, { size: 8 });
-    text(b.cgst.toFixed(2), sc.cgst + 2, y, { size: 8 });
-    text(b.sgst.toFixed(2), sc.sgst + 2, y, { size: 8 });
-    text(b.igst.toFixed(2), sc.igst + 2, y, { size: 8 });
-    text(b.cess.toFixed(2), sc.cess + 2, y, { size: 8 });
-    y -= 11;
-  }
-
-  y -= 6;
-  // Bank details
-  if (inv.seller.bankName) {
-    text("Bank Details:", margin, y, { size: small, bold: true }); y -= 12;
-    text(`Bank: ${inv.seller.bankName}`, margin, y, { size: small }); y -= 11;
-    if (inv.seller.accountNo) { text(`A/C: ${inv.seller.accountNo}`, margin, y, { size: small }); y -= 11; }
-    if (inv.seller.ifsc) { text(`IFSC: ${inv.seller.ifsc}`, margin, y, { size: small }); y -= 11; }
-    if (inv.seller.upi) { text(`UPI: ${inv.seller.upi}`, margin, y, { size: small }); y -= 11; }
-  }
-
-  y -= 4;
-  if (inv.seller.terms) {
-    text("Terms & Conditions:", margin, y, { size: small, bold: true }); y -= 11;
-    wrapText(inv.seller.terms, margin, y, width - 2 * margin, font, 8, page);
-    y -= 24;
-  }
-  if (inv.notes) {
-    text(`Notes: ${inv.notes}`, margin, y, { size: small }); y -= 11;
-  }
-
-  // Signature line
-  y = 60;
-  text("Authorised Signatory", width - 160, y, { size: small });
-  page.drawLine({ start: { x: width - 180, y: y + 12 }, end: { x: width - margin, y: y + 12 }, thickness: 0.5 });
-
-  const bytes = await doc.save({ useObjectStreams: true });
-  return { bytes, totals, sameState };
+function escapeHtml(value: unknown): string {
+  return String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
-
-function wrapText(text: string, x: number, startY: number, maxWidth: number, font: any, size: number, page: any) {
-  const words = (text || "").split(/\s+/);
-  let line = "";
-  let y = startY;
-  for (const w of words) {
-    const test = line ? line + " " + w : w;
-    const width = font.widthOfTextAtSize(test, size);
-    if (width > maxWidth && line) {
-      page.drawText(line, { x, y, size, font });
-      line = w;
-      y -= size + 3;
-    } else {
-      line = test;
-    }
-  }
-  if (line) page.drawText(line, { x, y, size, font });
+export async function generateInvoicePdf(inv: InvoiceData): Promise<GeneratedInvoice> {
+  const supplierState = validateGstin(inv.seller.gstin).stateCode || inv.seller.state;
+  const buyerState = validateGstin(inv.buyer.gstin || "").stateCode || inv.buyer.state;
+  const sameState = supplierState === buyerState;
+  const totals = calcInvoice(inv.items, supplierState, buyerState);
+  const e = escapeHtml;
+  const address = (value: string) => e(value).replace(/\r?\n/g, "<br>");
+  const rows = inv.items.map(item => {
+    const taxable = Math.max(0, item.qty * item.rate - (item.discount || 0));
+    const total = taxable * (1 + item.gstRate / 100 + (item.cess || 0) / 100);
+    return `<tr><td>${e(item.description)}</td><td>${e(item.hsn)}</td><td>${e(item.qty)}</td><td>${item.rate.toFixed(2)}</td><td>${taxable.toFixed(2)}</td><td>${item.gstRate}%${item.cess ? ` + ${item.cess}% cess` : ""}</td><td>${total.toFixed(2)}</td></tr>`;
+  }).join("");
+  const html = `<h1>TAX INVOICE</h1>
+    <p><strong>${e(inv.seller.name)}</strong><br>${address(inv.seller.address)}<br>GSTIN: ${e(inv.seller.gstin)}<br>State: ${e(supplierState)} - ${e(stateName(supplierState))}</p>
+    <p>Invoice: <strong>${e(inv.number)}</strong><br>Date: ${e(inv.date)}${inv.reverseCharge ? "<br>Reverse Charge: Yes" : ""}</p>
+    <h3>Bill To</h3><p><strong>${e(inv.buyer.name)}</strong><br>${address(inv.buyer.address)}${inv.buyer.gstin ? `<br>GSTIN: ${e(inv.buyer.gstin)}` : ""}<br>State: ${e(buyerState)} - ${e(stateName(buyerState))}</p>
+    ${inv.shippingAddress ? `<h3>Ship To</h3><p>${address(inv.shippingAddress)}</p>` : ""}
+    <table><thead><tr><th>Description</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>Taxable</th><th>GST / Cess</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>
+    <p>Subtotal (Taxable): ${totals.subtotal.toFixed(2)}<br>CGST: ${totals.totalCgst.toFixed(2)}<br>SGST: ${totals.totalSgst.toFixed(2)}<br>IGST: ${totals.totalIgst.toFixed(2)}<br>Cess: ${totals.totalCess.toFixed(2)}<br>Round Off: ${totals.roundOff.toFixed(2)}</p>
+    <h2>Grand Total: ${totals.grandTotal.toFixed(2)}</h2><p>Amount in words: ${e(totals.amountInWords)}</p>
+    <h3>Tax Summary by Rate</h3><table><tr><th>Rate %</th><th>Taxable</th><th>CGST</th><th>SGST</th><th>IGST</th><th>Cess</th></tr>${totals.byRate.map(r => `<tr><td>${r.rate}</td><td>${r.taxable.toFixed(2)}</td><td>${r.cgst.toFixed(2)}</td><td>${r.sgst.toFixed(2)}</td><td>${r.igst.toFixed(2)}</td><td>${r.cess.toFixed(2)}</td></tr>`).join("")}</table>
+    ${inv.seller.bankName ? `<h3>Bank Details</h3><p>Bank: ${e(inv.seller.bankName)}<br>A/C: ${e(inv.seller.accountNo)}<br>IFSC: ${e(inv.seller.ifsc)}<br>UPI: ${e(inv.seller.upi)}</p>` : ""}
+    ${inv.seller.terms ? `<h3>Terms &amp; Conditions</h3><p>${address(inv.seller.terms)}</p>` : ""}
+    ${inv.notes ? `<p>Notes: ${address(inv.notes)}</p>` : ""}<hr><p>Authorised Signatory</p>`;
+  const bytes = await htmlToPdf(html, { fontSize: 9, margin: 40, title: `Invoice ${inv.number}` });
+  return { bytes, totals, sameState };
 }

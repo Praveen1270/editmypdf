@@ -1,98 +1,40 @@
 import { getPdfJs } from "./pdf-loader";
-
-export interface PdfToHtmlOptions {
-  mode?: "positioned" | "reflowable";
-  includeImages?: boolean;
-  title?: string;
-}
-
-/**
- * Converts a PDF to an HTML document.
- * Positioned mode places absolutely-positioned spans (closest to PDF).
- * Reflowable mode produces semantic HTML from the text layer.
- */
-export async function convertPdfToHtml(
-  pdfBytes: Uint8Array,
-  options: PdfToHtmlOptions = {}
-): Promise<string> {
-  const { mode = "positioned", title = "Converted Document" } = options;
-  const pdfjs = await getPdfJs();
-  const task = pdfjs.getDocument({ data: pdfBytes.slice() });
-  const doc = await task.promise;
-  const totalPages = doc.numPages;
-
-  let body = "";
-
-  if (mode === "positioned") {
-    for (let p = 1; p <= totalPages; p++) {
-      const page = await doc.getPage(p);
-      const viewport = page.getViewport({ scale: 1 });
-      const textContent = await page.getTextContent();
-      body += `<section class="page" style="position:relative;width:${viewport.width}px;height:${viewport.height}px;margin:0 auto 24px;border:1px solid #ccc;">\n`;
-      for (const item of textContent.items as any[]) {
-        const tx = item.transform;
-        const x = tx[4];
-        const y = viewport.height - tx[5];
-        const size = Math.abs(tx[0]) || 12;
-        const str = escapeHtml(item.str || "");
-        body += `<span style="position:absolute;left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;font-size:${size.toFixed(1)}px;white-space:pre;">${str}</span>\n`;
+export interface PdfToHtmlOptions { mode?: "positioned" | "reflowable"; includeImages?: boolean; title?: string; }
+const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export async function convertPdfToHtml(pdfBytes: Uint8Array, options: PdfToHtmlOptions = {}): Promise<string> {
+  const { mode = "positioned", title = "Converted Document", includeImages = false } = options;
+  const pdfjs = await getPdfJs(), doc = await pdfjs.getDocument({ data: pdfBytes.slice() }).promise;
+  try {
+    let body = "";
+    for (let p = 1; p <= doc.numPages; p++) {
+      const page = await doc.getPage(p), viewport = page.getViewport({ scale: 1 }), content = await page.getTextContent();
+      const items = content.items.filter((i: any) => i.transform && typeof i.str === "string") as any[];
+      body += mode === "positioned" ? `<section class="page positioned" data-page="${p}" style="width:${viewport.width}px;height:${viewport.height}px">` : `<section class="page" data-page="${p}">`;
+      if (includeImages) {
+        const canvas = document.createElement("canvas"); canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+        try {
+          const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("Canvas unavailable");
+          await page.render({ canvasContext: ctx, viewport, background: "white" }).promise;
+          body += `<img class="page-image" alt="Page ${p}" src="${canvas.toDataURL("image/png")}">`;
+        } finally { canvas.width = 0; canvas.height = 0; }
       }
-      body += `</section>\n`;
-    }
-  } else {
-    // reflowable: group into lines/paragraphs
-    for (let p = 1; p <= totalPages; p++) {
-      const page = await doc.getPage(p);
-      const textContent = await page.getTextContent();
-      const items = textContent.items as any[];
-      // sort by y desc then x
-      const sorted = [...items].sort((a, b) => {
-        const ay = a.transform[5], by = b.transform[5];
-        if (Math.abs(ay - by) > 3) return by - ay;
-        return a.transform[4] - b.transform[4];
-      });
-      let lines: string[] = [];
-      let currentLine = "";
-      let lastY: number | null = null;
-      for (const item of sorted) {
-        const y = item.transform[5];
-        if (lastY !== null && Math.abs(y - lastY) > 3) {
-          if (currentLine.trim()) lines.push(currentLine.trim());
-          currentLine = "";
+      if (mode === "positioned") {
+        for (const item of items) {
+          const tx = pdfjs.Util.transform(viewport.transform, item.transform), size = Math.hypot(tx[2],tx[3]) || 12;
+          const ascent = content.styles[item.fontName]?.ascent ?? .8, angle = Math.atan2(tx[1],tx[0]);
+          body += `<span style="position:absolute;left:${tx[4].toFixed(2)}px;top:${(tx[5]-size*ascent).toFixed(2)}px;font-size:${size.toFixed(2)}px;white-space:pre;transform-origin:0 0;transform:rotate(${angle}rad);${includeImages ? "color:transparent;" : ""}">${escapeHtml(item.str)}</span>`;
         }
-        currentLine += (item.str || "") + " ";
-        lastY = y;
+      } else {
+        const transformed = items.map(i => ({text:i.str,tx:pdfjs.Util.transform(viewport.transform,i.transform)})).sort((a,b)=>Math.abs(a.tx[5]-b.tx[5])>3?a.tx[5]-b.tx[5]:a.tx[4]-b.tx[4]);
+        let lastY: number | undefined, line = "";
+        for (const item of transformed) {
+          if (lastY !== undefined && Math.abs(item.tx[5]-lastY)>3) { body += `<p>${escapeHtml(line.trim())}</p>`; line=""; }
+          line += item.text + " "; lastY=item.tx[5];
+        }
+        if (line.trim()) body += `<p>${escapeHtml(line.trim())}</p>`;
       }
-      if (currentLine.trim()) lines.push(currentLine.trim());
-      body += `<section class="page" data-page="${p}">\n`;
-      for (const line of lines) {
-        body += `  <p>${escapeHtml(line)}</p>\n`;
-      }
-      body += `</section>\n`;
+      body += "</section>\n"; page.cleanup();
     }
-  }
-
-  await doc.destroy();
-
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(title)}</title>
-<style>
-  body { font-family: system-ui, -apple-system, sans-serif; max-width: 800px; margin: 0 auto; padding: 24px; color: #222; line-height: 1.5; }
-  section.page { margin-bottom: 32px; }
-  p { margin: 0 0 8px; }
-  @media print { section.page { page-break-after: always; } }
-</style>
-</head>
-<body>
-${body}
-</body>
-</html>`;
-}
-
-function escapeHtml(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>body{font-family:system-ui,sans-serif;margin:24px;color:#222;line-height:1.5}.page{margin:0 auto 32px;max-width:100%}.positioned{position:relative;max-width:none;overflow:hidden;border:1px solid #ccc}.page-image{display:block;width:100%;height:auto}.positioned .page-image{position:absolute;inset:0;height:100%}p{margin:0 0 8px}@media print{.page{break-after:page;border:0}}</style></head><body>${body}</body></html>`;
+  } finally { await doc.destroy(); }
 }

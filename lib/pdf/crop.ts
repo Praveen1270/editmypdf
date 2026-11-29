@@ -20,9 +20,11 @@ export async function cropPdf(
   options: CropOptions
 ): Promise<Uint8Array> {
   const { margins, pageIndices } = options;
-  const { top, bottom, left, right } = margins;
+  if (Object.values(margins).some((value) => !Number.isFinite(value) || value < 0)) {
+    throw new Error("Crop margins must be finite, non-negative numbers.");
+  }
 
-  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const doc = await PDFDocument.load(pdfBytes);
   const totalPages = doc.getPageCount();
 
   const targetIndices =
@@ -33,7 +35,16 @@ export async function cropPdf(
   for (const idx of targetIndices) {
     if (idx < 0 || idx >= totalPages) continue;
     const page = doc.getPage(idx);
-    const { width, height } = page.getSize();
+    // Trim the currently visible box, including its offset in PDF coordinates.
+    const { x, y, width, height } = page.getCropBox();
+    const angle = ((page.getRotation().angle % 360) + 360) % 360;
+    const { top, bottom, left, right } = angle === 90
+      ? { left: margins.top, right: margins.bottom, top: margins.left, bottom: margins.right }
+      : angle === 180
+      ? { left: margins.right, right: margins.left, top: margins.bottom, bottom: margins.top }
+      : angle === 270
+      ? { left: margins.bottom, right: margins.top, top: margins.right, bottom: margins.left }
+      : margins;
 
     if (left + right >= width) {
       throw new Error(
@@ -46,8 +57,8 @@ export async function cropPdf(
       );
     }
 
-    const cropX = Math.max(0, left);
-    const cropY = Math.max(0, bottom);
+    const cropX = x + left;
+    const cropY = y + bottom;
     const cropWidth = width - left - right;
     const cropHeight = height - top - bottom;
 

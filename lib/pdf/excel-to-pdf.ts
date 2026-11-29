@@ -24,7 +24,8 @@ export async function excelToPdf(
     if (!ws) continue;
     if (allRows.length > 0) allRows.push([]);
     allRows.push([`Sheet: ${name}`]);
-    const rows: any[][] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+    // Export displayed values, including currency, percentages and date formats.
+    const rows: any[][] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: false });
     for (const r of rows) {
       allRows.push((r as any[]).map((c) => (c === null || c === undefined ? "" : String(c))));
     }

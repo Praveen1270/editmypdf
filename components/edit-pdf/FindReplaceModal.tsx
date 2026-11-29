@@ -99,7 +99,7 @@ export function FindReplaceModal({ open, onClose, onApply }: Props) {
             type="button"
             disabled={!find.trim()}
             onClick={() => onApply(find, replace, { matchCase, wholeWord })}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-foreground py-2 text-xs font-semibold text-background disabled:opacity-40"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary py-2 text-xs font-semibold text-primary-foreground disabled:opacity-40"
           >
             <Search className="h-3.5 w-3.5" />
             Replace all

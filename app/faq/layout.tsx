@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { generatePageMetadata } from "@/lib/seo";
+import { MAIN_PDF_TOOLS } from "@/lib/tools-data";
 
 export const metadata: Metadata = generatePageMetadata({
-  title: "Frequently Asked Questions — EditMyPDF",
+  title: "Frequently Asked Questions: EditMyPDF",
   description:
-    "Answers to common questions about client-side PDF processing, zero server uploads, file size limits, browser compatibility, and security.",
+    "Answers about client-side PDF processing, zero server uploads, file size limits, browser compatibility, and AES-256 encryption.",
   canonical: "/faq",
   keywords: ["editmypdf faq", "pdf privacy questions", "offline pdf faq"],
 });
@@ -24,15 +25,15 @@ const FAQ_ITEMS = [
   },
   {
     q: "Which browsers are supported?",
-    a: "EditMyPDF is compatible with all modern standards-compliant web browsers supporting WebAssembly and the HTML5 File API, including Google Chrome, Mozilla Firefox, Apple Safari, and Microsoft Edge on desktop, tablet, and mobile.",
+    a: "EditMyPDF works in modern browsers supporting WebAssembly and the File API, including Google Chrome, Mozilla Firefox, Apple Safari, and Microsoft Edge on desktop, tablet, and mobile.",
   },
   {
     q: "What encryption standard does Protect PDF use?",
-    a: "We utilize industry-standard AES-256 bit encryption (PDF 2.0 / ISO 32000-2) and AES-128 via the native Web Crypto API. The resulting protected files are fully compatible with Adobe Acrobat, Apple Preview, Google Chrome, and standard PDF readers.",
+    a: "We use AES-256 bit encryption (PDF 2.0 / ISO 32000-2) and AES-128 via the native Web Crypto API. Resulting protected files open cleanly in Adobe Acrobat, Apple Preview, Chrome, and standard PDF viewers.",
   },
   {
     q: "Can I use EditMyPDF completely offline?",
-    a: "Yes. Once the initial application scripts and PDF worker are loaded into your browser cache, you can disconnect Wi-Fi or enable Airplane Mode and all 57 PDF utilities will continue working offline.",
+    a: `Yes. Once the initial application scripts and PDF worker are loaded into your browser cache, you can disconnect Wi-Fi or enable Airplane Mode and all ${MAIN_PDF_TOOLS.length} primary PDF utilities continue working offline.`,
   },
 ];
 

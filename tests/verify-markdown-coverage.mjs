@@ -8,6 +8,7 @@ const rootDir = path.resolve(__dirname, "..");
 
 // 1. Explicit skip list with reasons
 const EXPLICIT_SKIPS = new Map([
+  ["tool-test", "Development-only synthetic verification harness; returns 404 in production"],
   ["offline", "PWA offline fallback cache page; client-only service worker view"],
   ["recent", "User local document processing history; client-only localStorage view"],
   ["starred", "User bookmarked tool favorites; client-only localStorage view"],
@@ -63,6 +64,24 @@ async function runCoverageCheck() {
     if (!md.includes("Last updated:")) {
       console.error(`❌ [MISSING DATE] "${route}" markdown lacks Last updated field`);
       passed = false;
+    }
+
+    // Verify per-route head metadata exists (either in page.tsx or sibling layout.tsx)
+    if (route !== "/") {
+      const routeDir = path.join(appDir, segment);
+      const layoutFile = path.join(routeDir, "layout.tsx");
+      const pageFile = path.join(routeDir, "page.tsx");
+      const layoutSrc = fs.existsSync(layoutFile) ? fs.readFileSync(layoutFile, "utf8") : "";
+      const pageSrc = fs.existsSync(pageFile) ? fs.readFileSync(pageFile, "utf8") : "";
+      const hasMeta =
+        layoutSrc.includes("generateToolMetadataById") ||
+        layoutSrc.includes("generatePageMetadata") ||
+        pageSrc.includes("generatePageMetadata") ||
+        pageSrc.includes("generateToolMetadataById");
+      if (!hasMeta) {
+        console.error(`❌ [MISSING HEAD METADATA] "${route}" lacks per-route generatePageMetadata/generateToolMetadataById`);
+        passed = false;
+      }
     }
 
     verifiedCount++;

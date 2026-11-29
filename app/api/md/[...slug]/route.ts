@@ -22,7 +22,7 @@ function handleCatalog(request: NextRequest) {
       `# Markdown Catalog for ${SITE_CONFIG.name}`,
       `> Directory of all ${routes.length} available machine-readable markdown endpoints.`,
       `\nCanonical: ${SITE_CONFIG.url}/api/md/_catalog`,
-      `Last updated: 2026-10-26\n`,
+      `Last updated: 2026-11-27\n`,
       `| Title | HTML URL | Markdown URL | Category |`,
       `| --- | --- | --- | --- |`,
       ...routes.map((r) => `| ${r.title} | ${r.url} | ${r.mdUrl} | ${r.category} |`),
@@ -65,7 +65,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
   return createMarkdownResponse(rendered.markdown, rendered.canonical, {
     isNegotiated,
-    lastModified: new Date("2026-10-26T00:00:00Z"),
+    lastModified: new Date("2026-11-27T00:00:00Z"),
   });
 }
 
@@ -92,7 +92,7 @@ export async function HEAD(request: NextRequest, { params }: RouteParams) {
   return createMarkdownResponse(rendered.markdown, rendered.canonical, {
     isNegotiated,
     isHead: true,
-    lastModified: new Date("2026-10-26T00:00:00Z"),
+    lastModified: new Date("2026-11-27T00:00:00Z"),
   });
 }
 

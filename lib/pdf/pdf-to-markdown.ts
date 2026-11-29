@@ -4,13 +4,14 @@ export async function pdfToMarkdown(pdfBytes: Uint8Array): Promise<string> {
   const pdfjs = await getPdfJs();
   const task = pdfjs.getDocument({ data: pdfBytes.slice() });
   const doc = await task.promise;
+  try {
   const out: string[] = [];
   out.push("# Document");
   out.push("");
   for (let p = 1; p <= doc.numPages; p++) {
     const page = await doc.getPage(p);
     const content = await page.getTextContent();
-    const items = content.items as any[];
+    const items = (content.items as any[]).filter(i => i.transform && typeof i.str === "string");
     const lines: { text: string; size: number; y: number }[] = [];
     let current: { text: string; size: number; y: number } | null = null;
     const sorted = [...items].sort((a, b) => {
@@ -43,6 +44,7 @@ export async function pdfToMarkdown(pdfBytes: Uint8Array): Promise<string> {
       out.push("");
     }
   }
-  await doc.destroy();
+
   return out.join("\n");
+  } finally { await doc.destroy(); }
 }

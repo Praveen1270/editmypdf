@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Hash, Loader2, FileText } from "lucide-react";
+import { Hash, Loader2, FileText, ArrowRight } from "lucide-react";
 import { ToolPageLayout } from "@/components/tools/ToolPageLayout";
 import { DropZone } from "@/components/tools/DropZone";
 import { ResultCard } from "@/components/tools/ResultCard";
+import { PdfPagePreview } from "@/components/pdf/PdfPagePreview";
 import {
   addPageNumbers,
   PositionVertical,
@@ -14,6 +15,22 @@ import { getPdfInfo } from "@/lib/pdf/pdf-loader";
 import { downloadBytes } from "@/lib/files/download";
 import { formatFileSize } from "@/lib/utils";
 
+const FORMAT_PRESETS = [
+  { label: "1, 2, 3", value: "{n}" },
+  { label: "Page 1", value: "Page {n}" },
+  { label: "Page 1 of N", value: "Page {n} of {total}" },
+  { label: "1 / N", value: "{n} / {total}" },
+];
+
+const POSITION_GRID: { pos: PositionVertical; align: AlignmentHorizontal; label: string }[] = [
+  { pos: "top", align: "left", label: "Top left" },
+  { pos: "top", align: "center", label: "Top center" },
+  { pos: "top", align: "right", label: "Top right" },
+  { pos: "bottom", align: "left", label: "Bottom left" },
+  { pos: "bottom", align: "center", label: "Bottom center" },
+  { pos: "bottom", align: "right", label: "Bottom right" },
+];
+
 export default function AddPageNumbersPage() {
   const [file, setFile] = useState<{
     name: string;
@@ -22,6 +39,7 @@ export default function AddPageNumbersPage() {
     pageCount: number;
   } | null>(null);
 
+  const [previewPage, setPreviewPage] = useState(0);
   const [position, setPosition] = useState<PositionVertical>("bottom");
   const [alignment, setAlignment] = useState<AlignmentHorizontal>("center");
   const [formatTemplate, setFormatTemplate] = useState("Page {n} of {total}");
@@ -50,6 +68,7 @@ export default function AddPageNumbersPage() {
         bytes: uint8,
         pageCount: info.pageCount,
       });
+      setPreviewPage(0);
     } catch (err: any) {
       setErrorMessage(`Failed to read PDF: ${err?.message || "File error"}`);
     }
@@ -82,6 +101,7 @@ export default function AddPageNumbersPage() {
     setFile(null);
     setResultBytes(null);
     setErrorMessage(null);
+    setPreviewPage(0);
   };
 
   const handleDownload = (customFilename?: string) => {
@@ -90,15 +110,18 @@ export default function AddPageNumbersPage() {
     }
   };
 
-  const samplePreview = formatTemplate
-    .replace(/\{n\}/g, String(startNumber))
-    .replace(/\{total\}/g, String(file ? file.pageCount : 10));
+  const displayPageNum = previewPage + startNumber;
+  const totalLabel = file ? file.pageCount : 10;
+  const liveLabel = formatTemplate
+    .replace(/\{n\}/g, String(displayPageNum))
+    .replace(/\{total\}/g, String(totalLabel));
+  const previewSkipped = skipFirstPage && previewPage === 0;
 
   return (
     <ToolPageLayout
       toolId="page-numbers"
-      toolName="Add Page Numbers"
-      description="Add customizable page numbering to your PDF with fine-tuned placement, format patterns, and cover page exclusions."
+      toolName="Page Numbers"
+      description="Add customizable page numbering to your PDF with live placement preview and cover-page exclusion."
     >
       {resultBytes ? (
         <ResultCard
@@ -118,217 +141,213 @@ export default function AddPageNumbersPage() {
           onFilesSelected={handleFileSelected}
         />
       ) : (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between rounded-lg border border-border bg-muted/20 p-4">
-            <div className="flex items-center gap-3">
-              <FileText className="h-6 w-6 text-primary" />
-              <div>
-                <p className="font-semibold text-foreground text-sm">{file.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {formatFileSize(file.size)} · {file.pageCount} pages
-                </p>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_360px] items-start">
+          {/* Left: Live PDF Preview */}
+          <PdfPagePreview
+            pdfBytes={file.bytes}
+            pageCount={file.pageCount}
+            pageIndex={previewPage}
+            onPageChange={setPreviewPage}
+            title="Live Preview"
+          >
+            {!previewSkipped ? (
+              <div
+                style={{
+                  paddingTop: `${Math.max(8, Math.round(margin * 0.55))}px`,
+                  paddingBottom: `${Math.max(8, Math.round(margin * 0.55))}px`,
+                  paddingLeft: "18px",
+                  paddingRight: "18px",
+                }}
+                className={`flex h-full w-full ${
+                  position === "top" ? "items-start" : "items-end"
+                } ${
+                  alignment === "left"
+                    ? "justify-start"
+                    : alignment === "center"
+                      ? "justify-center"
+                      : "justify-end"
+                }`}
+              >
+                <span
+                  style={{ fontSize: `${Math.max(8, Math.round(fontSize * 0.78))}px` }}
+                  className="rounded bg-white/85 px-1.5 py-0.5 font-mono font-medium text-neutral-900 shadow-2xs ring-1 ring-primary/30"
+                >
+                  {liveLabel}
+                </span>
               </div>
+            ) : (
+              <div className="flex h-full w-full items-end justify-center p-4">
+                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-medium text-amber-900">
+                  Page 1 skipped
+                </span>
+              </div>
+            )}
+          </PdfPagePreview>
+
+          {/* Right: Action Card + Controls */}
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-border bg-surface p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <FileText className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-foreground">{file.name}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {formatFileSize(file.size)} · {file.pageCount} {file.pageCount === 1 ? "page" : "pages"}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="shrink-0 text-[11px] font-medium text-muted-foreground hover:text-destructive"
+                >
+                  Change file
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleApplyNumbers}
+                disabled={isProcessing}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-xs transition hover:brightness-95 disabled:opacity-50"
+              >
+                {isProcessing ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Adding numbers…</span>
+                  </>
+                ) : (
+                  <>
+                    <Hash className="h-4 w-4" />
+                    <span>Add Numbers</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
+              </button>
             </div>
-            <button
-              onClick={handleReset}
-              className="text-xs font-medium text-muted-foreground hover:text-destructive"
-            >
-              Choose different file
-            </button>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Settings */}
-            <div className="space-y-4 rounded-xl border border-border bg-surface-raised p-5">
-              <h3 className="text-sm font-semibold text-foreground">
-                Numbering Settings
-              </h3>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-foreground">
-                    Position
-                  </label>
-                  <select
-                    value={position}
-                    onChange={(e) => setPosition(e.target.value as PositionVertical)}
-                    className="mt-1.5 w-full rounded-lg border border-border bg-surface-base px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-focus"
-                  >
-                    <option value="bottom">Bottom of page</option>
-                    <option value="top">Top of page</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-foreground">
-                    Alignment
-                  </label>
-                  <select
-                    value={alignment}
-                    onChange={(e) => setAlignment(e.target.value as AlignmentHorizontal)}
-                    className="mt-1.5 w-full rounded-lg border border-border bg-surface-base px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-focus"
-                  >
-                    <option value="center">Center</option>
-                    <option value="right">Right</option>
-                    <option value="left">Left</option>
-                  </select>
-                </div>
+            {errorMessage && (
+              <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
+                {errorMessage}
               </div>
+            )}
 
+            <div className="rounded-2xl border border-border bg-surface p-4 space-y-4">
+              {/* 6-dot Position Grid */}
               <div>
-                <label className="block text-xs font-semibold text-foreground">
-                  Format Template
-                </label>
-                <div className="mt-1.5 flex gap-2">
-                  <input
-                    type="text"
-                    value={formatTemplate}
-                    onChange={(e) => setFormatTemplate(e.target.value)}
-                    className="flex-1 rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-focus"
-                  />
-                  <select
-                    onChange={(e) => e.target.value && setFormatTemplate(e.target.value)}
-                    className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-focus"
-                  >
-                    <option value="">Presets</option>
-                    <option value="Page {n} of {total}">Page &#123;n&#125; of &#123;total&#125;</option>
-                    <option value="{n} / {total}">&#123;n&#125; / &#123;total&#125;</option>
-                    <option value="Page {n}">Page &#123;n&#125;</option>
-                    <option value="{n}">&#123;n&#125;</option>
-                  </select>
+                <label className="block text-xs font-semibold text-foreground mb-2">Position</label>
+                <div className="rounded-xl border border-border bg-surface-subtle/40 p-3">
+                  <div className="grid grid-cols-3 gap-2">
+                    {POSITION_GRID.map((cell) => {
+                      const active = position === cell.pos && alignment === cell.align;
+                      return (
+                        <button
+                          key={`${cell.pos}-${cell.align}`}
+                          type="button"
+                          title={cell.label}
+                          aria-label={cell.label}
+                          aria-pressed={active}
+                          onClick={() => {
+                            setPosition(cell.pos);
+                            setAlignment(cell.align);
+                          }}
+                          className={`flex h-9 items-center justify-center rounded-lg border text-[11px] font-medium transition ${
+                            active
+                              ? "border-primary bg-primary text-primary-foreground shadow-2xs"
+                              : "border-border bg-surface text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+                          }`}
+                        >
+                          <span
+                            className={`h-2.5 w-2.5 rounded-full ${
+                              active ? "bg-primary-foreground" : "bg-muted-foreground/50"
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              {/* Format pills */}
+              <div>
+                <label className="block text-xs font-semibold text-foreground mb-1.5">Format</label>
+                <div className="grid grid-cols-2 gap-1.5 mb-2">
+                  {FORMAT_PRESETS.map((p) => {
+                    const active = formatTemplate === p.value;
+                    return (
+                      <button
+                        key={p.value}
+                        type="button"
+                        onClick={() => setFormatTemplate(p.value)}
+                        className={`rounded-xl border px-2.5 py-2 text-xs font-medium transition ${
+                          active
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-surface text-foreground hover:bg-surface-subtle"
+                        }`}
+                      >
+                        {p.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <input
+                  type="text"
+                  value={formatTemplate}
+                  onChange={(e) => setFormatTemplate(e.target.value)}
+                  placeholder="Page {n} of {total}"
+                  className="h-8 w-full rounded-lg border border-border bg-surface-subtle/50 px-2.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                />
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">
-                    Start At
-                  </label>
+                  <label className="block text-[11px] font-semibold text-foreground">Start at</label>
                   <input
                     type="number"
                     min={1}
                     value={startNumber}
                     onChange={(e) => setStartNumber(parseInt(e.target.value, 10) || 1)}
-                    className="mt-1.5 w-full rounded-lg border border-border px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="mt-1 h-8 w-full rounded-lg border border-border bg-surface-subtle/50 px-2 text-xs text-foreground"
                   />
                 </div>
-
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">
-                    Font Size
-                  </label>
+                  <label className="block text-[11px] font-semibold text-foreground">Size (pt)</label>
                   <input
                     type="number"
                     min={8}
                     max={24}
                     value={fontSize}
                     onChange={(e) => setFontSize(parseInt(e.target.value, 10) || 11)}
-                    className="mt-1.5 w-full rounded-lg border border-border px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="mt-1 h-8 w-full rounded-lg border border-border bg-surface-subtle/50 px-2 text-xs text-foreground"
                   />
                 </div>
-
                 <div>
-                  <label className="block text-xs font-semibold text-foreground">
-                    Margin (pt)
-                  </label>
+                  <label className="block text-[11px] font-semibold text-foreground">Margin</label>
                   <input
                     type="number"
                     min={10}
                     max={100}
                     value={margin}
                     onChange={(e) => setMargin(parseInt(e.target.value, 10) || 30)}
-                    className="mt-1.5 w-full rounded-lg border border-border px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    className="mt-1 h-8 w-full rounded-lg border border-border bg-surface-subtle/50 px-2 text-xs text-foreground"
                   />
                 </div>
               </div>
 
-              <div className="pt-2">
-                <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-foreground">
-                  <input
-                    type="checkbox"
-                    checked={skipFirstPage}
-                    onChange={(e) => setSkipFirstPage(e.target.checked)}
-                    className="rounded border-border text-primary focus:ring-primary"
-                  />
-                  <span>Skip first page (e.g. cover page)</span>
-                </label>
-              </div>
+              <label className="flex cursor-pointer items-center gap-2 border-t border-border pt-3 text-xs font-medium text-foreground">
+                <input
+                  type="checkbox"
+                  checked={skipFirstPage}
+                  onChange={(e) => setSkipFirstPage(e.target.checked)}
+                  className="rounded border-border accent-primary"
+                />
+                <span>Skip cover page (page 1)</span>
+              </label>
             </div>
-
-            {/* Live Visual Placement Mockup */}
-            <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-muted/20 p-6">
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-4">
-                Placement Preview
-              </span>
-              <div className="relative aspect-[3/4] w-48 rounded-lg border-2 border-border bg-white shadow-sm p-4 flex flex-col justify-between">
-                <div
-                  className={`text-[10px] text-foreground font-mono transition-all ${
-                    position === "top" ? "opacity-100" : "opacity-0"
-                  } ${
-                    alignment === "left"
-                      ? "text-left"
-                      : alignment === "center"
-                      ? "text-center"
-                      : "text-right"
-                  }`}
-                >
-                  {samplePreview}
-                </div>
-
-                <div className="flex-1 flex items-center justify-center">
-                  <div className="w-full space-y-2 opacity-20">
-                    <div className="h-2 bg-muted-foreground rounded w-3/4 mx-auto" />
-                    <div className="h-2 bg-muted-foreground rounded w-5/6 mx-auto" />
-                    <div className="h-2 bg-muted-foreground rounded w-2/3 mx-auto" />
-                  </div>
-                </div>
-
-                <div
-                  className={`text-[10px] text-foreground font-mono transition-all ${
-                    position === "bottom" ? "opacity-100" : "opacity-0"
-                  } ${
-                    alignment === "left"
-                      ? "text-left"
-                      : alignment === "center"
-                      ? "text-center"
-                      : "text-right"
-                  }`}
-                >
-                  {samplePreview}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {errorMessage && (
-            <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
-              {errorMessage}
-            </div>
-          )}
-
-          {isProcessing && (
-            <div className="flex items-center justify-center gap-3 py-4 text-sm text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin text-primary" />
-              <span>Stamping page numbers locally...</span>
-            </div>
-          )}
-
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
-            <button
-              onClick={handleReset}
-              disabled={isProcessing}
-              className="rounded-lg border border-border bg-surface-base px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-raised"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleApplyNumbers}
-              disabled={isProcessing}
-              className="inline-flex items-center gap-2 rounded-lg bg-action-primary px-6 py-2 text-sm font-semibold text-action-primary-text shadow-sm transition hover:opacity-90 disabled:opacity-50"
-            >
-              <Hash className="h-4 w-4" />
-              <span>Apply Page Numbers</span>
-            </button>
           </div>
         </div>
       )}

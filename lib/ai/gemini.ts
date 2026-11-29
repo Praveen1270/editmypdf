@@ -28,31 +28,32 @@ export async function streamGemini(
     const txt = await res.text();
     throw new Error(`Gemini error ${res.status}: ${txt.slice(0, 200)}`);
   }
-  const reader = res.body!.getReader();
+  if (!res.body) throw new Error("The AI service returned an empty response.");
+  const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
-  while (true) {
+  const emit = (line: string) => {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("data:")) return;
+    const payload = trimmed.slice(5).trim();
+    if (!payload || payload === "[DONE]") return;
+    const json = JSON.parse(payload);
+    if (json.error) throw new Error(json.error.message || "AI request failed.");
+    const candidate = json?.candidates?.[0];
+    for (const part of candidate?.content?.parts || []) if (part.text) onToken(part.text);
+    if (candidate?.finishReason === "MAX_TOKENS") throw new Error("The AI response reached its length limit. Use a smaller document or selection.");
+    if (candidate?.finishReason === "SAFETY" || json.promptFeedback?.blockReason) throw new Error("The AI service could not process this request.");
+  };
+  try { while (true) {
     const { done, value } = await reader.read();
-    if (done) break;
+    if (done) { buffer += decoder.decode(); if (buffer.trim()) emit(buffer); break; }
     buffer += decoder.decode(value, { stream: true });
     const lines = buffer.split("\n");
     buffer = lines.pop() || "";
     for (const line of lines) {
-      const trimmed = line.trim();
-      if (!trimmed.startsWith("data:")) continue;
-      const payload = trimmed.slice(5).trim();
-      if (!payload || payload === "[DONE]") continue;
-      try {
-        const json = JSON.parse(payload);
-        const parts = json?.candidates?.[0]?.content?.parts || [];
-        for (const part of parts) {
-          if (part.text) onToken(part.text);
-        }
-      } catch {
-        /* ignore parse errors */
-      }
+      emit(line);
     }
-  }
+  } } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
 }
 
 export async function extractPdfTextForContext(pdfBytes: Uint8Array): Promise<string> {
@@ -62,12 +63,13 @@ export async function extractPdfTextForContext(pdfBytes: Uint8Array): Promise<st
   const doc = await task.promise;
   const totalPages = doc.numPages;
   const out: string[] = [];
+  try {
   for (let p = 1; p <= totalPages; p++) {
     const page = await doc.getPage(p);
     const tc = await page.getTextContent();
     const text = (tc.items as any[]).map((i) => i.str).join(" ");
     out.push(`[Page ${p}]\n${text}`);
   }
-  await doc.destroy();
   return out.join("\n\n");
+  } finally { await doc.destroy(); }
 }

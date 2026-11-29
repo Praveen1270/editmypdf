@@ -1,83 +1,72 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChevronDown, HelpCircle } from "lucide-react";
+import Link from "next/link";
+import { ChevronDown } from "lucide-react";
 
 const FAQS = [
   {
-    q: "Is EditMyPDF really 100% free with no limits?",
-    a: "Yes. All tools on EditMyPDF are completely free to use. There are no subscriptions, paywalls, watermarks, trial periods, or artificial daily conversion limits.",
+    q: "Is EditMyPDF really 100% free with no limits or watermarks?",
+    a: "Yes. Every tool on EditMyPDF runs locally in your browser without paywalls, accounts, watermarks, or daily conversion caps.",
   },
   {
-    q: "Are my PDF files uploaded to any servers?",
-    a: "No. All PDF processing happens locally in your browser's RAM memory using JavaScript and WebAssembly. Your documents are never sent across the internet to our servers or any third-party APIs.",
+    q: "Are my PDF files uploaded to a server?",
+    a: "Core PDF tools process documents strictly in your browser memory using WebAssembly and JavaScript (pdf-lib, PDF.js, Tesseract.js). Only AI tools (when you supply a Gemini API key) and P2P sharing (direct WebRTC peer connection) transmit data externally, and both are clearly labeled.",
   },
   {
-    q: "How does in-browser PDF editing and conversion work?",
-    a: "Modern web browsers are capable of running powerful WebAssembly binaries and high-performance JavaScript engines (pdf-lib, pdf.js, fontkit, Tesseract.js). We load the processing libraries onto your browser once, and your computer's CPU processes the files locally.",
+    q: "What file sizes are supported?",
+    a: "The visual PDF editor supports PDFs up to 50 MB, and most standalone tools accept files up to 150 MB depending on your device's available RAM.",
   },
   {
-    q: "What is the maximum file size I can edit or convert?",
-    a: "Since processing takes place in your local computer memory, the practical limit is determined by your device's available RAM. Most modern computers and smartphones can effortlessly handle files between 100MB and 200MB. For maximum browser stability, we recommend files under 150MB.",
+    q: "How do I edit existing text inside a PDF?",
+    a: "Open Edit PDF & Add Signature, choose your PDF, and click directly on any text paragraph to edit it using bundled metric-compatible fonts, or add signatures, shapes, highlights, and images.",
   },
   {
-    q: "Can I use EditMyPDF on mobile phones and tablets?",
-    a: "Yes. EditMyPDF is fully responsive and supports all modern mobile browsers on iOS and Android. You can also install it as a Progressive Web App (PWA) to your home screen for one-tap access.",
+    q: "What is the difference between Redact PDF, Auto-Redact PII, and Redaction Checker?",
+    a: "Redact PDF and Auto-Redact PII permanently rasterize affected pages so underlying text operators are erased, while Redaction Checker audits an existing PDF to catch text still hiding under black rectangles or unapplied annotations.",
   },
   {
-    q: "Does EditMyPDF work offline?",
-    a: "Yes. Once the web application and tools are cached by your browser's service worker, the core PDF processing utilities can operate completely offline without an active internet connection.",
+    q: "Does EditMyPDF work offline and on mobile phones?",
+    a: "Yes. Once cached as a PWA, core PDF tools run offline, and every workspace adapts to phones and tablets with a slide-in tool drawer and touch-friendly controls.",
   },
 ];
 
 export function FaqSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
-  const toggle = (idx: number) => {
-    setOpenIndex(openIndex === idx ? null : idx);
-  };
-
   return (
-    <section className="mt-20 pt-12 border-t border-zinc-200 dark:border-zinc-800">
-      <div className="text-center max-w-2xl mx-auto mb-12">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 px-3.5 py-1 text-xs font-bold text-black dark:text-white mb-3 shadow-xs">
-          <HelpCircle className="h-3.5 w-3.5 text-black dark:text-white stroke-[2]" />
-          <span>Answers to Common Questions</span>
-        </span>
-        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-black dark:text-white">
+    <section className="mt-16 sm:mt-20">
+      <div className="mb-6">
+        <h2 className="text-[24px] font-semibold tracking-[-0.03em] text-foreground">
           Frequently Asked Questions
         </h2>
-        <p className="mt-2 text-sm text-[#52504e] dark:text-[#d6d3d1] leading-relaxed">
-          Everything you need to know about our privacy architecture, performance, and supported formats.
+        <p className="mt-1 text-[14px] text-muted-foreground">
+          Privacy architecture, supported formats, and local browser processing.
         </p>
       </div>
 
-      <div className="max-w-3xl mx-auto space-y-3">
+      <div className="divide-y divide-border border-y border-border">
         {FAQS.map((faq, idx) => {
           const isOpen = openIndex === idx;
           return (
-            <div
-              key={faq.q}
-              className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden shadow-xs transition-all"
-            >
+            <div key={faq.q}>
               <button
                 type="button"
-                onClick={() => toggle(idx)}
+                onClick={() => setOpenIndex(isOpen ? null : idx)}
                 aria-expanded={isOpen}
-                className="flex w-full items-center justify-between p-5 text-left transition hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
+                className="flex w-full items-center justify-between py-4 text-left transition hover:text-primary"
               >
-                <span className="font-bold text-sm sm:text-base text-black dark:text-white pr-4">
+                <span className="pr-4 text-[15px] font-medium text-foreground">
                   {faq.q}
                 </span>
                 <ChevronDown
-                  className={`h-4 w-4 text-black dark:text-white shrink-0 stroke-[2.5] transition-transform duration-200 ${
+                  className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150 ${
                     isOpen ? "rotate-180" : ""
                   }`}
                 />
               </button>
-
               {isOpen && (
-                <div className="px-5 pb-5 pt-1 text-xs sm:text-sm text-[#52504e] dark:text-[#d6d3d1] leading-relaxed border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
+                <div className="pb-4 text-[13.5px] leading-relaxed text-muted-foreground">
                   {faq.a}
                 </div>
               )}
@@ -85,6 +74,18 @@ export function FaqSection() {
           );
         })}
       </div>
+
+      <p className="mt-6 text-[13px] text-muted-foreground">
+        Still have questions?{" "}
+        <Link href="/contact" className="font-medium text-primary hover:underline">
+          Contact us
+        </Link>{" "}
+        or inspect{" "}
+        <Link href="/how-it-works" className="font-medium text-primary hover:underline">
+          how local processing works
+        </Link>
+        .
+      </p>
     </section>
   );
 }

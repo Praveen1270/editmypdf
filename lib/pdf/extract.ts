@@ -26,7 +26,8 @@ export async function extractPdfPages(
 
   // Sort and deduplicate indices
   const sortedIndices = Array.from(new Set(selectedPageIndices)).sort((a, b) => a - b);
-  const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
+  if (sortedIndices.some(i => !Number.isInteger(i) || i < 0 || i >= srcDoc.getPageCount())) throw new Error("Selected page numbers must be within the document.");
   const baseName = originalFilename.replace(/\.pdf$/i, "");
 
   if (mode === "single-pdf") {

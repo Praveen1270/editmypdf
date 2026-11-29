@@ -1,4 +1,4 @@
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, PDFName, PDFDict } from "pdf-lib";
 
 export interface PdfMetadata {
   title: string;
@@ -15,7 +15,7 @@ export interface PdfMetadata {
  * Reads metadata fields from a PDF document.
  */
 export async function readPdfMetadata(pdfBytes: Uint8Array): Promise<PdfMetadata> {
-  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const doc = await PDFDocument.load(pdfBytes, { updateMetadata: false });
 
   const rawKeywords = doc.getKeywords();
   let keywordsStr = "";
@@ -45,7 +45,7 @@ export async function updatePdfMetadata(
   metadata: Partial<PdfMetadata>,
   stripAll: boolean = false
 ): Promise<Uint8Array> {
-  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const doc = await PDFDocument.load(pdfBytes, { updateMetadata: false });
 
   if (stripAll) {
     doc.setTitle("");
@@ -54,6 +54,9 @@ export async function updatePdfMetadata(
     doc.setKeywords([]);
     doc.setProducer("");
     doc.setCreator("");
+    doc.catalog.delete(PDFName.of("Metadata"));
+    const info = doc.context.lookup(doc.context.trailerInfo.Info);
+    if (info instanceof PDFDict) { info.delete(PDFName.of("CreationDate")); info.delete(PDFName.of("ModDate")); }
   } else {
     if (metadata.title !== undefined) doc.setTitle(metadata.title);
     if (metadata.author !== undefined) doc.setAuthor(metadata.author);

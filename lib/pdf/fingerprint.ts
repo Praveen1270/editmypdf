@@ -35,7 +35,7 @@ export async function fingerprintPdf(
   const table: { name: string; id: string }[] = [];
   const zip = new JSZip();
 
-  const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
   const totalPages = srcDoc.getPageCount();
   const markPages = pagesToMark && pagesToMark.length ? pagesToMark : [0, Math.floor(totalPages / 2), totalPages - 1].filter((v, i, a) => a.indexOf(v) === i && v >= 0 && v < totalPages);
 
@@ -43,7 +43,7 @@ export async function fingerprintPdf(
     const id = generateId();
     table.push({ name: r.name, id });
 
-    const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+    const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
     // Layer 1: metadata
     doc.setTitle(`FP:${id}`);
     doc.setSubject(`fingerprint:${id}`);
@@ -93,7 +93,7 @@ export async function verifyFingerprint(
   pdfBytes: Uint8Array,
   table: { name: string; id: string }[]
 ): Promise<VerifyResult> {
-  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
   const found = new Set<string>();
 
   // metadata layer

@@ -1,11 +1,12 @@
 import { Cpu, Terminal } from "lucide-react";
 import Link from "next/link";
+import { MAIN_PDF_TOOLS } from "@/lib/tools-data";
 import { generatePageMetadata } from "@/lib/seo";
 
 export const metadata = generatePageMetadata({
-  title: "How It Works — Client-Side PDF Architecture — EditMyPDF",
+  title: "How EditMyPDF Works: Local In-Browser Processing",
   description:
-    "Learn how EditMyPDF processes PDF files entirely inside your browser using WebAssembly, Web Workers, and native Web Crypto API with zero server uploads.",
+    "EditMyPDF processes PDFs locally in your browser using pdf-lib, PDF.js, and Web Crypto AES-256 with zero server uploads.",
   canonical: "/how-it-works",
   keywords: ["how client side pdf works", "webassembly pdf", "private pdf architecture"],
 });
@@ -49,9 +50,17 @@ export default function HowItWorksPage() {
                 <span className="inline-block rounded-full bg-action-primary px-2.5 py-0.5 text-xs font-bold text-action-primary-text">
                   Step 2
                 </span>
-                <h3 className="font-semibold text-text-primary text-sm">WebAssembly & Canvas Parsing</h3>
+                <h3 className="font-semibold text-text-primary text-sm">WebAssembly &amp; Canvas Parsing</h3>
                 <p className="text-xs text-text-secondary leading-relaxed">
-                  Document structure is parsed using Mozilla’s <code>PDF.js</code> compiled engine and <code>pdf-lib</code>. Pages are rendered locally onto HTML5 <code>Canvas</code> elements for visual thumbnail inspection.
+                  Document structure parses locally using Mozilla&apos;s <code>PDF.js</code> engine and <code>pdf-lib</code>, enabling{" "}
+                  <Link href="/edit-pdf" className="font-semibold text-text-primary hover:underline">
+                    visual PDF text editing
+                  </Link>{" "}
+                  and{" "}
+                  <Link href="/pdf-size-analyzer" className="font-semibold text-text-primary hover:underline">
+                    object size inspection
+                  </Link>{" "}
+                  without uploads.
                 </p>
               </div>
 
@@ -59,9 +68,17 @@ export default function HowItWorksPage() {
                 <span className="inline-block rounded-full bg-action-primary px-2.5 py-0.5 text-xs font-bold text-action-primary-text">
                   Step 3
                 </span>
-                <h3 className="font-semibold text-text-primary text-sm">Local Manipulation & Crypto</h3>
+                <h3 className="font-semibold text-text-primary text-sm">Local Manipulation &amp; Crypto</h3>
                 <p className="text-xs text-text-secondary leading-relaxed">
-                  Whether merging, splitting, watermarking, compressing, or encrypting with AES-256 via <code>crypto.subtle</code>, computation executes entirely on your device’s CPU.
+                  Whether{" "}
+                  <Link href="/compress-pdf" className="font-semibold text-text-primary hover:underline">
+                    compressing large PDFs
+                  </Link>
+                  ,{" "}
+                  <Link href="/ocr-pdf" className="font-semibold text-text-primary hover:underline">
+                    running OCR on scanned pages
+                  </Link>
+                  , or encrypting with AES-256 via <code>crypto.subtle</code>, computation runs entirely on your device CPU.
                 </p>
               </div>
 
@@ -86,7 +103,7 @@ export default function HowItWorksPage() {
               </h2>
             </div>
             <p className="text-xs text-text-secondary leading-relaxed">
-              Don’t just take our word for it. You can inspect the network activity of your browser at any time:
+              Do not take privacy claims on faith. Inspect network requests directly in browser DevTools:
             </p>
 
             <ol className="list-decimal pl-5 space-y-2 text-xs text-text-secondary">
@@ -97,13 +114,13 @@ export default function HowItWorksPage() {
                 Switch to the <strong>Network</strong> tab and click the filter button to show <strong>All</strong> or <strong>Fetch/XHR</strong>.
               </li>
               <li>
-                Select or drop a confidential PDF file into any tool (e.g. <Link href="/merge-pdf" className="text-text-primary hover:underline font-semibold">Merge</Link> or <Link href="/protect-pdf" className="text-text-primary hover:underline font-semibold">Protect</Link>).
+                Select or drop a confidential PDF file into any tool (e.g. <Link href="/merge-pdf" className="text-text-primary hover:underline font-semibold">merge PDF files</Link> or <Link href="/protect-pdf" className="text-text-primary hover:underline font-semibold">protect PDF with AES-256</Link>).
               </li>
               <li>
-                Execute the tool. Notice that <strong>no POST requests</strong>, multipart form payloads, or document transmissions occur. Only local memory processing takes place.
+                Run the tool and confirm zero document upload POST requests appear.
               </li>
               <li>
-                Turn off your Wi-Fi or unplug your internet cable. The tool will continue to function flawlessly.
+                Turn off Wi-Fi or unplug your network cable: the tool continues working offline.
               </li>
             </ol>
           </section>
@@ -111,10 +128,10 @@ export default function HowItWorksPage() {
           {/* Offline readiness */}
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-text-primary">
-              Self-Hosted Workers & Offline Readiness
+              Self-hosted workers &amp; offline readiness
             </h2>
             <p className="text-text-secondary">
-              Many web tools that claim to be client-side secretly fetch scripts, fonts, or tracking beacons from third-party CDNs during operation. EditMyPDF self-hosts its WebAssembly workers (<code>/pdf.worker.min.mjs</code>) directly on our origin. Once cached by your browser, all 57 PDF utilities operate with 100% independence from the internet.
+              EditMyPDF self-hosts its PDF.js worker (<code>/pdf.worker.min.mjs</code>) and bundled editor fonts directly on origin with zero third-party CDNs. Once cached by your browser, all {MAIN_PDF_TOOLS.length} PDF utilities operate offline without an internet connection.
             </p>
           </section>
 
@@ -123,7 +140,7 @@ export default function HowItWorksPage() {
               href="/#tools"
               className="inline-flex items-center justify-center rounded-lg bg-action-primary px-6 py-2.5 text-xs font-semibold text-action-primary-text shadow-sm hover:opacity-90 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
-              Explore All 57 PDF Tools
+              Explore All {MAIN_PDF_TOOLS.length} PDF Tools
             </Link>
           </div>
         </div>

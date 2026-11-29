@@ -1,4 +1,4 @@
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, PDFName, PDFDict, PDFArray } from "pdf-lib";
 
 export type RiskLevel = "high" | "medium" | "low";
 
@@ -29,7 +29,7 @@ export async function scanPdfPrivacy(
   options: { clean?: boolean } = {}
 ): Promise<PrivacyScanResult> {
   const findings: PrivacyFinding[] = [];
-  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const doc = await PDFDocument.load(pdfBytes, { updateMetadata: false });
 
   // Info dictionary
   const metaFields: [string, string | undefined][] = [
@@ -65,8 +65,8 @@ export async function scanPdfPrivacy(
 
   // Embedded files / attachments
   try {
-    const names = (doc as any).catalog?.get?.("Names");
-    if (names) {
+    const names = doc.catalog.lookupMaybe(PDFName.of("Names"), PDFDict);
+    if (names?.has(PDFName.of("EmbeddedFiles")) || doc.catalog.has(PDFName.of("AF"))) {
       findings.push({
         id: "attachments",
         category: "Attachments",
@@ -83,10 +83,10 @@ export async function scanPdfPrivacy(
   // JavaScript actions
   try {
     const catalog: any = doc.catalog;
-    if (catalog.has("OpenAction") || catalog.has("AA") || catalog.has("Names")) {
-      const names = catalog.get("Names");
-      const hasJs = names && typeof names.has === "function" && names.has("JavaScript");
-      if (catalog.has("OpenAction") || catalog.has("AA") || hasJs) {
+    if (catalog.has(PDFName.of("OpenAction")) || catalog.has(PDFName.of("AA")) || catalog.has(PDFName.of("Names"))) {
+      const names = catalog.lookupMaybe(PDFName.of("Names"), PDFDict);
+      const hasJs = names && typeof names.has === "function" && names.has(PDFName.of("JavaScript"));
+      if (catalog.has(PDFName.of("OpenAction")) || catalog.has(PDFName.of("AA")) || hasJs) {
         findings.push({
           id: "javascript",
           category: "Scripts",
@@ -140,7 +140,7 @@ export async function scanPdfPrivacy(
   let annotCount = 0;
   for (const page of doc.getPages()) {
     try {
-      const annots = (page.node as any).getArray?.("Annots");
+      const annots = page.node.lookupMaybe(PDFName.of("Annots"), PDFArray);
       if (annots && typeof annots.size === "function") annotCount += annots.size();
     } catch {
       /* ignore */
@@ -196,9 +196,9 @@ export async function scanPdfPrivacy(
         id: "images-exif",
         category: "Images",
         level: "medium",
-        title: "Embedded images present (may contain EXIF)",
-        detail: "Images can carry GPS coordinates and camera metadata; re-encoding removes it.",
-        removable: true,
+        title: "Embedded images present (not inspected for EXIF)",
+        detail: "Image metadata is not inspected or removed by this scan. Review images separately.",
+        removable: false,
       });
     }
   } catch {
@@ -219,7 +219,7 @@ export async function scanPdfPrivacy(
     // Remove annotations
     for (const page of cleanDoc.getPages()) {
       try {
-        (page.node as any).delete?.("Annots");
+        (page.node as any).delete(PDFName.of("Annots"));
       } catch {
         /* ignore */
       }
@@ -227,11 +227,11 @@ export async function scanPdfPrivacy(
     // Remove scripts/actions
     try {
       const catalog: any = cleanDoc.catalog;
-      if (catalog.has("OpenAction")) catalog.delete("OpenAction");
-      if (catalog.has("AA")) catalog.delete("AA");
-      if (catalog.has("Names")) {
-        const names = catalog.get("Names");
-        if (names && typeof names.delete === "function") names.delete("JavaScript");
+      if (catalog.has(PDFName.of("OpenAction"))) catalog.delete(PDFName.of("OpenAction"));
+      if (catalog.has(PDFName.of("AA"))) catalog.delete(PDFName.of("AA"));
+      if (catalog.has(PDFName.of("Names"))) {
+        const names = catalog.lookupMaybe(PDFName.of("Names"), PDFDict);
+        if (names && typeof names.delete === "function") names.delete(PDFName.of("JavaScript"));
       }
     } catch {
       /* ignore */
@@ -243,7 +243,15 @@ export async function scanPdfPrivacy(
     } catch {
       /* ignore */
     }
-    // Re-encode images by rasterizing? Skip heavy; just save
+    // Remove document metadata streams, attachments and fields marked removable.
+    cleanDoc.catalog.delete(PDFName.of("Metadata"));
+    cleanDoc.catalog.delete(PDFName.of("AF"));
+    cleanDoc.catalog.delete(PDFName.of("AcroForm"));
+    const names = cleanDoc.catalog.lookupMaybe(PDFName.of("Names"), PDFDict);
+    names?.delete(PDFName.of("EmbeddedFiles"));
+    const info = cleanDoc.context.lookup(cleanDoc.context.trailerInfo.Info);
+    if (info instanceof PDFDict) { info.delete(PDFName.of("CreationDate")); info.delete(PDFName.of("ModDate")); }
+    // Images are deliberately left intact and are reported as non-removable.
     cleanedBytes = await cleanDoc.save({ useObjectStreams: true });
   }
 

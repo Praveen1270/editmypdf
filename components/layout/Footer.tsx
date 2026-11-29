@@ -5,29 +5,29 @@ import { MakeItLastBadge } from "@/components/badges/MakeItLastBadge";
 
 export function Footer() {
   return (
-    <footer className="border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-black py-14 text-sm text-[#52504e] dark:text-[#d6d3d1] transition-colors">
+    <footer className="border-t border-border bg-background py-14 text-sm text-muted-foreground transition-colors">
       <div className="mx-auto max-w-content px-4 sm:px-6 lg:px-8">
         {/* Main Footer Links Categorized Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-8">
           {/* Brand Info & Privacy Guarantee Column */}
           <div className="col-span-2 pr-0 lg:pr-6">
             <BrandLogo markSize={26} />
-            <p className="mt-3 text-xs leading-relaxed text-[#52504e] dark:text-[#d6d3d1] max-w-sm">
+            <p className="mt-3 text-xs leading-relaxed text-muted-foreground max-w-sm">
               EditMyPDF is a complete online PDF workspace for editing, organizing, converting, and managing PDF documents directly in your browser.
             </p>
 
-            <div className="mt-4 flex items-center gap-2 text-xs font-bold text-black dark:text-white">
-              <ShieldCheck className="h-4 w-4 text-black dark:text-white stroke-[2]" />
-              <span>100% In-Browser Privacy Guarantee</span>
+            <div className="mt-4 flex items-center gap-2 text-xs font-bold text-foreground">
+              <ShieldCheck className="h-4 w-4 text-foreground stroke-[2]" />
+              <span>Local PDF processing</span>
             </div>
-            <p className="mt-1 text-[11px] text-[#52504e] dark:text-[#d6d3d1]">
-              Files never leave your computer. Built with WebAssembly and Web Crypto.
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Core PDF tools run on your device. AI and sharing tools use external connections. Built with WebAssembly and Web Crypto.
             </p>
-            <p className="mt-2 text-[11px] text-[#52504e] dark:text-[#d6d3d1]">
+            <p className="mt-2 text-[11px] text-muted-foreground">
               Contact:{" "}
               <a
                 href="mailto:founder@editmypdf.co.in"
-                className="font-semibold text-black dark:text-white hover:underline"
+                className="font-semibold text-foreground hover:underline"
               >
                 founder@editmypdf.co.in
               </a>
@@ -131,7 +131,7 @@ export function Footer() {
 
           {/* Category 1: Organize PDF */}
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-black dark:text-white mb-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground mb-3">
               Organize PDF
             </h4>
             <div className="flex flex-col gap-2 text-xs">
@@ -147,14 +147,14 @@ export function Footer() {
 
           {/* Category 2: Optimize & Edit */}
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-black dark:text-white mb-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground mb-3">
               Optimize & Edit
             </h4>
             <div className="flex flex-col gap-2 text-xs">
               <Link href="/compress-pdf" className="hover:text-black dark:hover:text-white transition-colors">Compress PDF</Link>
               <Link href="/repair-pdf" className="hover:text-black dark:hover:text-white transition-colors">Repair PDF</Link>
               <Link href="/ocr-pdf" className="hover:text-black dark:hover:text-white transition-colors">OCR PDF</Link>
-              <Link href="/edit-pdf" className="hover:text-black dark:hover:text-white transition-colors font-medium text-black dark:text-white">Edit PDF</Link>
+              <Link href="/edit-pdf" className="hover:text-black dark:hover:text-white transition-colors font-medium text-foreground">Edit PDF</Link>
               <Link href="/add-page-numbers" className="hover:text-black dark:hover:text-white transition-colors">Page Numbers</Link>
               <Link href="/watermark-pdf" className="hover:text-black dark:hover:text-white transition-colors">Add Watermark</Link>
               <Link href="/crop-pdf" className="hover:text-black dark:hover:text-white transition-colors">Crop PDF</Link>
@@ -164,7 +164,7 @@ export function Footer() {
 
           {/* Category 3: Convert PDF */}
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-black dark:text-white mb-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground mb-3">
               Convert PDF
             </h4>
             <div className="flex flex-col gap-2 text-xs">
@@ -182,7 +182,7 @@ export function Footer() {
 
           {/* Category 4: Security & Intelligence */}
           <div>
-            <h4 className="text-xs font-bold uppercase tracking-wider text-black dark:text-white mb-3">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-foreground mb-3">
               Security & AI
             </h4>
             <div className="flex flex-col gap-2 text-xs">
@@ -194,13 +194,13 @@ export function Footer() {
               <Link href="/ai-summarizer" className="hover:text-black dark:hover:text-white transition-colors">AI Summarizer</Link>
               <Link href="/translate-pdf" className="hover:text-black dark:hover:text-white transition-colors">Translate PDF</Link>
               <Link href="/pdf-to-markdown" className="hover:text-black dark:hover:text-white transition-colors">PDF to Markdown</Link>
-              <Link href="/workflows" className="hover:text-black dark:hover:text-white transition-colors font-medium text-black dark:text-white">Workflows</Link>
+              <Link href="/workflows" className="hover:text-black dark:hover:text-white transition-colors font-medium text-foreground">Workflows</Link>
             </div>
           </div>
         </div>
 
         {/* Bottom Bar: Copyright & Company Links */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-zinc-200 dark:border-zinc-800 pt-6 sm:flex-row text-xs text-[#52504e] dark:text-[#d6d3d1]">
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border pt-6 sm:flex-row text-xs text-muted-foreground">
           <p>© {new Date().getFullYear()} EditMyPDF. 100% Free, Private, Browser-Based Document Workspace.</p>
           <div className="flex flex-wrap items-center gap-4">
             <Link href="/about" className="hover:text-black dark:hover:text-white transition-colors">About</Link>
@@ -209,7 +209,7 @@ export function Footer() {
             <span>·</span>
             <Link href="/security" className="hover:text-black dark:hover:text-black transition-colors">Security</Link>
             <span>·</span>
-            <Link href="/privacy-policy" className="hover:text-black dark:hover:text-white transition-colors font-semibold text-black dark:text-white">Privacy Policy</Link>
+            <Link href="/privacy-policy" className="hover:text-black dark:hover:text-white transition-colors font-semibold text-foreground">Privacy Policy</Link>
             <span>·</span>
             <Link href="/terms" className="hover:text-black dark:hover:text-white transition-colors">Terms</Link>
             <span>·</span>

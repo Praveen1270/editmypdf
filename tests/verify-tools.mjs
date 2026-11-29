@@ -20,7 +20,13 @@ import { scanPdfPrivacy } from "../lib/pdf/privacy-scan.ts";
 import { invertPdfColors } from "../lib/pdf/invert.ts";
 import { repairPdf } from "../lib/pdf/repair.ts";
 import { convertPdfToHtml } from "../lib/pdf/pdf-to-html.ts";
-import { PDF_TOOLS, TOOL_CATEGORIES } from "../lib/tools-data.ts";
+import { PDF_TOOLS, MAIN_PDF_TOOLS, TOOL_CATEGORIES } from "../lib/tools-data.ts";
+import { alternateMixPdfs } from "../lib/pdf/alternate-mix.ts";
+import { analyzePdfSize } from "../lib/pdf/size-analyzer.ts";
+import { splitPdfInHalf, splitPdfBySize } from "../lib/pdf/split-advanced.ts";
+import { flipPdf } from "../lib/pdf/flip.ts";
+import { imposeNupPdf } from "../lib/pdf/nup.ts";
+import { applyBatesNumbering, formatBatesLabel } from "../lib/pdf/bates.ts";
 
 async function createSamplePdf(pageCount = 3, text = "Test Page") {
   const doc = await PDFDocument.create();
@@ -354,6 +360,40 @@ async function runTests() {
     assert(d.getPageCount() === 2, "Flatten PDF: preserved page count");
     assert(bytes.byteLength > 0, "Flatten PDF: produced output");
     void report;
+  }
+  {
+    assert(MAIN_PDF_TOOLS.length === 73, `Catalog parity: expected 73 main tools, got ${MAIN_PDF_TOOLS.length}`);
+    const a = await createSamplePdf(2, "MixA");
+    const b = await createSamplePdf(3, "MixB");
+    const mixed = await alternateMixPdfs([{ name: "a.pdf", bytes: a }, { name: "b.pdf", bytes: b }]);
+    const mixedDoc = await PDFDocument.load(mixed.bytes);
+    assert(mixedDoc.getPageCount() === 5, "Alternate & Mix PDF: interleaved 2 + 3 pages to 5 pages");
+
+    const analysis = await analyzePdfSize(a);
+    assert(analysis.pageCount === 2 && analysis.totalBytes === a.byteLength, "PDF Size Analyzer: accurately inspected byte count and pages");
+
+    const half = await splitPdfInHalf(a, "slice-vertical", "spread.pdf");
+    const halfDoc = await PDFDocument.load(half.bytes);
+    assert(halfDoc.getPageCount() === 4, "Split PDF in Half (slice-vertical): sliced 2 spreads into 4 pages");
+
+    const bySize = await splitPdfBySize(await createSamplePdf(4, "SizeSplit"), 60 * 1024, "big.pdf");
+    assert(bySize.parts.length >= 1 && bySize.zipBytes.byteLength > 0, "Split PDF by Size: generated size-bounded parts ZIP");
+
+    const flipped = await flipPdf(a, "horizontal");
+    const flippedDoc = await PDFDocument.load(flipped);
+    assert(flippedDoc.getPageCount() === 2, "Flip PDF: preserved page count");
+
+    const nup = await imposeNupPdf(await createSamplePdf(4, "Nup"), { cols: 2, rows: 2 });
+    assert(nup.outputPages === 1, "Multiple Pages Per Sheet: imposed 4 pages onto 1 sheet");
+
+    const bates = await applyBatesNumbering([{ name: "b.pdf", bytes: a }], {
+      prefix: "EXH-",
+      suffix: "",
+      startNumber: 10,
+      digits: 4,
+      position: "bottom-right",
+    });
+    assert(bates.totalPages === 2 && formatBatesLabel(10, { prefix: "EXH-", suffix: "", digits: 4 }) === "EXH-0010", "Bates Numbering: stamped 2 pages starting at EXH-0010");
   }
   // Note: redact, privacy-scan, invert, repair, pdf-to-html rely on pdf.js/DOM
   // and are validated in the browser; skipped in the node test runner.

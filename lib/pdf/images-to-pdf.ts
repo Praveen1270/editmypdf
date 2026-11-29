@@ -1,4 +1,4 @@
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, pushGraphicsState, rectangle, clip, endPath, popGraphicsState } from "pdf-lib";
 
 export interface ImageSourceItem {
   id: string;
@@ -86,9 +86,11 @@ export async function convertImagesToPdf(
     const arrayBuffer = await item.file.arrayBuffer();
     const uint8 = new Uint8Array(arrayBuffer);
 
-    if (item.type === "image/jpeg" || item.type === "image/jpg") {
+    const isJpeg = uint8[0] === 0xff && uint8[1] === 0xd8 && uint8[2] === 0xff;
+    const isPng = uint8[0] === 0x89 && uint8[1] === 0x50 && uint8[2] === 0x4e && uint8[3] === 0x47;
+    if (isJpeg) {
       embeddedImage = await pdfDoc.embedJpg(uint8);
-    } else if (item.type === "image/png") {
+    } else if (isPng) {
       embeddedImage = await pdfDoc.embedPng(uint8);
     } else {
       // WebP, GIF, BMP, etc. -> convert to PNG via Canvas
@@ -152,12 +154,15 @@ export async function convertImagesToPdf(
     const drawX = marginPt + (printableW - drawW) / 2;
     const drawY = marginPt + (printableH - drawH) / 2;
 
+    // Cover fills the printable area; clip the excess to keep requested margins.
+    page.pushOperators(pushGraphicsState(), rectangle(marginPt, marginPt, printableW, printableH), clip(), endPath());
     page.drawImage(embeddedImage, {
       x: drawX,
       y: drawY,
       width: drawW,
       height: drawH,
     });
+    page.pushOperators(popGraphicsState());
   }
 
   return await pdfDoc.save();

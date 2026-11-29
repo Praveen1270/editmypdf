@@ -132,7 +132,7 @@ export default function PosBillingPage() {
 
         <div className="flex gap-2 border-b border-border pb-2">
           {(["billing", "products", "reports"] as Tab[]).map((t) => (
-            <button key={t} onClick={() => setTab(t)} className={`rounded-lg px-3 py-1.5 text-xs font-medium ${tab === t ? "bg-foreground text-background" : "border border-border text-muted-foreground hover:text-foreground"}`}>
+            <button key={t} onClick={() => setTab(t)} className={`rounded-lg px-3 py-1.5 text-xs font-medium ${tab === t ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground hover:text-foreground"}`}>
               {t.charAt(0).toUpperCase() + t.slice(1)}
             </button>
           ))}

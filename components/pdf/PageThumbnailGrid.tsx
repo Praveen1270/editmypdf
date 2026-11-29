@@ -98,11 +98,11 @@ function ThumbnailItem({
         selectable ? "cursor-pointer" : ""
       } ${
         isSelected
-          ? "border-black dark:border-white bg-zinc-100 dark:bg-zinc-800 ring-2 ring-black dark:ring-white"
-          : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-black dark:hover:border-white"
+          ? "border-primary bg-accent ring-2 ring-primary"
+          : "border-border bg-card hover:border-primary"
       }`}
     >
-      <div className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-lg bg-zinc-50 dark:bg-zinc-950 shadow-inner">
+      <div className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-lg bg-muted shadow-inner">
         {thumbnailUrl ? (
           <div
             style={{ transform: `rotate(${rotation}deg)` }}
@@ -117,8 +117,8 @@ function ThumbnailItem({
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center gap-1.5 p-4 text-zinc-400">
-            <Loader2 className="h-5 w-5 animate-spin text-black dark:text-white stroke-[2]" />
-            <span className="text-[10px] font-mono font-medium text-zinc-500 dark:text-zinc-400">
+            <Loader2 className="h-5 w-5 animate-spin text-foreground stroke-[2]" />
+            <span className="text-[10px] font-mono font-medium text-muted-foreground">
               #{pageIndex + 1}
             </span>
           </div>
@@ -128,8 +128,8 @@ function ThumbnailItem({
           <div
             className={`absolute top-2 left-2 flex h-5 w-5 items-center justify-center rounded-full border text-white transition-colors ${
               isSelected
-                ? "border-black dark:border-white bg-black dark:bg-white text-white dark:text-black"
-                : "border-zinc-300 dark:border-zinc-700 bg-white/90 dark:bg-zinc-900/90 text-transparent"
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-input bg-white/90 dark:bg-zinc-900/90 text-transparent"
             }`}
           >
             {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
@@ -145,15 +145,15 @@ function ThumbnailItem({
               e.stopPropagation();
               onRotate();
             }}
-            className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-lg bg-white dark:bg-zinc-800 text-black dark:text-white shadow-xs hover:bg-zinc-100 dark:hover:bg-zinc-700 border border-zinc-200 dark:border-zinc-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white"
+            className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-lg bg-card text-foreground shadow-xs hover:bg-accent border border-border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <RotateCw className="h-3.5 w-3.5 stroke-[2]" />
           </button>
         )}
       </div>
 
-      <div className="mt-2 flex w-full items-center justify-between px-1 text-xs text-zinc-600 dark:text-zinc-400">
-        <span className="font-semibold text-black dark:text-white">Page {pageIndex + 1}</span>
+      <div className="mt-2 flex w-full items-center justify-between px-1 text-xs text-muted-foreground">
+        <span className="font-semibold text-foreground">Page {pageIndex + 1}</span>
         {rotation > 0 && <span className="font-mono text-[10px] text-zinc-500 font-bold">{rotation}°</span>}
       </div>
     </div>

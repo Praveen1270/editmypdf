@@ -41,28 +41,33 @@ export function DropZone({
         pageCount: doc.pageCount,
         file: doc.file,
       });
+    } else {
+      setActiveDocFile(null);
     }
   }, [accept]);
 
   const handleUseActiveDoc = () => {
+    if (disabled) return;
     const doc = getActiveDocument();
     if (doc) {
       if (doc.file) {
-        onFilesSelected([doc.file]);
+        validateAndHandleFiles([doc.file]);
       } else {
         // Construct File from in-memory Uint8Array bytes
-        const blob = new Blob([doc.bytes.buffer as ArrayBuffer], { type: "application/pdf" });
+        const blob = new Blob([doc.bytes.slice().buffer as ArrayBuffer], { type: "application/pdf" });
         const fileObj = new File([blob], doc.name, { type: "application/pdf" });
-        onFilesSelected([fileObj]);
+        validateAndHandleFiles([fileObj]);
       }
     }
   };
 
-  const validateAndHandleFiles = (fileList: FileList | null) => {
+  const validateAndHandleFiles = (fileList: FileList | readonly File[] | null) => {
     setErrorMessage(null);
     if (!fileList || fileList.length === 0) return;
 
+    if (disabled) return;
     const files = Array.from(fileList);
+    if (!multiple && files.length > 1) { setErrorMessage("Choose one file at a time for this tool."); return; }
     const validFiles: File[] = [];
 
     for (const file of files) {
@@ -81,11 +86,12 @@ export function DropZone({
         const mimeType = (file.type || "").toLowerCase();
 
         const matches = acceptedTokens.some((token) => {
+          if (token === "*/*") return true;
           if (token.startsWith(".")) {
             return lowerName.endsWith(token);
           }
           if (token.endsWith("/*")) {
-            const prefix = token.replace("/*", "");
+            const prefix = token.slice(0, -1);
             return mimeType.startsWith(prefix);
           }
           return mimeType === token;
@@ -155,9 +161,9 @@ export function DropZone({
     <div className="w-full space-y-4">
       {/* 1-Click Shortcut to use active preloaded document if available */}
       {activeDocFile && !multiple && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent/5 p-4 transition">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-primary/30 bg-accent/5 p-4 transition">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-foreground text-background shrink-0">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shrink-0">
               <FileText className="h-5 w-5" />
             </div>
             <div className="min-w-0">
@@ -178,7 +184,8 @@ export function DropZone({
           <button
             type="button"
             onClick={handleUseActiveDoc}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-foreground px-4 py-2 text-xs font-semibold text-background shadow-paper hover:opacity-90 transition self-start sm:self-center shrink-0"
+            disabled={disabled}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-paper hover:opacity-90 transition self-start sm:self-center shrink-0"
           >
             <span>Use this document</span>
             <ArrowRight className="h-3.5 w-3.5" />
@@ -186,16 +193,21 @@ export function DropZone({
         </div>
       )}
 
-      {/* Main Drag-and-Drop Area */}
+      {/* Main Drag-and-Drop Area (ihatepdf.cv style) */}
       <div
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
-        onClick={() => !disabled && inputRef.current?.click()}
-        className={`group relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed p-8 sm:p-12 text-center transition-all duration-150 ${
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        aria-disabled={disabled}
+        aria-label={title}
+        onKeyDown={e => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); if (!disabled) inputRef.current?.click(); } }}
+        onClick={e => { if (e.target !== inputRef.current && !disabled) inputRef.current?.click(); }}
+        className={`group relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed p-6 sm:p-10 text-center transition duration-150 ${
           isDragOver
-            ? "border-accent bg-accent/5 ring-4 ring-accent/10"
-            : "border-border bg-surface-subtle/30 hover:border-border-strong hover:bg-surface-subtle"
+            ? "border-primary bg-primary/5 ring-4 ring-primary/10"
+            : "border-border bg-surface-subtle/30 hover:border-primary/45 hover:bg-surface-subtle/70"
         } ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
       >
         <input
@@ -208,24 +220,24 @@ export function DropZone({
           className="hidden"
         />
 
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface border border-border group-hover:border-border-strong transition-transform group-hover:scale-105 shadow-paper">
-          <UploadCloud className="h-6 w-6 text-muted-foreground group-hover:text-accent transition-colors" />
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-surface text-muted-foreground transition group-hover:border-primary/40 group-hover:text-primary shadow-paper">
+          <UploadCloud className="h-5 w-5" />
         </div>
 
         <div className="mt-4 text-center">
-          <p className="text-base font-bold text-foreground">{title}</p>
-          <p className="mt-1 text-sm text-muted-foreground font-medium">{subtitle}</p>
+          <p className="text-[15px] font-semibold text-foreground">{title}</p>
+          <p className="mt-1 text-[13px] text-muted-foreground">{subtitle}</p>
         </div>
 
-        <p className="mt-3 text-xs text-muted-foreground">
-          {multiple ? "Select single or multiple files" : "Select one file"} · 100% in-browser RAM
+        <p className="mt-3 text-[11.5px] text-muted-foreground">
+          {multiple ? "Select one or more files" : "Select one file"} · Runs locally on your device
         </p>
       </div>
 
       {errorMessage && (
         <div className="flex items-center gap-2 rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive font-medium">
           <AlertCircle className="h-4 w-4 shrink-0 text-destructive" />
-          <span>{errorMessage}</span>
+          <span role="alert">{errorMessage}</span>
         </div>
       )}
     </div>

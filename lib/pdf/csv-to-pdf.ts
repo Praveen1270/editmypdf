@@ -3,9 +3,18 @@ import { renderTableToPdf, TableRenderOptions } from "./table-renderer";
 export interface CsvToPdfOptions extends TableRenderOptions {}
 
 function detectDelimiter(text: string): string {
-  const firstLine = text.split(/\r?\n/)[0] || "";
   const counts: Record<string, number> = { ",": 0, ";": 0, "\t": 0, "|": 0 };
-  for (const ch of firstLine) if (counts[ch] !== undefined) counts[ch]++;
+  let inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      if (inQuotes && text[i + 1] === '"') i++;
+      else inQuotes = !inQuotes;
+    } else if (!inQuotes) {
+      if (ch === "\r" || ch === "\n") break;
+      if (counts[ch] !== undefined) counts[ch]++;
+    }
+  }
   let best = ",";
   let max = 0;
   for (const k in counts) if (counts[k] > max) { max = counts[k]; best = k; }

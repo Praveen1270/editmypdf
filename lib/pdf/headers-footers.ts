@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { inVisiblePage } from "./page-geometry";
 
 export interface HeaderFooterSlots {
   headerLeft?: string;
@@ -40,15 +41,15 @@ export async function addHeadersFooters(
   options: HeaderFooterOptions
 ): Promise<Uint8Array> {
   const { slots, fontSize = 9, margin = 30, color = "#444444", skipFirstPage = false, startNumber = 1 } = options;
-  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const totalPages = doc.getPageCount();
 
   for (let i = 0; i < totalPages; i++) {
     if (skipFirstPage && i === 0) continue;
     const page = doc.getPage(i);
-    const { width, height } = page.getSize();
-    const pageNum = i + startNumber;
+    inVisiblePage(page, ({ width, height }) => {
+    const pageNum = i + startNumber - (skipFirstPage ? 1 : 0);
     const col = hexToRgb(color);
 
     const positions = [
@@ -69,6 +70,7 @@ export async function addHeadersFooters(
       else if (pos.align === "right") x = pos.x - tw;
       page.drawText(text, { x, y: pos.y, size: fontSize, font, color: col });
     }
+    });
   }
 
   return await doc.save({ useObjectStreams: true });

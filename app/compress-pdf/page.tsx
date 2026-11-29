@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Minimize2, Loader2, FileText, Info } from "lucide-react";
+import { Minimize2, Loader2, FileText, Info, ArrowRight } from "lucide-react";
 import { ToolPageLayout } from "@/components/tools/ToolPageLayout";
 import { DropZone } from "@/components/tools/DropZone";
 import { ResultCard } from "@/components/tools/ResultCard";
@@ -9,6 +9,8 @@ import { compressPDF, CompressionPreset, CompressResult } from "@/lib/pdf/compre
 import { getPdfInfo } from "@/lib/pdf/pdf-loader";
 import { downloadBytes } from "@/lib/files/download";
 import { formatFileSize } from "@/lib/utils";
+
+const TARGET_PRESETS_KB = [100, 250, 500, 1024, 2048];
 
 export default function CompressPdfPage() {
   const [file, setFile] = useState<{
@@ -18,7 +20,9 @@ export default function CompressPdfPage() {
     pageCount: number;
   } | null>(null);
 
+  const [mode, setMode] = useState<"level" | "target">("level");
   const [preset, setPreset] = useState<CompressionPreset>("recommended");
+  const [targetKb, setTargetKb] = useState<number>(500);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -51,10 +55,33 @@ export default function CompressPdfPage() {
     setErrorMessage(null);
 
     try {
-      const res = await compressPDF(file.bytes, preset, (curr, total) => {
-        setProgress({ current: curr, total });
-      });
-      setResult(res);
+      if (mode === "level") {
+        const res = await compressPDF(file.bytes, preset, (curr, total) => {
+          setProgress({ current: curr, total });
+        });
+        setResult(res);
+      } else {
+        const targetBytes = Math.max(20, targetKb) * 1024;
+        const order: CompressionPreset[] = ["low", "recommended", "high"];
+        let best: CompressResult | null = null;
+
+        for (const candidate of order) {
+          const attempt = await compressPDF(file.bytes, candidate, (curr, total) => {
+            setProgress({ current: curr, total });
+          });
+          if (!best || attempt.compressedSize < best.compressedSize) {
+            best = attempt;
+          }
+          if (attempt.compressedSize <= targetBytes) {
+            best = {
+              ...attempt,
+              notes: `${attempt.notes} Matched under target size (${targetKb} KB) using ${candidate} profile.`,
+            };
+            break;
+          }
+        }
+        if (best) setResult(best);
+      }
     } catch (err: any) {
       setErrorMessage(err?.message || "Failed to compress PDF.");
     } finally {
@@ -79,7 +106,7 @@ export default function CompressPdfPage() {
     <ToolPageLayout
       toolId="compress"
       toolName="Compress PDF"
-      description="Reduce PDF document file size in your browser without uploading to external servers. Choose between structural or balanced image compression presets."
+      description="Reduce PDF file size locally using structural optimization or target file-size budgets."
     >
       {result ? (
         <ResultCard
@@ -100,126 +127,192 @@ export default function CompressPdfPage() {
           onFilesSelected={handleFileSelected}
         />
       ) : (
-        <div className="space-y-6">
-          {/* File summary */}
-          <div className="flex items-center justify-between rounded-lg border border-border bg-muted/20 p-4">
-            <div className="flex items-center gap-3">
-              <FileText className="h-6 w-6 text-primary" />
-              <div>
-                <p className="font-semibold text-foreground text-sm">{file.name}</p>
+        <div className="mx-auto max-w-2xl space-y-4">
+          {/* File header strip */}
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <FileText className="h-5 w-5" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-foreground">{file.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  Original size: {formatFileSize(file.size)} · {file.pageCount} pages
+                  {formatFileSize(file.size)} · {file.pageCount} {file.pageCount === 1 ? "page" : "pages"}
                 </p>
               </div>
             </div>
             <button
+              type="button"
               onClick={handleReset}
-              className="text-xs font-medium text-muted-foreground hover:text-destructive"
+              className="shrink-0 text-xs font-medium text-muted-foreground hover:text-destructive"
             >
-              Choose different file
+              Change file
             </button>
           </div>
 
-          {/* Preset selection */}
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-foreground">
-              Compression Preset
-            </h3>
+          {/* Smart PDF Compression Card */}
+          <div className="rounded-2xl border border-border bg-surface p-5 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-foreground">Smart PDF Compression</h2>
+                <p className="text-xs text-muted-foreground">
+                  Choose a quality preset or set a maximum target file size.
+                </p>
+              </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <label
-                onClick={() => setPreset("low")}
-                className={`flex cursor-pointer flex-col rounded-xl border p-4 transition ${
-                  preset === "low"
-                    ? "border-foreground bg-surface-raised ring-1 ring-border-strong"
-                    : "border-border bg-surface-base hover:border-border-strong"
-                }`}
-              >
-                <div className="font-semibold text-sm text-foreground">
-                  Low Compression
-                </div>
-                <div className="mt-1 text-xs text-muted-foreground">
-                  Lossless structural & stream cleanup. Retains 100% vector resolution and text clarity.
-                </div>
-              </label>
-
-              <label
-                onClick={() => setPreset("recommended")}
-                className={`flex cursor-pointer flex-col rounded-xl border p-4 transition ${
-                  preset === "recommended"
-                    ? "border-foreground bg-surface-raised ring-1 ring-border-strong"
-                    : "border-border bg-surface-base hover:border-border-strong"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-sm text-foreground">
-                    Recommended
-                  </span>
-                  <span className="rounded border border-border bg-surface-raised px-1.5 py-0.5 text-[10px] font-semibold text-text-primary">
-                    Popular
-                  </span>
-                </div>
-                <div className="mt-1 text-xs text-muted-foreground">
-                  Good compression with high visual quality (150 DPI, 75% JPEG). Best for most documents.
-                </div>
-              </label>
-
-              <label
-                onClick={() => setPreset("high")}
-                className={`flex cursor-pointer flex-col rounded-xl border p-4 transition ${
-                  preset === "high"
-                    ? "border-foreground bg-surface-raised ring-1 ring-border-strong"
-                    : "border-border bg-surface-base hover:border-border-strong"
-                }`}
-              >
-                <div className="font-semibold text-sm text-foreground">
-                  High Compression
-                </div>
-                <div className="mt-1 text-xs text-muted-foreground">
-                  Maximum size reduction (100 DPI, 55% JPEG). Ideal for emailing scanned documents.
-                </div>
-              </label>
+              <div className="inline-flex rounded-xl border border-border bg-surface-subtle/60 p-1">
+                <button
+                  type="button"
+                  onClick={() => setMode("level")}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    mode === "level"
+                      ? "bg-surface text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Compression level
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode("target")}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                    mode === "target"
+                      ? "bg-surface text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  Target file size
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-start gap-2 rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-              <Info className="h-4 w-4 shrink-0 text-foreground mt-0.5" />
+            {mode === "level" ? (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {(
+                  [
+                    {
+                      id: "low",
+                      title: "Low Compression",
+                      badge: "Lossless",
+                      desc: "Structural cleanup preserving 100% vector & font fidelity.",
+                    },
+                    {
+                      id: "recommended",
+                      title: "Balanced",
+                      badge: "Popular",
+                      desc: "Recommended size reduction (150 DPI, 75% JPEG).",
+                    },
+                    {
+                      id: "high",
+                      title: "Maximum",
+                      badge: "Smallest",
+                      desc: "Smallest footprint for scans (100 DPI, 55% JPEG).",
+                    },
+                  ] as const
+                ).map((item) => {
+                  const active = preset === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setPreset(item.id)}
+                      className={`flex flex-col rounded-xl border p-4 text-left transition ${
+                        active
+                          ? "border-primary bg-primary/5 ring-1 ring-primary/30"
+                          : "border-border bg-surface-subtle/30 hover:border-foreground/30"
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-foreground">{item.title}</span>
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                            active
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-surface text-muted-foreground border border-border"
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                        {item.desc}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-foreground mb-2">
+                    Quick target size
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {TARGET_PRESETS_KB.map((kb) => (
+                      <button
+                        key={kb}
+                        type="button"
+                        onClick={() => setTargetKb(kb)}
+                        className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                          targetKb === kb
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "border-border bg-surface text-foreground hover:bg-surface-subtle"
+                        }`}
+                      >
+                        {kb >= 1024 ? `${kb / 1024} MB` : `${kb} KB`}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-foreground">
+                    Custom target (KB)
+                  </label>
+                  <input
+                    type="number"
+                    min={20}
+                    step={50}
+                    value={targetKb}
+                    onChange={(e) => setTargetKb(Math.max(20, parseInt(e.target.value, 10) || 100))}
+                    className="mt-1.5 h-9 w-40 rounded-xl border border-border bg-surface-subtle/50 px-3 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-start gap-2 rounded-xl border border-border bg-surface-subtle/40 p-3 text-[11px] text-muted-foreground">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
               <span>
-                <strong>Trade-off notice:</strong> Recommended and High presets recompress embedded raster imagery. Text and vector graphics remain sharp, but image details may show slight compression artifacts. If your document already contains fully optimized streams, size reduction may be modest.
+                Everything compresses directly on your device. Documents that are already stream-optimized may see smaller reductions.
               </span>
             </div>
-          </div>
 
-          {errorMessage && (
-            <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
-              {errorMessage}
-            </div>
-          )}
+            {errorMessage && (
+              <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
+                {errorMessage}
+              </div>
+            )}
 
-          {isProcessing && (
-            <div className="flex items-center justify-center gap-3 py-4 text-sm text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin text-text-primary" />
-              <span>
-                Optimizing PDF locally...{" "}
-                {progress ? `(processing page ${progress.current} of ${progress.total})` : ""}
-              </span>
-            </div>
-          )}
+            {isProcessing && (
+              <div className="flex items-center justify-center gap-2 py-2 text-xs text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                <span>
+                  Compressing locally…{" "}
+                  {progress ? `(${progress.current} of ${progress.total})` : ""}
+                </span>
+              </div>
+            )}
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
             <button
-              onClick={handleReset}
-              disabled={isProcessing}
-              className="rounded-lg border border-border bg-surface-base px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-raised"
-            >
-              Cancel
-            </button>
-            <button
+              type="button"
               onClick={handleCompress}
               disabled={isProcessing}
-              className="inline-flex items-center gap-2 rounded-lg bg-action-primary px-6 py-2 text-sm font-semibold text-action-primary-text shadow-sm transition hover:opacity-90 disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-xs transition hover:brightness-95 disabled:opacity-50"
             >
               <Minimize2 className="h-4 w-4" />
               <span>Compress PDF</span>
+              <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         </div>

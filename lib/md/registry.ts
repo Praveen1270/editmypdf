@@ -1,4 +1,5 @@
 import { PDF_TOOLS, ToolItem } from "@/lib/tools-data";
+import { getRelatedTools } from "@/lib/related-tools";
 import { TOOL_CONTENT } from "@/lib/tool-content";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { buildMarkdownPage, formatList, formatTable, toAbsoluteUrl } from "./format";
@@ -49,7 +50,7 @@ EditMyPDF is a private, client-side PDF utility platform designed to solve commo
 ## Key Principles
 - **100% Client-Side Processing**: Document rendering, merging, splitting, OCR, and compression execute inside your browser thread or Web Worker.
 - **Zero Data Retention**: No files, text, metadata, or telemetry are ever uploaded or retained on remote servers.
-- **No Account or Subscription Required**: All 57 tools are completely free to use without signing up.
+- **No Account or Subscription Required**: All 73 tools are completely free to use without signing up.
 - **Offline Capable**: Works offline after initial loading as a Progressive Web App (PWA).
 
 ## PDF Utility Catalog by Category
@@ -189,7 +190,7 @@ function renderFaqPage(): RenderedPage {
     },
     {
       q: "Is EditMyPDF really free?",
-      a: "Yes. All 57 tools are 100% free with no hidden fees, subscriptions, or watermarks added to your documents.",
+      a: "Yes. All 73 primary PDF tools are 100% free with no hidden fees, subscriptions, or watermarks added to your documents.",
     },
     {
       q: "What is the maximum file size limit?",
@@ -426,18 +427,14 @@ function renderToolPage(tool: ToolItem): RenderedPage {
 
   content += `## Privacy & Processing Guarantee\nAll processing takes place 100% locally in your web browser. Your document is never uploaded to any server.\n`;
 
-  // Related tools in the same category
-  const sameCategoryTools = PDF_TOOLS.filter(
-    (t) => t.id !== tool.id && t.category === tool.category && !t.href.includes("?")
-  ).slice(0, 5);
-
-  const related = sameCategoryTools.map((t) => ({
+  // Related tools in the same category (topically balanced)
+  const related = getRelatedTools(tool.id, 5).map((t) => ({
     title: t.name,
     href: t.href,
   }));
 
   const rendered = buildMarkdownPage({
-    title: `${tool.name} — Free & Private Online PDF Tool`,
+    title: `${tool.name} - Free & Private Online PDF Tool`,
     description: tool.description,
     canonicalPath: tool.href,
     content,
@@ -505,7 +502,7 @@ export function listMarkdownRoutes(): MarkdownRouteMeta[] {
       url: toAbsoluteUrl("/"),
       mdUrl: toAbsoluteUrl("/index.md"),
       title: "Home",
-      description: "Overview of EditMyPDF and complete directory of 57 browser-based PDF utilities.",
+      description: "Overview of EditMyPDF and complete directory of 73 browser-based PDF utilities.",
       category: "core",
       inLlmsFull: true,
     },

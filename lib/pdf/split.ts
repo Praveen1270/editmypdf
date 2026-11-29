@@ -15,6 +15,7 @@ export function parsePageRangeString(rangeStr: string, maxPages: number): number
   const selectedIndices = new Set<number>();
 
   for (const part of parts) {
+    if (!/^\d+(?:\s*-\s*\d+)?$/.test(part)) throw new Error(`Invalid page range: "${part}". Use whole page numbers, such as 1-3, 5.`);
     if (part.includes("-")) {
       const [startStr, endStr] = part.split("-").map((s) => s.trim());
       const start = parseInt(startStr, 10);
@@ -72,7 +73,7 @@ export async function splitPDF(
   onProgress?: (current: number, total: number) => void
 ): Promise<SplitResult> {
   const cleanBase = baseFilename.replace(/\.pdf$/i, "");
-  const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const srcDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
   const totalPages = srcDoc.getPageCount();
 
   if (mode === "extract-single") {

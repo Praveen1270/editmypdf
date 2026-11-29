@@ -81,7 +81,7 @@ interface PageViewProps {
   onDeletePage?: () => void;
   onZoomIn?: () => void;
   onZoomOut?: () => void;
-  onRotatePage?: () => void;
+  onRotatePage?: (delta?: number) => void;
   onInsertBlank?: () => void;
   annotColor: string;
 }
@@ -108,6 +108,7 @@ export function PageView(props: PageViewProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [visible, setVisible] = useState(false);
   const [viewport, setViewport] = useState<ViewportLike | null>(null);
+  const [renderError, setRenderError] = useState<string | null>(null);
   const [rendering, setRendering] = useState(false);
   const [hoverBlockId, setHoverBlockId] = useState<string | null>(null);
   const [hoverImgId, setHoverImgId] = useState<string | null>(null);
@@ -148,15 +149,18 @@ export function PageView(props: PageViewProps) {
     if (!visible) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
+    let renderTask: { cancel: () => void; promise: Promise<unknown> } | null = null;
     const token = ++renderToken.current;
+    setRenderError(null);
     setRendering(true);
     props.onRegisterCanvas(page.key, canvas);
 
     const render = async () => {
       try {
         if (isBlank) {
-          const cssW = Math.max(1, Math.round(page.width * zoom));
-          const cssH = Math.max(1, Math.round(page.height * zoom));
+          const sideways = rotationTotal % 180 !== 0;
+          const cssW = Math.max(1, Math.round((sideways ? page.height : page.width) * zoom));
+          const cssH = Math.max(1, Math.round((sideways ? page.width : page.height) * zoom));
           const dpr = Math.min(2.5, window.devicePixelRatio || 1);
           canvas.width = Math.round(cssW * dpr);
           canvas.height = Math.round(cssH * dpr);
@@ -172,18 +176,18 @@ export function PageView(props: PageViewProps) {
           setViewport({
             width: cssW,
             height: cssH,
-            transform: [zoom, 0, 0, -zoom, 0, page.height * zoom],
+            transform: rotationTotal === 90 ? [0, zoom, zoom, 0, 0, 0] : rotationTotal === 180 ? [-zoom, 0, 0, zoom, page.width * zoom, 0] : rotationTotal === 270 ? [0, -zoom, -zoom, 0, page.height * zoom, page.width * zoom] : [zoom, 0, 0, -zoom, 0, page.height * zoom],
           });
         } else if (page.src.kind === "orig") {
           const doc = props.pdfDocRef.current;
           if (!doc) return;
           const pg = await doc.getPage(page.src.index + 1);
           if (token !== renderToken.current) return;
-          const vp = pg.getViewport({ scale: zoom });
+          const vp = pg.getViewport({ scale: zoom, rotation: rotationTotal });
           const cssW = Math.max(1, Math.round(vp.width));
           const cssH = Math.max(1, Math.round(vp.height));
           const dpr = Math.min(2.5, window.devicePixelRatio || 1);
-          const vpHi = pg.getViewport({ scale: zoom * dpr });
+          const vpHi = pg.getViewport({ scale: zoom * dpr, rotation: rotationTotal });
           canvas.width = Math.max(1, Math.round(vpHi.width));
           canvas.height = Math.max(1, Math.round(vpHi.height));
           canvas.style.width = `${cssW}px`;
@@ -191,7 +195,8 @@ export function PageView(props: PageViewProps) {
           const ctx = canvas.getContext("2d");
           if (ctx) {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            await pg.render({ canvasContext: ctx, viewport: vpHi }).promise;
+            renderTask = pg.render({ canvasContext: ctx, viewport: vpHi });
+            await renderTask!.promise;
           }
           if (token !== renderToken.current) return;
           setViewport({ width: vp.width, height: vp.height, transform: [...vp.transform] });
@@ -203,8 +208,8 @@ export function PageView(props: PageViewProps) {
           // Fonts resolve into page.commonObjs on render — retry harvest.
           if (page.src.kind === "orig") props.onEnsureBlocks(page.src.index);
         }
-      } catch {
-        /* keep previous frame */
+      } catch (error: any) {
+        if (token === renderToken.current && error?.name !== "RenderingCancelledException") setRenderError("This page could not be rendered. Try reopening the PDF.");
       } finally {
         if (token === renderToken.current) setRendering(false);
       }
@@ -212,6 +217,7 @@ export function PageView(props: PageViewProps) {
     void render();
     return () => {
       renderToken.current += 1;
+      renderTask?.cancel();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, zoom, rotationTotal, page.key, isBlank]);
@@ -284,7 +290,7 @@ export function PageView(props: PageViewProps) {
 
   const onLayerPointerDown = (e: React.PointerEvent) => {
     props.onActivatePage(page.key);
-    if (e.button !== 0) return;
+    if (e.button !== 0 || !e.isPrimary) return;
     if (INTERACTION_TOOLS.includes(props.tool)) {
       const p = layerPos(e);
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -378,7 +384,7 @@ export function PageView(props: PageViewProps) {
   return (
     <div className="flex flex-col items-center">
       {/* Centered page controls bar */}
-      <div className="flex items-center justify-center gap-2 sm:gap-3 mb-3 select-none">
+      <div className="page-controls flex items-center justify-center gap-2 sm:gap-3 mb-3 select-none">
         <span className="text-2xl sm:text-3xl font-semibold text-foreground font-sans mr-1">{props.pageNumber}</span>
         <div className="flex items-center rounded-lg border border-border bg-surface shadow-xs divide-x divide-border text-foreground">
           {props.onDeletePage && (
@@ -415,7 +421,7 @@ export function PageView(props: PageViewProps) {
             <button
               type="button"
               title="Rotate page counter-clockwise"
-              onClick={props.onRotatePage}
+              onClick={() => props.onRotatePage?.(-90)}
               className="p-1.5 text-foreground hover:bg-surface-subtle transition"
             >
               <RotateCcw className="h-4 w-4" />
@@ -425,7 +431,7 @@ export function PageView(props: PageViewProps) {
             <button
               type="button"
               title="Rotate page clockwise"
-              onClick={props.onRotatePage}
+              onClick={() => props.onRotatePage?.(90)}
               className="p-1.5 text-foreground hover:bg-surface-subtle transition"
             >
               <RotateCw className="h-4 w-4" />
@@ -469,6 +475,7 @@ export function PageView(props: PageViewProps) {
         }}
       >
         <canvas ref={canvasRef} className="absolute inset-0 block" />
+        {renderError && <p role="alert" className="absolute inset-x-2 top-2 z-30 rounded-lg bg-red-50 p-3 text-xs text-red-700">{renderError}</p>}
         {rendering && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-surface-subtle/50">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
@@ -684,7 +691,7 @@ export function PageView(props: PageViewProps) {
       {/* Creation draft preview */}
       {viewport && draftCss && props.tool !== "draw" && (
         <div
-          className="pointer-events-none absolute z-40 rounded-[2px] border-2 border-dashed border-foreground bg-foreground/10"
+          className="pointer-events-none absolute z-40 rounded-[2px] border-2 border-dashed border-foreground bg-primary/10"
           style={{
             left: Math.min(draftCss.x0, draftCss.x1),
             top: Math.min(draftCss.y0, draftCss.y1),
@@ -726,6 +733,7 @@ export function PageView(props: PageViewProps) {
           onPointerDown={onLayerPointerDown}
           onPointerMove={onLayerPointerMove}
           onPointerUp={onLayerPointerUp}
+          onPointerCancel={() => { dragRef.current = null; setDraftCss(null); setDraftPts(null); }}
         />
       )}
 
@@ -816,7 +824,7 @@ function InteractiveTextBlock({
         {block.text}
       </span>
       {hovered && !editing && (
-        <span className="pointer-events-none absolute -top-6 left-0 z-40 rounded bg-foreground px-2 py-0.5 text-[10px] font-semibold text-background shadow-md whitespace-nowrap flex items-center gap-1">
+        <span className="pointer-events-none absolute -top-6 left-0 z-40 rounded bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground shadow-md whitespace-nowrap flex items-center gap-1">
           <span>✏️</span>
           <span>Click to edit line</span>
         </span>
@@ -1125,6 +1133,7 @@ function OverlayItem({
         onClick={(e) => { e.stopPropagation(); onSelect(); }}
         {...commonHandlers}
       >
+        {overlay.kind === "annot" && overlay.subtype === "strike" && <span className="absolute left-0 right-0 top-1/2 border-t-2" style={{ borderColor: overlay.colorHex }} />}
         {floatingBar}
         {overlay.kind === "form" && (
           <span className="pointer-events-none absolute inset-0 flex items-center overflow-hidden px-1 text-[10px] text-blue-900">
@@ -1194,13 +1203,13 @@ function OverlayItem({
           padding: "0 2px",
           fontFamily,
           fontSize: `${overlay.fontSize * scale}px`,
-          lineHeight: `${Math.max(minHeight, overlay.fontSize * scale * 1.15)}px`,
+          lineHeight: `${lineH}px`,
           color: textColor,
           fontWeight: overlay.bold ? 700 : 400,
           fontStyle: overlay.italic ? "italic" : "normal",
           textDecoration: overlay.underline ? "underline" : "none",
           textAlign: overlay.align,
-          whiteSpace: "pre",
+          whiteSpace: "pre-wrap",
           userSelect: "none",
           zIndex: 25,
         }}
@@ -1310,7 +1319,7 @@ function ResizeHandle({
   void lockAspect;
   return (
     <span
-      className="absolute -bottom-1.5 -right-1.5 z-40 h-4 w-4 cursor-nwse-resize touch-none rounded-full border-2 border-background bg-foreground shadow"
+      className="absolute -bottom-1.5 -right-1.5 z-40 h-4 w-4 cursor-nwse-resize touch-none rounded-full border-2 border-background bg-primary shadow"
       onPointerDown={(e) => {
         e.stopPropagation();
         onTransientStart();

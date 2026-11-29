@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb, degrees } from "pdf-lib";
+import { inVisiblePage } from "./page-geometry";
 import { parsePageRangeString } from "./split";
 
 export type WatermarkPreset = "diagonal" | "center" | "footer";
@@ -34,7 +35,7 @@ export async function addWatermark(
     throw new Error("Watermark text cannot be empty.");
   }
 
-  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: false });
   const font = await doc.embedFont(StandardFonts.HelveticaBold);
   const totalPages = doc.getPageCount();
 
@@ -50,7 +51,7 @@ export async function addWatermark(
 
   for (const pageIdx of targetIndices) {
     const page = doc.getPage(pageIdx);
-    const { width, height } = page.getSize();
+    inVisiblePage(page, ({ width, height }) => {
 
     const textWidth = font.widthOfTextAtSize(options.text, options.fontSize);
     const textHeight = font.heightAtSize(options.fontSize);
@@ -86,6 +87,7 @@ export async function addWatermark(
       color,
       opacity: options.opacity,
       rotate: degrees(rotDeg),
+    });
     });
   }
 

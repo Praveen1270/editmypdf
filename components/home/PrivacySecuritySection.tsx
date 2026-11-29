@@ -3,59 +3,59 @@ import { ShieldCheck, HardDrive, Lock, EyeOff, Zap } from "lucide-react";
 
 const HIGHLIGHTS = [
   {
-    title: "Zero Server Uploads",
-    desc: "Your files never leave your device. All parsing, rendering, and modifications happen inside your local browser instance.",
+    title: "Local PDF editing",
+    desc: "Editing, merging, splitting, and converting PDFs run directly in your browser. AI tools only call Gemini when you provide a key.",
     icon: HardDrive,
   },
   {
-    title: "Client-Side Cryptography",
-    desc: "AES-256 standard encryption and password protection are executed via the native browser Web Crypto API.",
+    title: "Client-side cryptography",
+    desc: "AES-256 encryption, password removal, and SHA-256 hashing execute locally via Web Crypto.",
     icon: Lock,
   },
   {
-    title: "Volatile Memory Execution",
-    desc: "Documents exist only in temporary RAM while your tab is active. Closing or reloading the tab purges all data permanently.",
+    title: "Zero file retention",
+    desc: "Recent file metadata stays in local browser storage and can be cleared anytime with one click.",
     icon: EyeOff,
   },
   {
-    title: "Zero Latency Transfers",
-    desc: "Without large file uploads or network waiting times, operations run at the full speed of your local device CPU.",
+    title: "No upload wait",
+    desc: "Operations run at the speed of your device CPU without queueing or server file-size gates.",
     icon: Zap,
   },
 ];
 
 export function PrivacySecuritySection() {
   return (
-    <section className="mt-20 pt-12 border-t border-zinc-200 dark:border-zinc-800">
-      <div className="rounded-3xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-8 sm:p-12 shadow-sm">
-        <div className="max-w-2xl mb-10">
-          <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3.5 py-1 text-xs font-bold text-black dark:text-white mb-3 shadow-xs">
-            <ShieldCheck className="h-4 w-4 text-black dark:text-white stroke-[2]" />
+    <section className="mt-16 sm:mt-20">
+      <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 surface-card-shadow">
+        <div className="max-w-2xl mb-7">
+          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-subtle px-3 py-1 text-[11px] font-semibold text-foreground mb-3">
+            <ShieldCheck className="h-3.5 w-3.5 text-primary" />
             <span>Privacy By Architecture</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-black dark:text-white">
-            Your Documents Never Leave Your Device
+          <h2 className="text-[22px] sm:text-[24px] font-semibold tracking-[-0.03em] text-foreground">
+            Your files stay on your device
           </h2>
-          <p className="mt-3 text-sm text-[#52504e] dark:text-[#d6d3d1] leading-relaxed">
-            Traditional online PDF converters upload your confidential agreements, bank statements, and tax returns to cloud servers. EditMyPDF was engineered from the ground up to run entirely in client-side WebAssembly, ensuring total data privacy.
+          <p className="mt-2 text-[14px] text-muted-foreground leading-relaxed">
+            Core PDF tools run entirely in your browser. Tools that use an optional API key or peer-to-peer connection are clearly labeled.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {HIGHLIGHTS.map((h) => {
             const Icon = h.icon;
             return (
               <div
                 key={h.title}
-                className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 shadow-xs"
+                className="rounded-xl border border-border bg-surface-subtle/60 p-4"
               >
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-black dark:text-white mb-3.5">
-                  <Icon className="h-5 w-5 text-black dark:text-white stroke-[2]" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-border bg-surface text-primary mb-3">
+                  <Icon className="h-4.5 w-4.5" />
                 </div>
-                <h3 className="text-sm font-bold text-black dark:text-white mb-1.5">
+                <h3 className="text-[13.5px] font-semibold text-foreground mb-1">
                   {h.title}
                 </h3>
-                <p className="text-xs text-[#52504e] dark:text-[#d6d3d1] leading-relaxed">
+                <p className="text-[12px] text-muted-foreground leading-relaxed">
                   {h.desc}
                 </p>
               </div>

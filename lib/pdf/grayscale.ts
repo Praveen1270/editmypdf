@@ -10,7 +10,7 @@ export async function convertPdfToGrayscale(
   onProgress?: (current: number, total: number) => void
 ): Promise<Uint8Array> {
   const pdfjs = await getPdfJs();
-  const loadingTask = pdfjs.getDocument({ data: pdfBytes });
+  const loadingTask = pdfjs.getDocument({ data: pdfBytes.slice() });
   const srcDoc = await loadingTask.promise;
   const totalPages = srcDoc.numPages;
 

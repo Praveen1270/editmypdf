@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { getPdfjs } from "@/lib/pdf/pdf-loader";
 import { extractPageBlocks } from "@/lib/pdf/edit-pdf/text-extraction";
-import { checkGlyphCoverage } from "@/lib/pdf/edit-pdf/font-matching";
+import { checkGlyphCoverage, sourceFontId } from "@/lib/pdf/edit-pdf/font-matching";
 import { exportEditedPdf } from "@/lib/pdf/edit-pdf/save";
 import type {
   EditorPage,
@@ -40,7 +40,7 @@ import type {
   PdfExistingImage,
 } from "@/lib/pdf/edit-pdf/types";
 import { newOverlayId } from "@/lib/pdf/edit-pdf/types";
-import { EditorToolbar } from "./EditorToolbar";
+import { EditorToolbar, EditorContextBar, EditorFloatingDock } from "./EditorToolbar";
 import { PageView, type AnnotSubtype } from "./PageView";
 import type { InlineTextValue } from "./TextBlockOverlay";
 import { SignatureModal, type SavedSignature } from "./SignatureModal";
@@ -49,7 +49,7 @@ import { applyFindReplace } from "@/lib/pdf/edit-pdf/find-replace";
 import { ResultCard } from "@/components/tools/ResultCard";
 import { downloadBytes } from "@/lib/files/download";
 import { formatFileSize } from "@/lib/utils";
-import { getActiveDocument, clearActiveDocument, loadPersistedActiveDocument, setActiveDocument } from "@/lib/active-document";
+import { getActiveDocument, loadPersistedActiveDocument, setActiveDocument } from "@/lib/active-document";
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const HISTORY_LIMIT = 60;
@@ -76,7 +76,6 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
     props?.onStageChange?.(stage);
   }, [stage, props]);
   const [fileName, setFileName] = useState("");
-  const [fileSize, setFileSize] = useState(0);
   const [loadProgress, setLoadProgress] = useState("");
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string | null>(null);
@@ -100,11 +99,22 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
   const editingRef = useRef<{ pageKey: string; blockId: string } | null>(null);
   const [inlineValue, setInlineValue] = useState<InlineTextValue | null>(null);
   const inlineValueRef = useRef<InlineTextValue | null>(null);
+  const inlineInitialRef = useRef<{ value: InlineTextValue; isOriginal: boolean } | null>(null);
   inlineValueRef.current = inlineValue;
   const [inlineBg, setInlineBg] = useState("#ffffff");
   const inlineBgRef = useRef("#ffffff");
   const [fallbackNotice, setFallbackNotice] = useState(false);
 
+  const [autoFit, setAutoFit] = useState(true);
+  const [showThumbnails, setShowThumbnails] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 768px)");
+    const sync = () => setShowThumbnails(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+  const exportBusyRef = useRef(false);
   const [zoom, setZoom] = useState<number>(1.0);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [processingLabel, setProcessingLabel] = useState("Working…");
@@ -128,7 +138,10 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
   const pdfDocRef = useRef<any>(null);
   const handleDownloadRef = useRef<() => void>(() => {});
   const pdfjsRef = useRef<any>(null);
-  const pendingBytesRef = useRef<Uint8Array | null>(null);
+  const pendingPdfRef = useRef<{ bytes: Uint8Array; name: string; size: number } | null>(null);
+  const pdfPickerRef = useRef<HTMLInputElement>(null);
+  const openingPdfRef = useRef(false);
+  const selectedPdfRef = useRef(false);
   const stateRef = useRef<EditorSnapshot>({ pages: [], overlays: [], fills: [] });
   const transientPreRef = useRef<EditorSnapshot | null>(null);
   const transientDirtyRef = useRef(false);
@@ -219,13 +232,14 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
 
   const resetAll = useCallback(() => {
     try {
-      pdfDocRef.current?.destroy?.();
+      void pdfDocRef.current?.destroy?.().catch(() => {});
     } catch {
       /* ignore */
     }
     pdfDocRef.current = null;
     pdfBytesRef.current = null;
-    pendingBytesRef.current = null;
+    pendingPdfRef.current = null;
+    stateRef.current = { pages: [], overlays: [], fills: [] };
     setPages([]);
     setOverlays([]);
     setFills([]);
@@ -234,35 +248,54 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
     setBlocksLoadingSrc({});
     setScannedSrcPages({});
     setExistingFields([]);
+    setExistingImagesBySrc({});
+    canvasByPageRef.current.clear();
     setPast([]);
     setFuture([]);
     setSelectedId(null);
     setEditing(null);
     setInlineValue(null);
+    editingRef.current = null;
+    inlineValueRef.current = null;
+    inlineInitialRef.current = null;
+    setFallbackNotice(false);
     setArmedSign(null);
+    setSignModalOpen(false);
+    setFindReplaceOpen(false);
     setLinkDraft(null);
+    pendingImagePointRef.current = null;
+    pendingReplaceImageRef.current = null;
     setDoneBytes(null);
     setPassword("");
     setPasswordError(null);
     transientPreRef.current = null;
+    transientDirtyRef.current = false;
   }, []);
 
   const openPdfBytes = useCallback(
-    async (bytes: Uint8Array, name: string, size: number, pwd?: string) => {
+    async (readBytes: () => Promise<Uint8Array>, name: string, size: number, pwd?: string) => {
+      if (openingPdfRef.current) return;
+      openingPdfRef.current = true;
       setStage("loading");
       setLoadProgress("Opening document…");
       setPasswordError(null);
+      if (!pwd) setPassword("");
+      let bytes: Uint8Array | undefined;
+      let loadingTask: ReturnType<Awaited<ReturnType<typeof getPdfjs>>["getDocument"]> | undefined;
       try {
+        bytes = await readBytes();
+        if (pwd) {
+          const { unlockPDF } = await import("@/lib/pdf/security");
+          bytes = await unlockPDF(bytes, pwd);
+        }
         const pdfjs = await getPdfjs();
         pdfjsRef.current = pdfjs;
-        const loadingTask = pdfjs.getDocument({
+        loadingTask = pdfjs.getDocument({
           data: bytes.slice(),
           password: pwd || undefined,
           fontExtraProperties: true,
         } as any);
         const doc = await loadingTask.promise;
-        pdfDocRef.current = doc;
-        pdfBytesRef.current = bytes;
 
         const count: number = doc.numPages;
         setLoadProgress(`Reading ${count} pages…`);
@@ -292,28 +325,20 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
           }
         }
 
-        // Best-effort AcroForm inventory (names + types for the fill panel).
+        let nextFields: ExistingFormField[] = [];
         try {
-          const { PDFDocument } = await import("pdf-lib");
-          const probe = await PDFDocument.load(bytes.slice(), { ignoreEncryption: true });
-          try {
-            const form = probe.getForm();
-            const fs: ExistingFormField[] = form.getFields().map((f: any) => ({
-              name: String(f.getName?.() ?? "field"),
-              type: String(f?.constructor?.name ?? "unknown"),
-              pageSrcIndex: -1,
-              value: "",
-            }));
-            setExistingFields(fs.slice(0, 200));
-          } catch {
-            setExistingFields([]);
-          }
+          const { listFormFields } = await import("@/lib/pdf/forms");
+          const fields = await listFormFields(bytes);
+          nextFields = fields.slice(0, 200).map(field => ({ ...field, pageSrcIndex: -1 }));
         } catch {
-          setExistingFields([]);
+          // A PDF with no readable form inventory can still be edited.
         }
 
+        resetAll();
+        pdfDocRef.current = doc;
+        pdfBytesRef.current = bytes;
+        setExistingFields(nextFields);
         setFileName(name);
-        setFileSize(size);
         setPages(nextPages);
         setActivePageKey(nextPages[0]?.key ?? null);
         const snap: EditorSnapshot = { pages: nextPages, overlays: [], fills: [] };
@@ -324,24 +349,24 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
         setFuture([]);
         setStage("editor");
         setActiveDocument({ name, size, pageCount: count, bytes });
-        // Default to fit-width once layout exists.
-        requestAnimationFrame(() => fitWidth());
+        setAutoFit(true);
       } catch (err: any) {
+        void loadingTask?.destroy().catch(() => {});
         const msg = String(err?.message ?? err);
-        if (err?.name === "PasswordException" || /password/i.test(msg)) {
-          pendingBytesRef.current = bytes;
-          setFileName(name);
-          setFileSize(size);
+        if (bytes && (err?.name === "PasswordException" || /password/i.test(msg))) {
+          pendingPdfRef.current = { bytes, name, size };
           setPasswordError(pwd ? "Incorrect password. Try again." : null);
           setStage("password");
         } else {
           pushToast("error", `Could not open this PDF: ${msg.slice(0, 160)}`);
-          setStage("upload");
+          setStage(pdfDocRef.current ? "editor" : "upload");
         }
+      } finally {
+        openingPdfRef.current = false;
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pushToast]
+    [pushToast, resetAll]
   );
 
   const handleFiles = useCallback(
@@ -356,18 +381,17 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
         pushToast("error", `File is larger than ~50 MB (${formatFileSize(file.size)}). Split it first, then edit.`);
         return;
       }
-      resetAll();
-      const buf = await file.arrayBuffer();
-      await openPdfBytes(new Uint8Array(buf), file.name, file.size);
+      selectedPdfRef.current = true;
+      await openPdfBytes(async () => new Uint8Array(await file.arrayBuffer()), file.name, file.size);
     },
-    [openPdfBytes, pushToast, resetAll]
+    [openPdfBytes, pushToast]
   );
 
   const submitPassword = useCallback(async () => {
-    const pending = pendingBytesRef.current;
+    const pending = pendingPdfRef.current;
     if (!pending) return;
-    await openPdfBytes(pending, fileName, fileSize, password);
-  }, [openPdfBytes, fileName, fileSize, password]);
+    await openPdfBytes(async () => pending.bytes, pending.name, pending.size, password);
+  }, [openPdfBytes, password]);
 
   /* Auto-load PDF from home page or IndexedDB store */
   useEffect(() => {
@@ -378,8 +402,9 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
       if (!doc || !doc.bytes || doc.bytes.length === 0) {
         doc = await loadPersistedActiveDocument();
       }
-      if (cancelled || !doc || !doc.bytes || doc.bytes.length === 0) return;
-      void openPdfBytes(doc.bytes, doc.name, doc.size);
+      if (cancelled || selectedPdfRef.current || !doc || !doc.bytes || doc.bytes.length === 0) return;
+      const { bytes, name, size } = doc;
+      void openPdfBytes(async () => bytes, name, size);
     };
     void tryLoad();
     return () => {
@@ -401,6 +426,7 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
         setBlocksLoadingSrc((m) => ({ ...m, [srcIndex]: true }));
         try {
           const res = await extractPageBlocks(pdfjs, doc, srcIndex + 1);
+          if (pdfDocRef.current !== doc) return;
           blocksCacheRef.current.set(srcIndex, res.blocks);
           setBlocksBySrc((m) => ({ ...m, [srcIndex]: res.blocks }));
           setExistingImagesBySrc((m) => ({ ...m, [srcIndex]: res.existingImages || [] }));
@@ -422,7 +448,7 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
         } catch {
           /* leave empty */
         } finally {
-          setBlocksLoadingSrc((m) => {
+          if (pdfDocRef.current === doc) setBlocksLoadingSrc((m) => {
             const next = { ...m };
             delete next[srcIndex];
             return next;
@@ -490,7 +516,7 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
         } catch {
           /* ignore */
         }
-        if (changed) {
+        if (changed && pdfDocRef.current === doc) {
           const next = [...cached];
           blocksCacheRef.current.set(srcIndex, next);
           setBlocksBySrc((m) => ({ ...m, [srcIndex]: next }));
@@ -525,6 +551,10 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
         );
         if (exIdx >= 0) {
           const ex = s.overlays[exIdx] as EditTextOverlay;
+          const block = findBlock(curEditing.blockId);
+          if (block && inlineInitialRef.current?.isOriginal && JSON.stringify(curVal) === JSON.stringify(inlineInitialRef.current.value) && ex.x === block.x && ex.y === block.y && ex.wrapW === Math.max(20, block.boxW)) {
+            return { ...s, overlays: s.overlays.filter((_, index) => index !== exIdx) };
+          }
           const updated: EditTextOverlay = {
             ...ex,
             text: curVal.text,
@@ -548,10 +578,11 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
     editingRef.current = null;
     setInlineValue(null);
     setFallbackNotice(false);
-  }, [commit, endTransient]);
+  }, [commit, endTransient, findBlock]);
 
   const startEdit = useCallback(
     (pageKey: string, block: TextBlock, bgHex = "#ffffff", textHex?: string) => {
+      if (editingRef.current?.blockId === block.id && editingRef.current.pageKey === pageKey) return;
       // 1. Commit and finalize any existing transient editing state immediately
       if (editingRef.current && editingRef.current.blockId !== block.id) {
         closeInline();
@@ -584,10 +615,7 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
           }
         : {
             text: block.text,
-            fontId:
-              block.hasEmbeddedFont && block.embeddedFamily
-                ? `embedded:${block.embeddedFamily}`
-                : block.matchedFontId,
+            fontId: sourceFontId(block),
             fontSize: Math.round(block.fontSize * 10) / 10,
             colorHex: textColor,
             bold: block.bold,
@@ -599,6 +627,7 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
       const bg = existing ? existing.bgHex : bgHex;
       setInlineValue(initialVal);
       inlineValueRef.current = initialVal;
+      inlineInitialRef.current = { value: { ...initialVal }, isOriginal: !existing };
       setInlineBg(bg);
       inlineBgRef.current = bg;
       setFallbackNotice(existing ? existing.fallbackNotice : false);
@@ -723,30 +752,18 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
   useEffect(() => {
     if (!editing || !inlineValue) return;
     const block = findBlock(editing.blockId);
-    if (!block) return;
-    if (inlineValue.fontId.startsWith("embedded:") && block.embeddedBytes) {
-      const bytes = block.embeddedBytes;
-      const txt = inlineValue.text;
-      void checkGlyphCoverage(bytes, block.id, txt).then((res) => {
-        if (!res.covered) {
-          const fb = block.matchedFontId;
-          setFallbackNotice(true);
-          setInlineValue((v) => (v && v.fontId.startsWith("embedded:") ? { ...v, fontId: fb } : v));
-          commit(
-            (s) => ({
-              ...s,
-              overlays: s.overlays.map((o) =>
-                o.kind === "edit" && (o as EditTextOverlay).blockId === block.id
-                  ? { ...(o as EditTextOverlay), fontId: fb, saveFontId: fb, fallbackNotice: true }
-                  : o
-              ),
-            }),
-            false
-          );
-        }
-      });
+    // Original text already renders with its source font. Only new text needs
+    // subset coverage validation; selecting text must not replace its font.
+    if (!block || inlineValue.text === block.text || !inlineValue.fontId.startsWith("embedded:") || !block.embeddedBytes) {
+      setFallbackNotice(false);
+      return;
     }
-  }, [editing, inlineValue, commit, findBlock]);
+    let cancelled = false;
+    void checkGlyphCoverage(block.embeddedBytes, block.id, inlineValue.text).then(({ covered }) => {
+      if (!cancelled) setFallbackNotice(!covered);
+    });
+    return () => { cancelled = true; };
+  }, [editing, inlineValue, findBlock]);
 
   const moveInline = useCallback(
     (dxPdf: number, dyPdf: number) => {
@@ -772,7 +789,7 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
           if (!block) return s;
           const initial = inlineValue || {
             text: block.text,
-            fontId: block.matchedFontId,
+            fontId: sourceFontId(block),
             fontSize: block.fontSize,
             colorHex: block.colorHex,
             bold: block.bold,
@@ -850,7 +867,7 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
           pageKey: editing.pageKey,
           blockId: block.id,
           text: "",
-          fontId: block.matchedFontId,
+          fontId: sourceFontId(block),
           fontSize: block.fontSize,
           colorHex: block.colorHex,
           bold: block.bold,
@@ -1077,8 +1094,8 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
     }));
   }, [activePageKey, commit]);
 
-  const insertBlankAfterActive = useCallback(() => {
-    const idx = activePageIndex;
+  const insertBlankAfterActive = useCallback((afterKey?: string) => {
+    const idx = afterKey ? Math.max(0, pages.findIndex(p => p.key === afterKey)) : activePageIndex;
     const ref = pages[idx];
     const w = ref?.width ?? 595;
     const h = ref?.height ?? 842;
@@ -1343,18 +1360,34 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
 
   const fitWidth = useCallback(() => {
     const el = scrollRef.current;
+    setAutoFit(true);
     if (!el || pages.length === 0) return;
     const pg = pages[Math.min(activePageIndex, pages.length - 1)];
     if (!pg) return;
     const rot = (pg.srcRotation + pg.rotateDelta) % 360;
     const dispW = rot % 180 === 0 ? pg.width : pg.height;
-    const avail = el.clientWidth - 56;
+    const style = getComputedStyle(el);
+    const avail = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 8;
     if (avail <= 0 || dispW <= 0) return;
-    setZoom(Math.min(3, Math.max(0.3, avail / dispW)));
+    setZoom(Math.min(3, Math.max(0.1, avail / dispW)));
   }, [activePageIndex, pages]);
 
-  const zoomIn = useCallback(() => setZoom((z) => Math.min(3.0, +(z + 0.15).toFixed(2))), []);
-  const zoomOut = useCallback(() => setZoom((z) => Math.max(0.4, +(z - 0.15).toFixed(2))), []);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || stage !== "editor" || !autoFit) return;
+    const observer = new ResizeObserver(() => fitWidth());
+    observer.observe(el);
+    fitWidth();
+    return () => observer.disconnect();
+  }, [stage, autoFit, fitWidth]);
+  const zoomIn = useCallback(() => { setAutoFit(false); setZoom(z => Math.min(3, +(z + .15).toFixed(2))); }, []);
+  const zoomOut = useCallback(() => { setAutoFit(false); setZoom(z => Math.max(.1, +(z - .15).toFixed(2))); }, []);
+  const goToPage = (index: number) => {
+    const page = pages[index];
+    if (!page) return;
+    setActivePageKey(page.key);
+    document.getElementById("editpdf-page-" + page.key)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
 
   // Pinch-to-zoom on touch devices (two fingers; single finger still scrolls).
   useEffect(() => {
@@ -1372,6 +1405,7 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
         e.touches[0].clientY - e.touches[1].clientY
       );
       if (lastDist > 0 && d > 0) {
+        setAutoFit(false);
         const ratio = d / lastDist;
         setZoom((z) => Math.min(4, Math.max(0.3, z * ratio)));
       }
@@ -1488,7 +1522,8 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
 
   const handleDownload = useCallback(async () => {
     const bytes = pdfBytesRef.current;
-    if (!bytes || pages.length === 0) return;
+    if (!bytes || pages.length === 0 || exportBusyRef.current) return;
+    exportBusyRef.current = true;
     closeInline();
     setStage("processing");
     setProcessingLabel("Preparing pages…");
@@ -1529,26 +1564,58 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
       pushToast("error", `Export failed: ${String(err?.message ?? err).slice(0, 180)}`);
       setStage("editor");
     }
+    finally { exportBusyRef.current = false; }
   }, [blocksBySrc, closeInline, fileName, pages.length, pushToast]);
   handleDownloadRef.current = handleDownload;
 
-  const editAnother = useCallback(() => {
-    clearActiveDocument();
-    resetAll();
-    setStage("upload");
-  }, [resetAll]);
-
   const handleFindReplace = useCallback(
-    (find: string, replace: string, opts: { matchCase: boolean; wholeWord: boolean }) => {
+    async (find: string, replace: string, opts: { matchCase: boolean; wholeWord: boolean }) => {
+      const doc = pdfDocRef.current;
+      const pdfjs = pdfjsRef.current;
       const cur = stateRef.current;
-      const res = applyFindReplace(cur, pages, blocksBySrc, find, replace, opts);
+
+      // Identify all original pages that have not yet had their blocks extracted
+      const neededSrcIndices = Array.from(
+        new Set(
+          pages
+            .filter((pg) => pg.src.kind === "orig" && !blocksCacheRef.current.get(pg.src.index))
+            .map((pg) => (pg.src as { kind: "orig"; index: number }).index)
+        )
+      );
+
+      let updatedBlocks = { ...blocksBySrc };
+
+      if (neededSrcIndices.length > 0 && doc && pdfjs) {
+        setStage("processing");
+        setProcessingLabel(`Indexing pages for search… (0/${neededSrcIndices.length})`);
+        try {
+          let doneCount = 0;
+          for (const srcIndex of neededSrcIndices) {
+            try {
+              const res = await extractPageBlocks(pdfjs, doc, srcIndex + 1);
+              blocksCacheRef.current.set(srcIndex, res.blocks);
+              updatedBlocks[srcIndex] = res.blocks;
+            } catch {
+              /* ignore individual page extraction errors */
+            }
+            doneCount++;
+            setProcessingLabel(`Indexing pages for search… (${doneCount}/${neededSrcIndices.length})`);
+          }
+          setBlocksBySrc({ ...updatedBlocks });
+        } finally {
+          setStage("editor");
+          setProcessingLabel("Working…");
+        }
+      }
+
+      const res = applyFindReplace(cur, pages, updatedBlocks, find, replace, opts);
       if (res.count === 0) {
         pushToast("info", `No matches for "${find}".`);
         setFindReplaceOpen(false);
         return;
       }
       commit(() => res.snapshot);
-      pushToast("success", `Replaced ${res.count} occurrence${res.count === 1 ? "" : "s"}.`);
+      pushToast("success", `Replaced ${res.count} occurrence${res.count === 1 ? "" : "s"} across document.`);
       setFindReplaceOpen(false);
     },
     [pages, blocksBySrc, commit, pushToast]
@@ -1574,59 +1641,102 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
 
   /* ---------------- render ---------------- */
 
+  const choosePdf = () => pdfPickerRef.current?.click();
+  const pdfPicker = (
+    <input
+      ref={pdfPickerRef}
+      type="file"
+      accept="application/pdf,.pdf"
+      className="hidden"
+      onChange={(e) => {
+        void handleFiles(e.currentTarget.files);
+        e.currentTarget.value = "";
+      }}
+    />
+  );
+
   if (stage === "upload" || stage === "password" || stage === "loading") {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6">
+      <div className="mx-auto w-full max-w-md px-4 py-8">
+        {pdfPicker}
         {stage === "upload" && (
           <div
-            onClick={() => document.getElementById("editpdf-file")?.click()}
+            onClick={(e) => {
+              const target = e.target as HTMLElement;
+              if (!target.closest("[data-mode-pill]")) {
+                choosePdf();
+              }
+            }}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
               void handleFiles(e.dataTransfer.files);
             }}
-            className="cursor-pointer rounded-2xl border-2 border-dashed border-border bg-surface p-8 text-center shadow-paper transition hover:border-foreground/40 hover:bg-surface-subtle sm:p-14"
+            className="cursor-pointer rounded-2xl border border-dashed border-border bg-surface-subtle/30 p-8 text-center transition hover:border-primary/50 hover:bg-surface-subtle/60"
             role="button"
             tabIndex={0}
-            aria-label="Upload a PDF to edit"
+            aria-label="Open a PDF to edit"
             onKeyDown={(e) => {
-              if (e.key === "Enter") document.getElementById("editpdf-file")?.click();
+              if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) {
+                e.preventDefault();
+                choosePdf();
+              }
             }}
           >
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-border bg-surface-subtle shadow-paper">
-              <Type className="h-7 w-7 text-foreground" />
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-border bg-surface text-foreground shadow-paper">
+              <FilePlus2 className="h-5 w-5 text-primary" />
             </div>
-            <h2 className="mt-5 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-              Upload a PDF to edit it
+            <h2 className="mt-4 text-[17px] font-semibold tracking-tight text-foreground">
+              Open a PDF to edit
             </h2>
-            <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-muted-foreground sm:text-sm">
-              Click text to edit it in place, whiteout, sign, highlight, add images, links and form
-              fields — just like a desktop PDF editor.
+            <p className="mt-1.5 text-[13px] text-muted-foreground">
+              Or drop it here. It never leaves this device.
             </p>
-            <p className="mt-3 text-[11px] text-muted-foreground">PDF only · up to ~50 MB · password-protected files supported</p>
-            <div className="mt-6">
-              <span className="inline-flex items-center gap-2 rounded-lg bg-foreground px-5 py-2.5 text-xs font-semibold text-background shadow-paper sm:text-sm">
-                <FileText className="h-4 w-4" />
-                <span>Choose PDF</span>
+            <div className="mt-5">
+              <span className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-[13px] font-semibold text-primary-foreground shadow-sm transition hover:brightness-95">
+                Choose PDF
               </span>
             </div>
-            <div className="mt-8 flex flex-col items-center gap-1.5 border-t border-border pt-6 text-xs text-muted-foreground">
-              <div className="flex items-center gap-1.5 font-medium text-foreground">
-                <ShieldCheck className="h-4 w-4" />
-                <span>Your file stays on your device</span>
-              </div>
-              <p className="text-[11px]">100% in-browser processing. Nothing is ever uploaded.</p>
+
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                data-mode-pill
+                onClick={() => {
+                  setTool("sign");
+                  choosePdf();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-[12px] font-medium text-foreground hover:border-primary/50"
+              >
+                <FileText className="h-3.5 w-3.5 text-primary" />
+                <span>Sign</span>
+              </button>
+              <button
+                type="button"
+                data-mode-pill
+                onClick={() => {
+                  setTool("text");
+                  choosePdf();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-[12px] font-medium text-foreground hover:border-primary/50"
+              >
+                <Type className="h-3.5 w-3.5 text-primary" />
+                <span>Edit text</span>
+              </button>
+              <button
+                type="button"
+                data-mode-pill
+                onClick={() => {
+                  setTool("highlight");
+                  choosePdf();
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-[12px] font-medium text-foreground hover:border-primary/50"
+              >
+                <RotateCw className="h-3.5 w-3.5 text-primary" />
+                <span>Annotate</span>
+              </button>
             </div>
-            <input
-              id="editpdf-file"
-              type="file"
-              accept="application/pdf,.pdf"
-              className="hidden"
-              onChange={(e) => {
-                void handleFiles(e.target.files);
-                e.target.value = "";
-              }}
-            />
+
           </div>
         )}
 
@@ -1636,7 +1746,7 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
               <Lock className="h-6 w-6 text-foreground" />
             </div>
             <h2 className="mt-4 text-lg font-bold text-foreground">Password-protected PDF</h2>
-            <p className="mt-1 truncate text-xs text-muted-foreground">{fileName}</p>
+            <p className="mt-1 truncate text-xs text-muted-foreground">{pendingPdfRef.current?.name}</p>
             <p className="mx-auto mt-2 max-w-sm text-xs text-muted-foreground">
               Enter the document password to open it. The password never leaves your device.
             </p>
@@ -1657,12 +1767,22 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
                 className="flex-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 aria-label="Document password"
               />
-              <button type="submit" className="rounded-lg bg-foreground px-4 py-2 text-xs font-semibold text-background">
+              <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground">
                 Open
               </button>
             </form>
-            <button type="button" onClick={editAnother} className="mt-4 text-xs text-muted-foreground underline">
+            <button type="button" onClick={choosePdf} className="mt-4 text-xs text-muted-foreground underline">
               Choose a different file
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                pendingPdfRef.current = null;
+                setStage(pdfDocRef.current ? "editor" : "upload");
+              }}
+              className="ml-4 mt-4 text-xs text-muted-foreground underline"
+            >
+              Cancel
             </button>
           </div>
         )}
@@ -1672,7 +1792,7 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
             <Loader2 className="mx-auto h-8 w-8 animate-spin text-foreground" />
             <p className="mt-3 text-sm font-semibold text-foreground">{loadProgress || "Loading…"}</p>
             <div className="mx-auto mt-4 h-1.5 max-w-xs overflow-hidden rounded-full bg-surface-subtle">
-              <div className="h-full w-1/2 animate-pulse rounded-full bg-foreground/60" />
+              <div className="h-full w-1/2 animate-pulse rounded-full bg-primary/60" />
             </div>
             <div className="mx-auto mt-6 max-w-md space-y-2" aria-hidden="true">
               <div className="h-24 animate-pulse rounded-xl bg-surface-subtle" />
@@ -1692,7 +1812,7 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
         <h2 className="mt-4 text-lg font-bold text-foreground">Applying your changes…</h2>
         <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">{processingLabel}</p>
         <div className="mx-auto mt-5 h-2 max-w-xs overflow-hidden rounded-full bg-surface-subtle">
-          <div className="h-full w-2/3 animate-pulse rounded-full bg-foreground/60" />
+          <div className="h-full w-2/3 animate-pulse rounded-full bg-primary/60" />
         </div>
       </div>
     );
@@ -1723,7 +1843,8 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
           onReset={returnToEditor}
         />
         <div className="mt-4 text-center">
-          <button type="button" onClick={editAnother} className="text-xs font-medium text-muted-foreground underline hover:text-foreground">
+          {pdfPicker}
+          <button type="button" onClick={choosePdf} className="text-xs font-medium text-muted-foreground underline hover:text-foreground">
             Edit another PDF
           </button>
         </div>
@@ -1733,162 +1854,265 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
   }
 
   const zoomPct = Math.round(zoom * 100);
+  const openNewImage = () => {
+    pendingImagePointRef.current = null;
+    pendingReplaceImageRef.current = null;
+    imagePickerRef.current?.click();
+  };
 
   return (
-    <div className="pb-16">
-      <EditorToolbar
-        tool={tool}
-        onTool={(t) => {
-          setTool(t);
-        }}
-        onNewImage={() => {
-          pendingImagePointRef.current = null;
-          pendingReplaceImageRef.current = null;
-          imagePickerRef.current?.click();
-        }}
-        onNewSignature={() => setSignModalOpen(true)}
-        canUndo={past.length > 0}
-        canRedo={future.length > 0}
-        onUndo={undo}
-        onRedo={redo}
-        zoomPct={zoomPct}
-        onZoomIn={zoomIn}
-        onZoomOut={zoomOut}
-        onFitWidth={fitWidth}
-        editCount={overlays.length + fills.length}
-        busy={false}
-        onDownload={handleDownload}
-        onFindReplace={() => setFindReplaceOpen(true)}
-        onDeletePage={deletePage}
-        onRotatePage={rotateActivePage}
-        onInsertBlank={insertBlankAfterActive}
-        currentPageNum={activePageIndex + 1}
-        totalPages={pages.length}
-      />
-      {armedSign && (
-        <div className="border-b border-border bg-surface px-4 py-1.5 text-center text-[11px] font-medium text-foreground">
-          Signature ready — click anywhere on a page to place it.{" "}
-          <button type="button" className="underline" onClick={() => setArmedSign(null)}>Cancel</button>
-        </div>
-      )}
+    <div className="editor-workspace">
+      {pdfPicker}
+      <div className="editor-shell">
+        <EditorToolbar
+          fileName={fileName}
+          onPreviousPage={() => goToPage(activePageIndex - 1)}
+          onNextPage={() => goToPage(activePageIndex + 1)}
+          tool={tool}
+          onTool={(t) => {
+            closeInline();
+            setSelectedId(null);
+            setTool(t);
+          }}
+          onNewImage={openNewImage}
+          onNewSignature={() => setSignModalOpen(true)}
+          canUndo={past.length > 0}
+          canRedo={future.length > 0}
+          onUndo={undo}
+          onRedo={redo}
+          zoomPct={zoomPct}
+          onZoomIn={zoomIn}
+          onZoomOut={zoomOut}
+          onFitWidth={fitWidth}
+          editCount={overlays.length + fills.length}
+          busy={false}
+          onDownload={handleDownload}
+          onFindReplace={() => setFindReplaceOpen(true)}
+          onDeletePage={deletePage}
+          onRotatePage={rotateActivePage}
+          onInsertBlank={() => insertBlankAfterActive()}
+          currentPageNum={activePageIndex + 1}
+          totalPages={pages.length}
+          showThumbnails={showThumbnails}
+          onToggleThumbnails={() => setShowThumbnails((v) => !v)}
+          onOpenPdf={choosePdf}
+        />
 
-      <div className="mx-auto flex flex-col items-center justify-center w-full px-2 sm:px-4 py-4">
-        {/* Pages scroll area centered in the middle */}
-        <div
-          ref={scrollRef}
-          className="min-w-0 w-full max-w-5xl overflow-x-auto overflow-y-auto rounded-2xl border border-border bg-surface-subtle p-3 sm:p-8 max-h-[calc(100vh-140px)] shadow-inner flex flex-col items-center"
-          style={{ touchAction: "pan-x pan-y" }}
-        >
-          {scannedNotice(pages, scannedSrcPages) && (
-            <div className="mx-auto mb-4 flex max-w-2xl items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-              <div className="leading-relaxed">
-                <span className="mb-0.5 block font-bold">No editable text found on some pages</span>
-                Those pages look scanned (image-only) — you can still add text, whiteout and sign.
-              </div>
-            </div>
-          )}
-          <div className="space-y-10 w-full flex flex-col items-center">
-            {pages.map((p, idx) => (
-              <div key={p.key} className="flex flex-col items-center">
-                <PageView
+        <EditorContextBar
+          tool={tool}
+          onTool={(t) => {
+            closeInline();
+            setSelectedId(null);
+            setTool(t);
+          }}
+          inlineValue={inlineValue}
+          onPatchInline={patchInline}
+          onCloseInline={closeInline}
+          onDeleteInline={deleteInline}
+          onDuplicateInline={duplicateEditingLine}
+          selectedOverlay={selectedOverlay}
+          onClearSelected={() => setSelectedId(null)}
+          onPatchSelected={(patch) => {
+            if (selectedId) {
+              ensureTransient();
+              patchOverlay(selectedId, patch);
+            }
+          }}
+          onCommitSelected={endTransient}
+          onDeleteSelected={() => {
+            if (selectedId) deleteOverlay(selectedId);
+          }}
+          onEditTextOverlay={(id) => {
+            const ov = overlays.find((o) => o.id === id);
+            if (ov?.kind === "edit") {
+              const block = findBlock(ov.blockId);
+              if (block) startEdit(ov.pageKey, block, ov.bgHex);
+            }
+          }}
+          strokeHex={strokeHex}
+          setStrokeHex={setStrokeHex}
+          fillHex={fillHex}
+          setFillHex={setFillHex}
+          strokeW={strokeW}
+          setStrokeW={setStrokeW}
+          annotHex={annotHex}
+          setAnnotHex={setAnnotHex}
+          whiteoutHex={whiteoutHex}
+          setWhiteoutHex={setWhiteoutHex}
+          existingFields={existingFields}
+          fills={fills}
+          setFillValue={setFillValue}
+        />
+
+        {armedSign && (
+          <div className="flex items-center justify-center gap-2 border-b border-border bg-primary/5 px-4 py-1.5 text-[11px] font-medium text-foreground">
+            <span>Signature ready — click anywhere on a page to place it.</span>
+            <button type="button" className="font-semibold text-primary underline" onClick={() => setArmedSign(null)}>
+              Cancel
+            </button>
+          </div>
+        )}
+
+        <div className="editor-main">
+          {/* Left collapsible page thumbnail rail */}
+          {showThumbnails && pages.length > 0 && (
+            <aside className="editor-thumb-rail" aria-label="Page thumbnails">
+              {pages.map((p, idx) => (
+                <Thumb
+                  key={p.key}
                   page={p}
-                  pageNumber={idx + 1}
-                  zoom={zoom}
+                  index={idx}
+                  active={idx === activePageIndex}
                   pdfDocRef={pdfDocRef}
-                  blocks={p.src.kind === "orig" ? blocksBySrc[p.src.index] : []}
-                  blocksLoading={p.src.kind === "orig" ? !!blocksLoadingSrc[p.src.index] : false}
-                  existingImages={p.src.kind === "orig" ? existingImagesBySrc[p.src.index] : []}
-                  overlays={overlays.filter((o) => o.pageKey === p.key)}
-                  tool={tool}
-                  selectedId={selectedId}
-                  editingBlockId={editing?.pageKey === p.key ? editing.blockId : null}
-                  inlineValue={editing?.pageKey === p.key ? inlineValue : null}
-                  inlineBg={inlineBg}
-                  fallbackNotice={fallbackNotice}
-                  onEnsureBlocks={ensureBlocks}
-                  onRegisterCanvas={(key, canvas) => {
-                    if (canvas) canvasByPageRef.current.set(key, canvas);
-                    else canvasByPageRef.current.delete(key);
+                  onActivate={() => goToPage(idx)}
+                  onRotate={() => {
+                    setActivePageKey(p.key);
+                    commit((s) => ({
+                      ...s,
+                      pages: s.pages.map((x) =>
+                        x.key === p.key ? { ...x, rotateDelta: (x.rotateDelta + 90) % 360 } : x
+                      ),
+                    }));
                   }}
-                  onBlockClick={(pageKey, block, bgHex, textHex) => {
-                    setActivePageKey(pageKey);
-                    setTool("text");
-                    startEdit(pageKey, block, bgHex, textHex);
-                  }}
-                  onPageClick={pageClick}
-                  onCommitRect={commitRect}
-                  onCommitDraw={commitDraw}
-                  onCreateAnnot={createAnnot}
-                  onSelectOverlay={setSelectedId}
-                  onActivatePage={setActivePageKey}
-                  onTransientStart={ensureTransient}
-                  onOverlayPatch={patchOverlay}
-                  onTransientEnd={endTransient}
-                  onPatchInline={patchInline}
-                  onMoveInline={moveInline}
-                  onResizeInlineWidth={resizeInlineWidth}
-                  onDeleteInline={deleteInline}
-                  onDuplicateInline={duplicateEditingLine}
-                  onLinkInline={() => {
-                    setLinkDraft({
-                      pageKey: p.key,
-                      rect: { x: 50, y: 50, w: 120, h: 25 },
-                    });
-                  }}
-                  onCloseInline={closeInline}
-                  onRemoveExistingImage={(img) => removeExistingImage(p.key, img)}
-                  onReplaceExistingImage={(img) => replaceExistingImage(p.key, img)}
-                  onDuplicateOverlay={duplicateOverlay}
-                  onDeleteOverlay={deleteOverlay}
-                  onDeletePage={() => {
+                  onDelete={() => {
                     if (pages.length <= 1) {
                       pushToast("error", "A document needs at least one page.");
                       return;
                     }
-                    setActivePageKey(p.key);
                     commit((s) => ({
                       ...s,
                       pages: s.pages.filter((x) => x.key !== p.key),
                       overlays: s.overlays.filter((o) => o.pageKey !== p.key),
                     }));
                   }}
-                  onZoomIn={zoomIn}
-                  onZoomOut={zoomOut}
-                  onRotatePage={() => {
-                    setActivePageKey(p.key);
-                    commit((s) => ({
-                      ...s,
-                      pages: s.pages.map((x) => (x.key === p.key ? { ...x, rotateDelta: (x.rotateDelta + 90) % 360 } : x)),
-                    }));
-                  }}
-                  onInsertBlank={() => {
-                    setActivePageKey(p.key);
-                    insertBlankAfterActive();
-                  }}
-                  annotColor={tool === "highlight" ? "#ffeb00" : annotHex}
+                  onMove={movePage}
                 />
-                <p className="mt-2 text-center text-[11px] text-muted-foreground">
-                  Page {idx + 1}
-                  {p.src.kind === "blank" ? " · blank" : ""}
-                  {(p.srcRotation + p.rotateDelta) % 360 !== 0 ? ` · ${(p.srcRotation + p.rotateDelta) % 360}°` : ""}
-                </p>
+              ))}
+            </aside>
+          )}
+
+          {/* Center scrollable PDF canvas + floating dock + floating zoom */}
+          <div className="editor-canvas-area">
+            <div
+              ref={scrollRef}
+              className="editor-canvas-scroll"
+              style={{ touchAction: "pan-x pan-y" }}
+            >
+              {scannedNotice(pages, scannedSrcPages) && (
+                <div className="mx-auto mb-4 flex max-w-2xl items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                  <div className="leading-relaxed">
+                    <span className="mb-0.5 block font-bold">No editable text found on some pages</span>
+                    Those pages look scanned (image-only) — you can still add text, whiteout and sign.
+                  </div>
+                </div>
+              )}
+              <div className="editor-pages space-y-8 pb-24">
+                {pages.map((p, idx) => (
+                  <div key={p.key} className="flex flex-col items-center">
+                    <PageView
+                      page={p}
+                      pageNumber={idx + 1}
+                      zoom={zoom}
+                      pdfDocRef={pdfDocRef}
+                      blocks={p.src.kind === "orig" ? blocksBySrc[p.src.index] : []}
+                      blocksLoading={p.src.kind === "orig" ? !!blocksLoadingSrc[p.src.index] : false}
+                      existingImages={p.src.kind === "orig" ? existingImagesBySrc[p.src.index] : []}
+                      overlays={overlays.filter((o) => o.pageKey === p.key)}
+                      tool={tool}
+                      selectedId={selectedId}
+                      editingBlockId={editing?.pageKey === p.key ? editing.blockId : null}
+                      inlineValue={editing?.pageKey === p.key ? inlineValue : null}
+                      inlineBg={inlineBg}
+                      fallbackNotice={fallbackNotice}
+                      onEnsureBlocks={ensureBlocks}
+                      onRegisterCanvas={(key, canvas) => {
+                        if (canvas) canvasByPageRef.current.set(key, canvas);
+                        else canvasByPageRef.current.delete(key);
+                      }}
+                      onBlockClick={(pageKey, block, bgHex, textHex) => {
+                        setActivePageKey(pageKey);
+                        setTool("text");
+                        startEdit(pageKey, block, bgHex, textHex);
+                      }}
+                      onPageClick={pageClick}
+                      onCommitRect={commitRect}
+                      onCommitDraw={commitDraw}
+                      onCreateAnnot={createAnnot}
+                      onSelectOverlay={setSelectedId}
+                      onActivatePage={setActivePageKey}
+                      onTransientStart={ensureTransient}
+                      onOverlayPatch={patchOverlay}
+                      onTransientEnd={endTransient}
+                      onPatchInline={patchInline}
+                      onMoveInline={moveInline}
+                      onResizeInlineWidth={resizeInlineWidth}
+                      onDeleteInline={deleteInline}
+                      onDuplicateInline={duplicateEditingLine}
+                      onLinkInline={() => {
+                        setLinkDraft({
+                          pageKey: p.key,
+                          rect: { x: 50, y: 50, w: 120, h: 25 },
+                        });
+                      }}
+                      onCloseInline={closeInline}
+                      onRemoveExistingImage={(img) => removeExistingImage(p.key, img)}
+                      onReplaceExistingImage={(img) => replaceExistingImage(p.key, img)}
+                      onDuplicateOverlay={duplicateOverlay}
+                      onDeleteOverlay={deleteOverlay}
+                      onDeletePage={() => {
+                        if (pages.length <= 1) {
+                          pushToast("error", "A document needs at least one page.");
+                          return;
+                        }
+                        setActivePageKey(p.key);
+                        commit((s) => ({
+                          ...s,
+                          pages: s.pages.filter((x) => x.key !== p.key),
+                          overlays: s.overlays.filter((o) => o.pageKey !== p.key),
+                        }));
+                      }}
+                      onZoomIn={zoomIn}
+                      onZoomOut={zoomOut}
+                      onRotatePage={(delta = 90) => {
+                        setActivePageKey(p.key);
+                        commit((s) => ({
+                          ...s,
+                          pages: s.pages.map((x) => (x.key === p.key ? { ...x, rotateDelta: (x.rotateDelta + delta + 360) % 360 } : x)),
+                        }));
+                      }}
+                      onInsertBlank={() => {
+                        setActivePageKey(p.key);
+                        insertBlankAfterActive(p.key);
+                      }}
+                      annotColor={annotHex}
+                    />
+                    <p className="mt-2 text-center text-[11px] text-muted-foreground">
+                      Page {idx + 1}
+                      {p.src.kind === "blank" ? " · blank" : ""}
+                      {(p.srcRotation + p.rotateDelta) % 360 !== 0 ? ` · ${(p.srcRotation + p.rotateDelta) % 360}°` : ""}
+                    </p>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
+
+            <EditorFloatingDock
+              tool={tool}
+              onTool={(t) => {
+                closeInline();
+                setSelectedId(null);
+                setTool(t);
+              }}
+              onNewImage={openNewImage}
+              onNewSignature={() => setSignModalOpen(true)}
+              zoomPct={zoomPct}
+              onZoomIn={zoomIn}
+              onZoomOut={zoomOut}
+              onFitWidth={fitWidth}
+            />
           </div>
         </div>
-      </div>
-
-      {/* Centered black "Apply changes >" button matching EditMyPDF style */}
-      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 pointer-events-auto">
-        <button
-          type="button"
-          onClick={handleDownload}
-          className="inline-flex items-center gap-2 rounded-lg bg-foreground text-background hover:bg-foreground/90 px-6 py-2.5 text-sm font-semibold shadow-xl transition-all transform hover:scale-105 active:scale-95"
-        >
-          <span>Apply changes</span>
-          <span className="font-bold text-base">›</span>
-        </button>
       </div>
 
       <input
@@ -1949,7 +2173,7 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
               <button type="button" onClick={() => setLinkDraft(null)} className="flex-1 rounded-lg border border-border py-2 text-xs font-medium text-foreground">
                 Cancel
               </button>
-              <button type="button" onClick={commitLinkDraft} className="flex-1 rounded-lg bg-foreground py-2 text-xs font-semibold text-background">
+              <button type="button" onClick={commitLinkDraft} className="flex-1 rounded-lg bg-primary py-2 text-xs font-semibold text-primary-foreground">
                 Create link
               </button>
             </div>
@@ -2220,7 +2444,7 @@ function PropsPanel(props: {
           <span>Your file stays on your device</span>
         </div>
         <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-          Rendering with pdf.js, writing with pdf-lib — all in this tab. Shortcuts: Del delete,
+          Keyboard shortcuts: Del delete,
           arrows nudge, Ctrl+Z/Y undo/redo, Ctrl+C/V copy/paste.
         </p>
       </div>
@@ -2259,7 +2483,7 @@ function SelectedTextControls({
         <button
           type="button"
           onClick={onEdit}
-          className="w-full rounded-lg bg-foreground py-1.5 text-xs font-semibold text-background"
+          className="w-full rounded-lg bg-primary py-1.5 text-xs font-semibold text-primary-foreground"
         >
           Edit text in place
         </button>
@@ -2305,7 +2529,7 @@ function SelectedTextControls({
             type="button"
             aria-pressed={!!active}
             onClick={() => onPatch({ [key]: !active } as any)}
-            className={`flex-1 rounded-lg border py-1 text-xs font-bold ${active ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground"}`}
+            className={`flex-1 rounded-lg border py-1 text-xs font-bold ${active ? "border-foreground bg-primary text-primary-foreground" : "border-border text-muted-foreground"}`}
           >
             {label}
           </button>
@@ -2324,7 +2548,7 @@ function SelectedTextControls({
             type="button"
             aria-pressed={overlay.align === key}
             onClick={() => onPatch({ align: key } as any)}
-            className={`flex-1 rounded-lg border py-1 text-[11px] ${overlay.align === key ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground"}`}
+            className={`flex-1 rounded-lg border py-1 text-[11px] ${overlay.align === key ? "border-foreground bg-primary text-primary-foreground" : "border-border text-muted-foreground"}`}
           >
             {label}
           </button>
@@ -2428,7 +2652,7 @@ function SelectedGenericControls({
               onClick={() => onPatch({ value: overlay.value === "true" ? "false" : "true" } as any)}
               className="flex w-full items-center gap-2 rounded-lg border border-border px-2 py-1.5 text-xs text-foreground"
             >
-              <span className={`flex h-4 w-4 items-center justify-center rounded border ${overlay.value === "true" ? "bg-foreground text-background" : "border-border"}`}>
+              <span className={`flex h-4 w-4 items-center justify-center rounded border ${overlay.value === "true" ? "bg-primary text-primary-foreground" : "border-border"}`}>
                 {overlay.value === "true" && <Check className="h-3 w-3" />}
               </span>
               <span>{overlay.value === "true" ? "Checked" : "Unchecked"}</span>
@@ -2483,9 +2707,9 @@ function ToolSettingsControls(props: {
     return (
       <div className="mt-2">
         <Row label={t === "highlight" ? "Highlight color" : "Line color"}>
-          <input type="color" value={t === "highlight" ? "#ffeb00" : props.annotHex} onChange={(e) => props.setAnnotHex(e.target.value)} className="h-8 w-full cursor-pointer rounded-lg border border-border bg-transparent" />
+          <input type="color" value={props.annotHex} onChange={(e) => props.setAnnotHex(e.target.value)} className="h-8 w-full cursor-pointer rounded-lg border border-border bg-transparent" />
         </Row>
-        {t === "highlight" && <p className="mt-1 text-[10px] text-muted-foreground">Highlight uses classic marker yellow.</p>}
+
       </div>
     );
   }
@@ -2527,7 +2751,7 @@ function ExistingFieldRow({
   fills: FormFill[];
   setFillValue: (name: string, value: string) => void;
 }) {
-  const current = fills.find((f) => f.name === field.name)?.value ?? "";
+  const current = fills.find((f) => f.name === field.name)?.value ?? field.value ?? "";
   const shortType =
     field.type === "PDFTextField" ? "text" : field.type === "PDFCheckBox" ? "checkbox" : field.type === "PDFRadioGroup" ? "radio" : "other";
   if (shortType === "checkbox") {
@@ -2539,7 +2763,7 @@ function ExistingFieldRow({
         className="flex w-full items-center gap-2 rounded-lg border border-border px-2 py-1.5 text-left text-xs text-foreground hover:bg-surface-subtle"
         title={field.name}
       >
-        <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${on ? "bg-foreground text-background" : "border-border"}`}>
+        <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${on ? "bg-primary text-primary-foreground" : "border-border"}`}>
           {on && <Check className="h-3 w-3" />}
         </span>
         <span className="truncate">{field.name}</span>

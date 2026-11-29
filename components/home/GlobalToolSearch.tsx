@@ -51,7 +51,7 @@ export function GlobalToolSearch({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={placeholder}
-          className="w-full rounded-xl border border-border bg-surface py-3 pl-11 pr-24 text-sm text-foreground placeholder:text-muted-foreground shadow-paper transition hover:border-border-strong focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="w-full rounded-xl border border-border bg-surface py-3 pl-11 pr-24 text-sm text-foreground placeholder:text-muted-foreground shadow-paper transition hover:border-border-strong focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
         <div className="absolute right-3 flex items-center gap-1.5">
           {value && (

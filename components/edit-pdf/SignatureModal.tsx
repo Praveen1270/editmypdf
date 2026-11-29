@@ -184,7 +184,7 @@ export function SignatureModal({ open, onClose, onPlace }: SignatureModalProps) 
                 type="button"
                 onClick={saveDrawn}
                 disabled={drawEmpty}
-                className="flex-1 rounded-lg bg-foreground py-2 text-xs font-semibold text-background disabled:opacity-40"
+                className="flex-1 rounded-lg bg-primary py-2 text-xs font-semibold text-primary-foreground disabled:opacity-40"
               >
                 Save & place
               </button>
@@ -209,7 +209,7 @@ export function SignatureModal({ open, onClose, onPlace }: SignatureModalProps) 
               type="button"
               onClick={saveTyped}
               disabled={!typed.trim()}
-              className="mt-3 w-full rounded-lg bg-foreground py-2 text-xs font-semibold text-background disabled:opacity-40"
+              className="mt-3 w-full rounded-lg bg-primary py-2 text-xs font-semibold text-primary-foreground disabled:opacity-40"
             >
               Save & place
             </button>

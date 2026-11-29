@@ -14,7 +14,7 @@ export async function getPdfjs() {
       // Use locally hosted worker from public/ to guarantee offline capability
       pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
       return pdfjs;
-    });
+    }).catch(error => { pdfjsPromise = null; throw error; });
   }
   return pdfjsPromise;
 }
@@ -146,3 +146,5 @@ export async function renderAllThumbnails(
     await doc.destroy();
   }
 }
+
+export const renderPdfPageToCanvas = renderPageToCanvas;

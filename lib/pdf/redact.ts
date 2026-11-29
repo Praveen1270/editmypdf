@@ -1,194 +1,54 @@
 import { PDFDocument } from "pdf-lib";
 import { getPdfJs } from "./pdf-loader";
+export interface RedactRect { page: number; x: number; y: number; width: number; height: number; }
+export interface RedactOptions { rects?: RedactRect[]; searchTerms?: string[]; useRegex?: boolean; mode?: "safe" | "precise"; }
+export interface RedactResult { bytes: Uint8Array; redactedCount: number; verified: boolean; remainingMatches: string[]; }
 
-export interface RedactRect {
-  page: number; // 0-indexed
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-export interface RedactOptions {
-  rects?: RedactRect[];
-  searchTerms?: string[];
-  useRegex?: boolean;
-  mode?: "safe" | "precise";
-}
-
-export interface RedactResult {
-  bytes: Uint8Array;
-  redactedCount: number;
-  verified: boolean;
-  remainingMatches: string[];
-}
-
-/**
- * Permanently removes content inside redaction rectangles.
- * Safe mode rasterizes affected pages so underlying text cannot be recovered.
- */
-export async function redactPdf(
-  pdfBytes: Uint8Array,
-  options: RedactOptions,
-  onProgress?: (current: number, total: number) => void
-): Promise<RedactResult> {
-  const { rects = [], searchTerms = [], useRegex = false, mode = "safe" } = options;
-  // "precise" is retained for API compatibility, but is intentionally mapped
-  // to safe rasterization because drawing an overlay is not true redaction.
-  const effectiveMode = mode === "precise" ? "safe" : mode;
-
-  // Build rect list, deriving rects from search terms when provided
-  const allRects: RedactRect[] = [...rects];
-
-  const pdfjs = await getPdfJs();
-  const loadingTask = pdfjs.getDocument({ data: pdfBytes.slice() });
-  const srcDoc = await loadingTask.promise;
-  const totalPages = srcDoc.numPages;
-
-  // Derive rects from search terms
-  if (searchTerms.length > 0) {
-    for (let p = 1; p <= totalPages; p++) {
-      const page = await srcDoc.getPage(p);
-      const textContent = await page.getTextContent();
-      const viewport = page.getViewport({ scale: 1 });
-      for (const item of textContent.items as any[]) {
-        const str: string = item.str || "";
-        for (const term of searchTerms) {
-          let matched = false;
-          if (useRegex) {
-            try {
-              matched = new RegExp(term, "i").test(str);
-            } catch {
-              matched = str.toLowerCase().includes(term.toLowerCase());
-            }
-          } else {
-            matched = str.toLowerCase().includes(term.toLowerCase());
-          }
-          if (matched && item.transform) {
-            const tx = item.transform;
-            const x = tx[4];
-            const y = tx[5];
-            const w = (item.width || str.length * (item.height || 10) * 0.5);
-            const h = item.height || 12;
-            allRects.push({ page: p - 1, x, y: y - h * 0.2, width: w, height: h * 1.2 });
-          }
-        }
-      }
+/** Affected pages are rebuilt from pixels so no original text, annotations or image data survive. */
+export async function redactPdf(pdfBytes: Uint8Array, options: RedactOptions, onProgress?: (current: number,total: number)=>void): Promise<RedactResult> {
+  const { rects=[], searchTerms=[], useRegex=false }=options;
+  const terms=searchTerms.filter(t=>t.trim());
+  const patterns=terms.map(t=>new RegExp(useRegex?t:t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi"));
+  const pdfjs=await getPdfJs(), src=await pdfjs.getDocument({data:pdfBytes.slice()}).promise;
+  try {
+    const all=[...rects];
+    for(const r of all) if(!Number.isInteger(r.page)||r.page<0||r.page>=src.numPages||![r.x,r.y,r.width,r.height].every(Number.isFinite)||r.width<=0||r.height<=0) throw new Error("Redaction boxes must have positive dimensions and belong to an existing page.");
+    if(patterns.length) for(let p=1;p<=src.numPages;p++) {
+      const page=await src.getPage(p),content=await page.getTextContent();
+      const items=(content.items as any[]).filter(i=>i.transform&&typeof i.str==="string"&&i.str.trim());
+      let full="";const ranges=items.map(item=>{const start=full.length;full+=item.str.trim().replace(/\s+/g," ")+" ";return {item,start,end:full.length-1};});
+      const selected=new Set<any>();
+      for(const regex of patterns){regex.lastIndex=0;let match:RegExpExecArray|null;while((match=regex.exec(full))!==null){if(!match[0]){regex.lastIndex++;continue;}const end=match.index+match[0].length;for(const range of ranges)if(range.start<end&&range.end>match.index)selected.add(range.item);}}
+      for(const item of selected){const t=item.transform,angle=Math.atan2(t[1],t[0]),height=Math.hypot(t[2],t[3])||item.height||12,width=item.width||item.str.length*height*.6;
+        const dx=Math.cos(angle),dy=Math.sin(angle),vx=-dy*height,vy=dx*height;
+        const points=[[t[4]-vx*.3,t[5]-vy*.3],[t[4]+dx*width-vx*.3,t[5]+dy*width-vy*.3],[t[4]+dx*width+vx,t[5]+dy*width+vy],[t[4]+vx,t[5]+vy]];
+        const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);all.push({page:p-1,x:Math.min(...xs)-1,y:Math.min(...ys)-1,width:Math.max(...xs)-Math.min(...xs)+2,height:Math.max(...ys)-Math.min(...ys)+2});}
     }
-  }
-
-  // Group rects by page
-  const rectsByPage = new Map<number, RedactRect[]>();
-  for (const r of allRects) {
-    if (!rectsByPage.has(r.page)) rectsByPage.set(r.page, []);
-    rectsByPage.get(r.page)!.push(r);
-  }
-
-  let redactedCount = 0;
-
-  if (effectiveMode === "safe") {
-    // Rasterize affected pages with boxes burned in; leave unaffected pages as-is via copy
-    const outDoc = await PDFDocument.create();
-    // Copy all pages first as vector (preserves text on clean pages)
-    const srcPdfLib = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
-
-    for (let i = 0; i < totalPages; i++) {
-      const pageRects = rectsByPage.get(i);
-      if (!pageRects || pageRects.length === 0) {
-        // copy page as-is
-        const [copied] = await outDoc.copyPages(srcPdfLib, [i]);
-        outDoc.addPage(copied);
-        if (onProgress) onProgress(i + 1, totalPages);
-        continue;
+    const groups=new Map<number,RedactRect[]>();for(const r of all){if(!groups.has(r.page))groups.set(r.page,[]);groups.get(r.page)!.push(r);}
+    const original=await PDFDocument.load(pdfBytes),out=await PDFDocument.create();
+    for(let i=0;i<src.numPages;i++){
+      const boxes=groups.get(i);
+      if(!boxes?.length){const [page]=await out.copyPages(original,[i]);out.addPage(page);}
+      else{
+        const page=await src.getPage(i+1),vp=page.getViewport({scale:2.5}),size=page.getViewport({scale:1}),canvas=document.createElement("canvas");
+        canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
+        if(canvas.width*canvas.height>64_000_000)throw new Error("This page is too large to redact safely. Resize it first.");
+        try{
+          const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas unavailable");
+          await page.render({canvasContext:ctx,viewport:vp,background:"white"}).promise;
+          ctx.fillStyle="#000000";
+          for(const r of boxes){const [x0,y0,x1,y1]=vp.convertToViewportRectangle([r.x,r.y,r.x+r.width,r.y+r.height]);ctx.fillRect(Math.min(x0,x1),Math.min(y0,y1),Math.abs(x1-x0),Math.abs(y1-y0));}
+          const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Redaction image export failed")),"image/png"));
+          const image=await out.embedPng(new Uint8Array(await blob.arrayBuffer()));out.addPage([size.width,size.height]).drawImage(image,{x:0,y:0,width:size.width,height:size.height});
+        }finally{canvas.width=0;canvas.height=0;}
       }
-      // rasterize this page
-      const page = await srcDoc.getPage(i + 1);
-      const scale = 2.5;
-      const viewport = page.getViewport({ scale });
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.floor(viewport.width);
-      canvas.height = Math.floor(viewport.height);
-      const ctx = canvas.getContext("2d");
-      if (!ctx) throw new Error("Canvas context unavailable");
-      await page.render({ canvasContext: ctx as any, viewport }).promise;
-
-      // burn black boxes
-      const unscaledVp = page.getViewport({ scale: 1 });
-      const sx = viewport.width / unscaledVp.width;
-      const sy = viewport.height / unscaledVp.height;
-      for (const r of pageRects) {
-        ctx.fillStyle = "#000000";
-        ctx.fillRect(r.x * sx, viewport.height - (r.y + r.height) * sy, r.width * sx, r.height * sy);
-      }
-
-      const blob = await new Promise<Blob>((res, rej) =>
-        canvas.toBlob((b) => (b ? res(b) : rej(new Error("blob fail"))), "image/png")
-      );
-      const buf = await blob.arrayBuffer();
-      const img = await outDoc.embedPng(new Uint8Array(buf));
-      const outPage = outDoc.addPage([unscaledVp.width, unscaledVp.height]);
-      outPage.drawImage(img, { x: 0, y: 0, width: unscaledVp.width, height: unscaledVp.height });
-
-      redactedCount += pageRects.length;
-      if (onProgress) onProgress(i + 1, totalPages);
+      onProgress?.(i+1,src.numPages);
     }
-
-    // Strip metadata
-    try {
-      outDoc.setTitle("");
-      outDoc.setAuthor("");
-      outDoc.setSubject("");
-      outDoc.setKeywords([]);
-      outDoc.setCreator("");
-      outDoc.setProducer("");
-    } catch {
-      /* ignore */
-    }
-
-    const bytes = await outDoc.save({ useObjectStreams: true });
-    await srcDoc.destroy();
-
-    // Verify no search terms remain in text layer
-    const remaining: string[] = [];
-    if (searchTerms.length > 0) {
-      // rasterized pages have no text; clean pages may still contain terms -> check
-      for (let i = 0; i < totalPages; i++) {
-        if (rectsByPage.has(i)) continue; // rasterized, text gone
-        // page kept vector; check text
-        try {
-          const pg = await srcDoc.getPage(i + 1);
-          // srcDoc destroyed? reopen
-        } catch {
-          /* ignore */
-        }
-      }
-    }
-    // Re-open output to verify text extraction has no redacted terms
-    let verified = true;
-    try {
-      const verifyTask = pdfjs.getDocument({ data: bytes.slice() });
-      const vDoc = await verifyTask.promise;
-      for (let i = 1; i <= vDoc.numPages; i++) {
-        const pg = await vDoc.getPage(i);
-        const tc = await pg.getTextContent();
-        const pageText = (tc.items as any[]).map((it) => it.str).join(" ").toLowerCase();
-        for (const term of searchTerms) {
-          if (pageText.includes(term.toLowerCase())) {
-            // only flag if page was redacted
-            if (rectsByPage.has(i - 1)) {
-              remaining.push(term);
-              verified = false;
-            }
-          }
-        }
-      }
-      await vDoc.destroy();
-    } catch {
-      /* ignore */
-    }
-
-    return { bytes, redactedCount, verified, remainingMatches: remaining };
-  }
-
-  throw new Error("Unsupported redaction mode");
+    const bytes=await out.save({useObjectStreams:true});
+    const verification=await pdfjs.getDocument({data:bytes.slice()}).promise;
+    const remaining=new Set<string>();
+    try{for(let p=1;p<=verification.numPages;p++){const content=await(await verification.getPage(p)).getTextContent();const text=content.items.map((i:any)=>i.str||"").join(" ");patterns.forEach((regex,i)=>{regex.lastIndex=0;if(regex.test(text))remaining.add(terms[i]);});}}
+    finally{await verification.destroy();}
+    return {bytes,redactedCount:all.length,verified:remaining.size===0,remainingMatches:[...remaining]};
+  }finally{await src.destroy();}
 }

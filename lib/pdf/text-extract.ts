@@ -23,7 +23,7 @@ export async function extractTextFromPdf(
   onProgress?: (current: number, total: number) => void
 ): Promise<ExtractTextResult> {
   const pdfjs = await getPdfJs();
-  const loadingTask = pdfjs.getDocument({ data: pdfBytes });
+  const loadingTask = pdfjs.getDocument({ data: pdfBytes.slice() });
   const doc = await loadingTask.promise;
 
   const totalPages = doc.numPages;
@@ -47,7 +47,7 @@ export async function extractTextFromPdf(
         // Group by vertical coordinates to reconstruct approximate lines
         if (lastY !== null && Math.abs(item.transform[5] - lastY) > 5) {
           lineParts.push("\n");
-        } else if (lineParts.length > 0 && !lineParts[lineParts.length - 1].endsWith("\n") && !lineParts[lineParts.length - 1].endsWith(" ")) {
+        } else if (lineParts.length > 0 && !/^\s/.test(item.str) && !lineParts[lineParts.length - 1].endsWith("\n") && !lineParts[lineParts.length - 1].endsWith(" ")) {
           lineParts.push(" ");
         }
 

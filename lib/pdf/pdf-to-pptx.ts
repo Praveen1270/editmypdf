@@ -1,86 +1,54 @@
 import { getPdfJs } from "./pdf-loader";
 
-async function loadPptxGenJS() {
-  // Let webpack bundle pptxgenjs. webpackIgnore made the browser try to
-  // resolve the bare "pptxgenjs" specifier at runtime, which fails with
-  // "Failed to resolve module specifier 'pptxgenjs'" and produces no file.
-  const mod = await import("pptxgenjs");
-  return mod.default || mod;
-}
-
 export interface PdfToPptxOptions {
   includeNotes?: boolean;
 }
 
 export async function pdfToPptx(pdfBytes: Uint8Array, options: PdfToPptxOptions = {}): Promise<Uint8Array> {
   const pdfjs = await getPdfJs();
-  const task = pdfjs.getDocument({ data: pdfBytes.slice() });
-  const doc = await task.promise;
-  const totalPages = doc.numPages;
-
-  const PptxGenJS = await loadPptxGenJS();
-  const pptx = new PptxGenJS();
-
-  for (let p = 1; p <= totalPages; p++) {
-    const page = await doc.getPage(p);
-    const viewport = page.getViewport({ scale: 1 });
-    const slide = pptx.addSlide();
-    // slide size follows page aspect ratio
-    slide.background = { color: "FFFFFF" };
-
-    const textContent = await page.getTextContent();
-    const items = textContent.items as any[];
-
-    // group into lines
-    const lines: { text: string; x: number; y: number; size: number }[] = [];
-    let current: { text: string; x: number; y: number; size: number } | null = null;
-    const sorted = [...items].sort((a, b) => {
-      const ay = a.transform[5], by = b.transform[5];
-      if (Math.abs(ay - by) > 3) return by - ay;
-      return a.transform[4] - b.transform[4];
-    });
-    for (const item of sorted) {
-      const x = item.transform[4];
-      const y = viewport.height - item.transform[5];
-      const size = Math.abs(item.transform[0]) || 12;
-      if (!current || Math.abs(current.y - y) > 3) {
-        if (current) lines.push(current);
-        current = { text: item.str || "", x, y, size };
-      } else {
-        current.text += " " + (item.str || "");
+  const doc = await pdfjs.getDocument({ data: pdfBytes.slice() }).promise;
+  try {
+    const mod = await import("pptxgenjs");
+    const PptxGenJS = mod.default || mod;
+    const pptx = new PptxGenJS();
+    const first = (await doc.getPage(1)).getViewport({ scale: 1 });
+    const slideW = 10, slideH = first.height / first.width * slideW;
+    pptx.defineLayout({ name: "PDF", width: slideW, height: slideH }); pptx.layout = "PDF";
+    for (let n = 1; n <= doc.numPages; n++) {
+      const page = await doc.getPage(n), viewport = page.getViewport({ scale: 1 });
+      const slide = pptx.addSlide(); slide.background = { color: "FFFFFF" };
+      const content = await page.getTextContent();
+      const items = content.items.filter((i: any) => i.transform && typeof i.str === "string" && i.str.trim()) as any[];
+      const scale = Math.min(slideW / viewport.width, slideH / viewport.height);
+      const offX = (slideW - viewport.width * scale) / 2, offY = (slideH - viewport.height * scale) / 2;
+      if (!items.length) {
+        const canvas = document.createElement("canvas"); const renderViewport = page.getViewport({ scale: 1.5 });
+        canvas.width = Math.ceil(renderViewport.width); canvas.height = Math.ceil(renderViewport.height);
+        try {
+          const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("Canvas is unavailable.");
+          await page.render({ canvasContext: ctx, viewport: renderViewport, background: "white" }).promise;
+          slide.addImage({ data: canvas.toDataURL("image/png"), x: offX, y: offY, w: viewport.width * scale, h: viewport.height * scale });
+        } finally { canvas.width = 0; canvas.height = 0; }
       }
+      for (const item of items) {
+        const tx = pdfjs.Util.transform(viewport.transform, item.transform);
+        const size = Math.hypot(tx[2], tx[3]) || Math.hypot(tx[0], tx[1]) || 12;
+        const fontStyle = content.styles[item.fontName];
+        const ascent = fontStyle?.ascent ?? .8;
+        const x = offX + tx[4] * scale, y = offY + (tx[5] - size * ascent) * scale;
+        slide.addText(item.str, { x, y, w: Math.max(.1, Math.min(slideW - x, item.width * scale + .15)), h: Math.max(.1, size * scale * 1.5), fontSize: Math.max(1, size * scale * 72), margin: 0, breakLine: false, color: "000000", rotate: Math.atan2(tx[1], tx[0]) * 180 / Math.PI });
+      }
+      if (options.includeNotes) slide.addNotes(items.map(i => i.str).join(" "));
+      page.cleanup();
     }
-    if (current) lines.push(current);
-
-    // scale from PDF points to slide inches (slide is 10" wide default)
-    const slideW = 10;
-    const slideH = (viewport.height / viewport.width) * slideW;
-    pptx.defineLayout({ name: `L${p}`, width: slideW, height: slideH });
-    // can't change layout per slide easily; use default and position proportionally
-    const sx = slideW / viewport.width;
-    const sy = slideH / viewport.height;
-
-    for (const ln of lines) {
-      if (!ln.text.trim()) continue;
-      slide.addText(ln.text.trim(), {
-        x: ln.x * sx,
-        y: ln.y * sy,
-        w: Math.max(1, (viewport.width - ln.x) * sx),
-        h: (ln.size + 4) * sy,
-        fontSize: Math.max(8, Math.round(ln.size * 0.75)),
-        color: "000000",
-      });
+    const output = await pptx.write({ outputType: "uint8array" });
+    if (output instanceof Uint8Array) return output;
+    if (output instanceof ArrayBuffer) return new Uint8Array(output);
+    if (typeof Blob !== "undefined" && output instanceof Blob) {
+      return new Uint8Array(await output.arrayBuffer());
     }
+    throw new Error("PowerPoint export did not return a binary file.");
+  } finally {
+    await doc.destroy();
   }
-
-  const out = await pptx.write({ outputType: "uint8array" });
-  await doc.destroy();
-  // Normalise the result so the download always gets raw PPTX bytes,
-  // even if a future pptxgenjs version returns a Blob/ArrayBuffer here.
-  if (out instanceof Uint8Array) return out;
-  if (out instanceof ArrayBuffer) return new Uint8Array(out);
-  if (typeof Blob !== "undefined" && out instanceof Blob) {
-    return new Uint8Array(await out.arrayBuffer());
-  }
-  return out as unknown as Uint8Array;
 }

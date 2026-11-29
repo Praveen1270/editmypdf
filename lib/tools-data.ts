@@ -1,3 +1,5 @@
+import { NEW_IHP_TOOLS } from "./tools-new-entries";
+
 export type ToolCategory = "organize" | "convert" | "layout" | "security";
 
 export type SidebarCategoryId =
@@ -7,8 +9,9 @@ export type SidebarCategoryId =
   | "create-convert-pdf"
   | "convert-other"
   | "security-privacy"
-  | "collaborate-share"
-  | "business-tools";
+  | "ai-tools"
+  | "business-tools"
+  | "collaborate-share";
 
 export interface SidebarCategoryDef {
   id: SidebarCategoryId;
@@ -22,8 +25,9 @@ export const SIDEBAR_CATEGORIES: SidebarCategoryDef[] = [
   { id: "create-convert-pdf", label: "Create & Convert → PDF" },
   { id: "convert-other", label: "Convert → Other" },
   { id: "security-privacy", label: "Security & Privacy" },
+  { id: "ai-tools", label: "AI Tools" },
+  { id: "business-tools", label: "Business" },
   { id: "collaborate-share", label: "Collaborate & Share" },
-  { id: "business-tools", label: "Business Tools" },
 ];
 
 export interface ToolItem {
@@ -42,6 +46,8 @@ export interface ToolItem {
   features: string[];
   limitations: string[];
   faq: { q: string; a: string }[];
+  isExtraTool?: boolean;
+  shortcutKeys?: string[];
 }
 
 export const CATEGORIES: { id: ToolCategory; name: string }[] = [
@@ -163,7 +169,7 @@ export const TOOL_CATEGORIES: ToolDirectoryCategory[] = [
   },
 ];
 
-export const PDF_TOOLS: ToolItem[] = [
+const _RAW_PDF_TOOLS: ToolItem[] = [
   // --- Category: Workflows ---
   {
     id: "workflow-merge-compress",
@@ -981,7 +987,7 @@ export const PDF_TOOLS: ToolItem[] = [
     ],
     limitations: [
       "Scanned (image-only) pages have no editable text; you can still add text, whiteout and sign.",
-      "Save embeds metric-compatible bundled fonts; exotic embedded subsets fall back with a notice.",
+      "Edits keep the document font when available. Individual characters missing from it use a fallback.",
       "Very large files (~100 pages) render pages lazily; initial text indexing takes a few seconds.",
     ],
     faq: [
@@ -991,7 +997,7 @@ export const PDF_TOOLS: ToolItem[] = [
       },
       {
         q: "Will the edited text keep the original font?",
-        a: "The editor registers the PDF's own embedded fonts for on-screen editing. If you type characters the embedded subset doesn't contain, it falls back to the closest bundled metric-compatible font and shows a notice. On download the chosen font is embedded.",
+        a: "The editor keeps standard PDF fonts and uses embedded fonts when available. If an embedded font is missing a character you type, only that character uses a fallback. The download preserves the rest of the text in the original font.",
       },
       {
         q: "Is my PDF uploaded to a server?",
@@ -1696,14 +1702,106 @@ export const PDF_TOOLS: ToolItem[] = [
     faq: [{ q: "Is it local?", a: "Yes." }],
   },
 ];
+
+const EXTRA_TOOL_IDS = new Set([
+  "workflow-merge-compress",
+  "workflow-compress-protect",
+  "workflow-rotate-numbers",
+  "workflow-flatten-sanitize",
+  "add-text",
+  "resize",
+  "page-counter",
+  "pdf-to-grayscale",
+  "pdf-to-markdown",
+  "translate-pdf",
+  "pdf-to-pdfa",
+]);
+
+const SIDEBAR_CAT_OVERRIDE: Record<string, SidebarCategoryId> = {
+  "scan-to-pdf": "scan-workflow",
+  workflows: "scan-workflow",
+  compress: "page-management",
+  invert: "edit-annotate",
+  "headers-footers": "edit-annotate",
+  "sign-pdf": "edit-annotate",
+  redact: "edit-annotate",
+  flatten: "edit-annotate",
+  "metadata-editor": "convert-other",
+  "chat-with-pdf": "ai-tools",
+  "ai-summarizer": "ai-tools",
+  ocr: "ai-tools",
+  compare: "ai-tools",
+  repair: "ai-tools",
+};
+
+const DISPLAY_NAME_OVERRIDE: Record<string, string> = {
+  "scan-to-pdf": "Scan Document",
+  workflows: "PDF Workflow Builder",
+  merge: "Merge PDFs",
+  "remove-pages": "Delete PDF Pages",
+  organize: "Organize Pages",
+  crop: "Crop & Resize",
+  "edit-pdf": "Edit PDF & Add Signature",
+  "pdf-forms": "Fill PDF Form",
+  watermark: "Add Watermark",
+  "page-numbers": "Add Page Numbers",
+  "latex-resume": "Resume Builder",
+  "csv-to-pdf": "CSV ↔ PDF Converter",
+  "pdf-to-images": "PDF to JPG",
+  "metadata-editor": "Edit PDF Metadata",
+  "pdf-to-text": "Extract Text",
+  protect: "Encrypt PDF",
+  fingerprint: "Fingerprint Generator",
+  "chat-with-pdf": "Chat with PDF (AI)",
+  ocr: "Searchable PDF (OCR)",
+  "pos-billing": "POS Bill Generator",
+  "p2p-share": "P2P File Share",
+  whiteboard: "Collab Whiteboard",
+};
+
+const SHORTCUT_MAP: Record<string, string[]> = {
+  "edit-pdf": ["E", "P"],
+  merge: ["M", "P"],
+  compress: ["C", "P"],
+  split: ["S", "P"],
+  "sign-pdf": ["S", "G"],
+  "pdf-to-word": ["P", "W"],
+  "images-to-pdf": ["I", "P"],
+  "scan-to-pdf": ["S", "C"],
+  protect: ["E", "N"],
+  "remove-pages": ["D", "P"],
+  organize: ["O", "P"],
+  rotate: ["R", "T"],
+  ocr: ["O", "C"],
+  redact: ["R", "D"],
+  watermark: ["W", "M"],
+  "page-numbers": ["P", "N"],
+  "headers-footers": ["H", "F"],
+  flatten: ["F", "L"],
+};
+
+export const PDF_TOOLS: ToolItem[] = [..._RAW_PDF_TOOLS, ...NEW_IHP_TOOLS].map((tool) => ({
+  ...tool,
+  name: DISPLAY_NAME_OVERRIDE[tool.id] || tool.name,
+  sidebarCategory: SIDEBAR_CAT_OVERRIDE[tool.id] || tool.sidebarCategory,
+  isExtraTool: tool.isExtraTool ?? EXTRA_TOOL_IDS.has(tool.id),
+  shortcutKeys: tool.shortcutKeys ?? SHORTCUT_MAP[tool.id],
+}));
+
+export const MAIN_PDF_TOOLS: ToolItem[] = PDF_TOOLS.filter((t) => !t.isExtraTool);
+
+export function getSidebarCategoryLabel(categoryId: SidebarCategoryId): string {
+  return SIDEBAR_CATEGORIES.find((c) => c.id === categoryId)?.label || "Tools";
+}
+
 export function getToolsBySidebarCategory(categoryId: SidebarCategoryId): ToolItem[] {
-  return PDF_TOOLS.filter((t) => t.sidebarCategory === categoryId);
+  return MAIN_PDF_TOOLS.filter((t) => t.sidebarCategory === categoryId);
 }
 
 export function getSidebarCategoryCounts(): Record<SidebarCategoryId, number> {
   const counts: Partial<Record<SidebarCategoryId, number>> = {};
   for (const cat of SIDEBAR_CATEGORIES) {
-    counts[cat.id] = PDF_TOOLS.filter((t) => t.sidebarCategory === cat.id).length;
+    counts[cat.id] = MAIN_PDF_TOOLS.filter((t) => t.sidebarCategory === cat.id).length;
   }
   return counts as Record<SidebarCategoryId, number>;
 }

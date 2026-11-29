@@ -278,7 +278,7 @@ export default function OrganizePdfPage() {
 
                     {/* Rotation badge if rotated */}
                     {item.rotation > 0 && (
-                      <div className="absolute top-1.5 right-1.5 rounded bg-black text-white dark:bg-white dark:text-black px-1.5 py-0.5 text-[10px] font-mono font-bold shadow-xs">
+                      <div className="absolute top-1.5 right-1.5 rounded bg-primary text-primary-foreground px-1.5 py-0.5 text-[10px] font-mono font-bold shadow-xs">
                         {item.rotation}°
                       </div>
                     )}
@@ -366,7 +366,7 @@ export default function OrganizePdfPage() {
             <button
               onClick={handleSave}
               disabled={isProcessing || pageItems.length === 0}
-              className="inline-flex items-center gap-2 rounded-xl bg-black text-white dark:bg-white dark:text-black px-6 py-2.5 text-xs font-bold shadow-sm transition hover:opacity-90 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-6 py-2.5 text-xs font-bold shadow-sm transition hover:opacity-90 disabled:opacity-50"
             >
               <Save className="h-4 w-4 stroke-[2]" />
               <span>Save Organized PDF ({pageItems.length} pages)</span>

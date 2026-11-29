@@ -1,148 +1,94 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Files,
-  Scissors,
-  LayoutGrid,
-  RotateCw,
-  FolderOutput,
-  Minimize2,
-  Image,
-  FileImage,
-  FileText,
-  Palette,
-  Hash,
-  Stamp,
-  Type,
-  Crop,
-  Maximize,
-  Lock,
-  Unlock,
-  FileSliders,
-  Binary,
-  GitCompare,
-  PenLine,
-  Trash2,
-  Presentation,
-  FileCode,
-  FormInput,
-  Languages,
-  Archive,
-  Workflow,
-  Code2,
-  Table,
-  BookOpen,
-  Receipt,
-  ShoppingCart,
-  PenTool,
-  MessageSquare,
-  Sparkles,
-  ShieldAlert,
-  Wrench,
-  ScanLine,
-  Moon,
-  Layers,
-  Eraser,
-  Fingerprint,
-  Code,
-  Book,
-  FileType,
-  Wand2,
-} from "lucide-react";
+import { Star } from "lucide-react";
 import { ToolItem } from "@/lib/tools-data";
-
-const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
-  Files,
-  Scissors,
-  LayoutGrid,
-  RotateCw,
-  FolderOutput,
-  Minimize2,
-  Image,
-  FileImage,
-  FileText,
-  Palette,
-  Hash,
-  Stamp,
-  Type,
-  Crop,
-  Maximize,
-  Lock,
-  Unlock,
-  FileSliders,
-  Binary,
-  GitCompare,
-  PenLine,
-  Trash2,
-  Presentation,
-  FileCode,
-  FormInput,
-  Languages,
-  Archive,
-  Workflow,
-  Code2,
-  Table,
-  BookOpen,
-  Receipt,
-  ShoppingCart,
-  PenTool,
-  MessageSquare,
-  Sparkles,
-  ShieldAlert,
-  Wrench,
-  ScanLine,
-  Moon,
-  Layers,
-  Eraser,
-  Fingerprint,
-  Code,
-  Book,
-  FileType,
-  Wand2,
-};
+import { getToolIcon } from "@/lib/tool-icons";
+import { toolCapability } from "@/lib/tool-capabilities";
+import { isToolStarred, toggleStarredToolId } from "@/lib/storage";
 
 interface ToolCardProps {
   tool: ToolItem;
-  featured?: boolean;
 }
 
 export function ToolCard({ tool }: ToolCardProps) {
-  const Icon = ICON_MAP[tool.iconName] || Wrench;
+  const Icon = getToolIcon(tool.iconName);
+  const capability = toolCapability(tool.id);
+  const [starred, setStarred] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setStarred(isToolStarred(tool.id));
+    sync();
+    window.addEventListener("editmypdf_starred_updated", sync);
+    return () => window.removeEventListener("editmypdf_starred_updated", sync);
+  }, [tool.id]);
+
+  const handleToggleStar = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setStarred(toggleStarredToolId(tool.id));
+  };
 
   return (
     <Link
       href={tool.href}
-      className="group relative flex flex-col justify-between h-full min-h-[170px] p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs hover:shadow-md hover:border-black dark:hover:border-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white transition-all duration-150"
+      itemScope
+      itemType="https://schema.org/SoftwareApplication"
+      className="group relative flex items-start gap-3 rounded-xl px-2.5 py-3 transition hover:bg-surface hover:shadow-paper"
     >
-      <div>
-        {/* Tool Icon Box */}
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-black dark:text-white group-hover:scale-105 transition-transform duration-150 shrink-0">
-            <Icon className="h-5 w-5 text-black dark:text-white stroke-[2]" />
-          </div>
-          <ArrowRight className="h-4 w-4 text-black dark:text-white opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all duration-150" />
-        </div>
+      <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] border border-border bg-surface text-foreground transition group-hover:border-primary/40 group-hover:text-primary">
+        <Icon className="h-[17px] w-[17px]" />
+      </span>
 
-        {/* Tool Title */}
-        <h3 className="font-bold text-sm sm:text-base text-black dark:text-white leading-snug">
+      <div className="min-w-0 flex-1 pr-10">
+        <h4
+          itemProp="name"
+          className="truncate text-[14px] font-medium leading-5 tracking-[-0.01em] text-foreground"
+        >
           {tool.name}
-        </h3>
-
-        {/* Short Benefit Description */}
-        <p className="mt-2 text-xs text-[#52504e] dark:text-[#d6d3d1] leading-relaxed line-clamp-2">
+        </h4>
+        <p
+          itemProp="description"
+          className="mt-0.5 line-clamp-2 text-[12.5px] leading-[1.45] text-muted-foreground"
+        >
           {tool.shortDesc}
         </p>
+        {capability?.external && (
+          <span className="mt-1 inline-block text-[10px] font-medium text-primary">
+            {capability.label}
+          </span>
+        )}
       </div>
 
-      {/* Card Footer indicator */}
-      <div className="mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between text-[11px] text-[#52504e] dark:text-[#d6d3d1]">
-        <span className="truncate">{tool.categoryName}</span>
-        <span className="font-semibold text-black dark:text-white opacity-0 group-hover:opacity-100 transition-opacity">
-          Open →
-        </span>
+      {/* Hover Keyboard Shortcut Keycaps + Star Toggle */}
+      <div className="absolute right-2 top-2.5 flex items-center gap-1">
+        {tool.shortcutKeys && tool.shortcutKeys.length > 0 && (
+          <span className="hidden sm:inline-flex items-center gap-0.5 opacity-0 transition group-hover:opacity-100">
+            {tool.shortcutKeys.map((k) => (
+              <kbd
+                key={k}
+                className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded border border-border bg-surface-subtle px-1 text-[10px] font-medium text-muted-foreground"
+              >
+                {k}
+              </kbd>
+            ))}
+          </span>
+        )}
+
+        <button
+          type="button"
+          onClick={handleToggleStar}
+          aria-label={starred ? `Unstar ${tool.name}` : `Star ${tool.name}`}
+          title={starred ? "Remove from Starred" : "Star this tool"}
+          className={`flex h-6 w-6 items-center justify-center rounded-md transition ${
+            starred
+              ? "text-primary opacity-100"
+              : "text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground"
+          }`}
+        >
+          <Star className={`h-3.5 w-3.5 ${starred ? "fill-current" : ""}`} />
+        </button>
       </div>
     </Link>
   );

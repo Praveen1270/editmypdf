@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/source-serif-4";
+import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import { AppShell } from "@/components/layout/AppShell";
 import { PwaProvider } from "@/components/pwa/PwaProvider";
@@ -10,8 +13,8 @@ import { SITE_CONFIG } from "@/lib/site-config";
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F7F6F2" },
-    { media: "(prefers-color-scheme: dark)", color: "#161614" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#171717" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -29,15 +32,6 @@ export const metadata: Metadata = {
   authors: [{ name: "EditMyPDF Team" }],
   creator: "EditMyPDF",
   publisher: "EditMyPDF",
-  alternates: {
-    canonical: "/",
-    types: {
-      "text/markdown": `${SITE_CONFIG.url}/index.md`,
-    },
-  },
-  other: {
-    "ai-summary": SITE_CONFIG.aiSummary,
-  },
   openGraph: {
     type: "website",
     locale: "en_US",
@@ -45,7 +39,7 @@ export const metadata: Metadata = {
     siteName: "EditMyPDF",
     title: "EditMyPDF — Privacy-First PDF Tools in Your Browser",
     description:
-      "57 free, private PDF utilities running 100% locally in your browser. Edit text, merge, split, compress, protect, convert and annotate without file uploads.",
+      "73 free, private PDF utilities running 100% locally in your browser. Edit text, merge, split, compress, protect, convert and annotate without file uploads.",
     images: [
       {
         url: "/icon-512.png",
@@ -59,7 +53,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "EditMyPDF — Privacy-First PDF Tools in Your Browser",
     description:
-      "57 free, private PDF utilities running 100% locally in your browser. Zero uploads, offline ready.",
+      "73 free, private PDF utilities running 100% locally in your browser. Zero uploads, offline ready.",
     images: ["/icon-512.png"],
   },
   robots: {
@@ -76,11 +70,10 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
-      { url: "/logo.png?v=2" },
-      { url: "/favicon.ico?v=2" },
-      { url: "/favicon-32x32.png?v=2", sizes: "32x32", type: "image/png" },
-      { url: "/favicon-16x16.png?v=2", sizes: "16x16", type: "image/png" },
-      { url: "/icon.svg?v=2", type: "image/svg+xml" },
+      { url: "/favicon.ico?v=3", sizes: "16x16 32x32 48x48", type: "image/x-icon" },
+      { url: "/favicon-32x32.png?v=3", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-16x16.png?v=3", sizes: "16x16", type: "image/png" },
+      { url: "/icon.svg?v=3", sizes: "any", type: "image/svg+xml" },
     ],
     apple: [
       { url: "/logo.png?v=2", sizes: "180x180", type: "image/png" },
@@ -135,7 +128,7 @@ export default function RootLayout({
             <AppShell>{children}</AppShell>
           </PwaProvider>
         </ThemeProvider>
-        <Analytics />
+        {process.env.VERCEL === "1" && <Analytics />}
         <Script
           id="microsoft-clarity"
           strategy="afterInteractive"

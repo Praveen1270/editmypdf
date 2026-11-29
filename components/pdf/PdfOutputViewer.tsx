@@ -247,7 +247,7 @@ export function PdfOutputViewer({ pdfBytes, password, className = "" }: PdfOutpu
             onClick={handleFitWidth}
             className={`ml-1 rounded px-2 py-0.5 text-[11px] font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               fitMode === "width"
-                ? "bg-foreground text-background font-semibold"
+                ? "bg-primary text-primary-foreground font-semibold"
                 : "border border-border bg-surface text-muted-foreground hover:bg-surface-subtle hover:text-foreground"
             }`}
           >
@@ -298,7 +298,7 @@ export function PdfOutputViewer({ pdfBytes, password, className = "" }: PdfOutpu
                   onClick={() => setCurrentPage(idx + 1)}
                   className={`flex flex-col items-center rounded-lg border p-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                     currentPage === idx + 1
-                      ? "border-accent bg-accent/5 ring-1 ring-accent"
+                      ? "border-primary bg-accent/5 ring-1 ring-primary"
                       : "border-border hover:border-border-strong"
                   }`}
                 >
@@ -321,7 +321,7 @@ export function PdfOutputViewer({ pdfBytes, password, className = "" }: PdfOutpu
         >
           {loading && (
             <div className="flex flex-col items-center justify-center text-center">
-              <Loader2 className="h-8 w-8 animate-spin text-accent" />
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
               <p className="mt-3 text-xs font-semibold text-foreground">
                 Rendering preview...
               </p>
@@ -348,7 +348,7 @@ export function PdfOutputViewer({ pdfBytes, password, className = "" }: PdfOutpu
 
           {rendering && !loading && (
             <div className="absolute right-4 top-4 z-10 flex items-center gap-1.5 rounded-full bg-surface/90 px-2.5 py-1 text-[10px] font-medium text-muted-foreground shadow-paper backdrop-blur border border-border">
-              <Loader2 className="h-3 w-3 animate-spin text-accent" />
+              <Loader2 className="h-3 w-3 animate-spin text-primary" />
               <span>Rendering...</span>
             </div>
           )}

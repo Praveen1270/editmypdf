@@ -80,7 +80,7 @@ export function ResultCard({
         <div className="mt-6 text-left">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <Eye className="h-3.5 w-3.5 text-accent" />
+              <Eye className="h-3.5 w-3.5 text-primary" />
               <span>Generated Document Preview</span>
             </span>
             <span className="text-[11px] text-muted-foreground">
@@ -93,7 +93,7 @@ export function ResultCard({
         <div className="mt-6 text-left">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-              <Eye className="h-3.5 w-3.5 text-accent" />
+              <Eye className="h-3.5 w-3.5 text-primary" />
               <span>Extracted Output</span>
             </span>
             <span className="text-[11px] text-muted-foreground font-mono">
@@ -113,9 +113,9 @@ export function ResultCard({
       <div className="mx-auto mt-6 flex max-w-lg items-center justify-between rounded-xl border border-border bg-surface-subtle px-4 py-3 text-left">
         <div className="flex items-center gap-3 overflow-hidden">
           {isZip ? (
-            <Archive className="h-5 w-5 shrink-0 text-accent" />
+            <Archive className="h-5 w-5 shrink-0 text-primary" />
           ) : (
-            <FileText className="h-5 w-5 shrink-0 text-accent" />
+            <FileText className="h-5 w-5 shrink-0 text-primary" />
           )}
           <div className="overflow-hidden">
             <p className="truncate text-xs sm:text-sm font-semibold text-foreground">
@@ -161,7 +161,7 @@ export function ResultCard({
             type="text"
             value={userFilename}
             onChange={(e) => setUserFilename(e.target.value)}
-            className="w-full rounded-lg border border-border bg-surface px-3.5 py-2 text-xs sm:text-sm text-foreground shadow-paper transition focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-ring font-medium"
+            className="w-full rounded-lg border border-border bg-surface px-3.5 py-2 text-xs sm:text-sm text-foreground shadow-paper transition focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring font-medium"
             placeholder={filename}
           />
         </div>
@@ -175,7 +175,7 @@ export function ResultCard({
         <button
           type="button"
           onClick={handleExport}
-          className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg bg-foreground px-6 py-2.5 text-sm font-semibold text-background shadow-paper transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground shadow-paper transition hover:brightness-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Download className="h-4 w-4" />
           <span>{downloadButtonLabel || (isZip ? "Download ZIP" : "Download PDF")}</span>

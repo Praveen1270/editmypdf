@@ -1,95 +1,217 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { Search, X } from "lucide-react";
 import {
-  MASTER_CATEGORIES,
-  MasterCategoryId,
+  MAIN_PDF_TOOLS,
   PDF_TOOLS,
-  getMasterCategoryId,
+  SIDEBAR_CATEGORIES,
+  SidebarCategoryId,
+  getSidebarCategoryLabel,
 } from "@/lib/tools-data";
+import { getToolIcon } from "@/lib/tool-icons";
 import { ToolCard } from "./ToolCard";
 
+const QUICK_START_IDS = [
+  "edit-pdf",
+  "sign-pdf",
+  "merge",
+  "compress",
+  "split",
+  "pdf-to-word",
+  "images-to-pdf",
+  "scan-to-pdf",
+];
+
 export function ToolDirectory() {
-  const [selectedCategory, setSelectedCategory] = useState<MasterCategoryId>("all");
+  const [selectedCategory, setSelectedCategory] = useState<SidebarCategoryId | "all">("all");
+  const [query, setQuery] = useState("");
 
-  // Filter tools based on selected category
-  const displayedTools = useMemo(() => {
-    if (selectedCategory === "all") {
-      return PDF_TOOLS;
-    }
-    return PDF_TOOLS.filter((tool) => getMasterCategoryId(tool) === selectedCategory);
-  }, [selectedCategory]);
+  const quickStartTools = useMemo(
+    () =>
+      QUICK_START_IDS.map((id) => MAIN_PDF_TOOLS.find((t) => t.id === id)).filter(
+        (t): t is NonNullable<typeof t> => Boolean(t)
+      ),
+    []
+  );
 
-  // Counts per category
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = {
-      all: PDF_TOOLS.length,
-    };
-    MASTER_CATEGORIES.forEach((cat) => {
-      if (cat.id !== "all") {
-        counts[cat.id] = PDF_TOOLS.filter((t) => getMasterCategoryId(t) === cat.id).length;
-      }
+  const filteredTools = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const pool = q ? PDF_TOOLS : MAIN_PDF_TOOLS;
+    return pool.filter((t) => {
+      const catMatch = selectedCategory === "all" || t.sidebarCategory === selectedCategory;
+      if (!catMatch) return false;
+      if (!q) return true;
+      return `${t.name} ${t.shortDesc} ${t.description} ${getSidebarCategoryLabel(t.sidebarCategory)} ${t.keywords.join(" ")}`
+        .toLowerCase()
+        .includes(q);
     });
-    return counts;
-  }, []);
+  }, [selectedCategory, query]);
+
+  const groups = useMemo(() => {
+    return SIDEBAR_CATEGORIES.map((cat) => ({
+      ...cat,
+      tools: filteredTools.filter((t) => t.sidebarCategory === cat.id),
+    })).filter((g) => g.tools.length > 0);
+  }, [filteredTools]);
 
   return (
-    <section id="tools" className="mt-6 pt-2 scroll-mt-20">
-      {/* Category Filter Navigation Bar — Full-width clean horizontal tabs with no scrollbar */}
-      <div className="mb-7">
-        <div
-          role="tablist"
-          aria-label="PDF tool categories"
-          className="flex items-center gap-2 overflow-x-auto py-1 scrollbar-none no-scrollbar w-full px-0.5"
+    <div id="tools" className="scroll-mt-8">
+      {/* Start With 8 Quick-Start Cards */}
+      <section aria-labelledby="quick-start-heading" className="mt-10 sm:mt-12">
+        <h2
+          id="quick-start-heading"
+          className="text-[13px] font-medium text-muted-foreground mb-3"
         >
-          {MASTER_CATEGORIES.map((cat) => {
-            const isSelected = selectedCategory === cat.id;
-            const count = categoryCounts[cat.id] || 0;
+          Start with
+        </h2>
 
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {quickStartTools.map((tool, index) => {
+            const Icon = getToolIcon(tool.iconName);
+            const isPrimaryHeroCard = index === 0;
+            return (
+              <Link
+                key={tool.id}
+                href={tool.href}
+                className={`flex min-h-[116px] sm:min-h-[144px] flex-col justify-between rounded-2xl border p-4 sm:p-5 transition ${
+                  isPrimaryHeroCard
+                    ? "border-transparent bg-primary text-primary-foreground shadow-sm hover:brightness-95"
+                    : "border-border bg-surface text-foreground surface-card-shadow hover:border-primary/40"
+                }`}
+              >
+                <span
+                  className={`flex h-9 w-9 items-center justify-center rounded-[10px] ${
+                    isPrimaryHeroCard
+                      ? "bg-white/15 text-primary-foreground"
+                      : "border border-border bg-surface-subtle text-foreground"
+                  }`}
+                >
+                  <Icon className="h-[18px] w-[18px]" />
+                </span>
+                <span className="mt-4 text-[15px] font-medium tracking-[-0.015em] leading-snug">
+                  {tool.name}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Main Catalog: Professional PDF Tools */}
+      <section aria-labelledby="all-tools-heading" className="mt-14 sm:mt-16">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h2
+              id="all-tools-heading"
+              className="text-[24px] font-semibold tracking-[-0.03em] text-foreground"
+            >
+              Professional PDF Tools
+            </h2>
+            <p className="mt-1 text-[14px] text-muted-foreground">
+              {MAIN_PDF_TOOLS.length} browser-based utilities — zero upload, zero watermark
+            </p>
+          </div>
+
+          {/* Inline Catalog Filter */}
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <input
+              type="text"
+              aria-label="Filter tools"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter by task or name…"
+              className="h-9 w-full rounded-lg border border-border bg-surface pl-9 pr-8 text-[13px] text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Clear filter"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Scrollable Category Filter Pills */}
+        <div className="mt-5 flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar pill-fade-mask pr-8">
+          <button
+            type="button"
+            onClick={() => setSelectedCategory("all")}
+            className={`h-8 shrink-0 rounded-full px-3.5 text-[13px] font-medium transition ${
+              selectedCategory === "all"
+                ? "bg-primary text-primary-foreground"
+                : "border border-border bg-surface text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            All ({MAIN_PDF_TOOLS.length})
+          </button>
+
+          {SIDEBAR_CATEGORIES.map((cat) => {
+            const count = MAIN_PDF_TOOLS.filter((t) => t.sidebarCategory === cat.id).length;
+            const active = selectedCategory === cat.id;
             return (
               <button
                 key={cat.id}
-                role="tab"
                 type="button"
-                id={`tab-${cat.id}`}
-                aria-selected={isSelected}
-                aria-controls="tool-grid-panel"
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`relative inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-black dark:focus-visible:ring-white ${
-                  isSelected
-                    ? "bg-black text-white dark:bg-white dark:text-black shadow-xs font-bold"
-                    : "bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[#52504e] dark:text-[#d6d3d1] hover:text-black dark:hover:text-white hover:border-black/30 dark:hover:border-white/30 hover:bg-zinc-50 dark:hover:bg-zinc-800/60"
+                className={`h-8 shrink-0 rounded-full px-3.5 text-[13px] font-medium transition whitespace-nowrap ${
+                  active
+                    ? "bg-primary text-primary-foreground"
+                    : "border border-border bg-surface text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <span>{cat.name}</span>
-                <span
-                  className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
-                    isSelected
-                      ? "bg-white/20 text-white dark:bg-black/20 dark:text-black"
-                      : "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400"
-                  }`}
-                >
-                  {count}
-                </span>
+                {cat.label} ({count})
               </button>
             );
           })}
         </div>
-      </div>
 
-      {/* 5-Column Responsive Tool Card Grid */}
-      <div
-        id="tool-grid-panel"
-        role="tabpanel"
-        aria-labelledby={`tab-${selectedCategory}`}
-        className="w-full"
-      >
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4">
-          {displayedTools.map((tool) => (
-            <ToolCard key={tool.id} tool={tool} />
+        {/* Grouped 3-Column Tool Grids */}
+        <div className="mt-8 space-y-10">
+          {groups.map((group) => (
+            <div key={group.id}>
+              <h3 className="mb-2 flex items-center justify-between border-b border-border pb-2.5 text-[12.5px] font-medium text-muted-foreground">
+                <span>{group.label}</span>
+                <span>{group.tools.length}</span>
+              </h3>
+
+              <div className="grid gap-x-4 gap-y-0.5 sm:grid-cols-2 xl:grid-cols-3">
+                {group.tools.map((tool) => (
+                  <ToolCard key={tool.id} tool={tool} />
+                ))}
+              </div>
+            </div>
           ))}
+
+          {groups.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-border bg-surface py-12 px-4 text-center">
+              <Search className="mx-auto h-6 w-6 text-muted-foreground" />
+              <p className="mt-3 text-sm font-medium text-foreground">
+                No tools matched &ldquo;{query}&rdquo;
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Try searching for &ldquo;merge&rdquo;, &ldquo;bates&rdquo;, &ldquo;handwriting&rdquo;, or &ldquo;gst&rdquo;.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setSelectedCategory("all");
+                }}
+                className="mt-4 primary-button text-xs"
+              >
+                Reset filters
+              </button>
+            </div>
+          )}
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

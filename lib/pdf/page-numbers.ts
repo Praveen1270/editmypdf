@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { inVisiblePage } from "./page-geometry";
 
 export type PositionVertical = "top" | "bottom";
 export type AlignmentHorizontal = "left" | "center" | "right";
@@ -17,7 +18,8 @@ export async function addPageNumbers(
   pdfBytes: Uint8Array,
   options: PageNumberOptions
 ): Promise<Uint8Array> {
-  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  if (!Number.isFinite(options.fontSize) || options.fontSize <= 0 || !Number.isFinite(options.margin) || options.margin < 0 || !Number.isInteger(options.startNumber)) throw new Error("Use a positive font size, a non-negative margin, and a whole starting number.");
+  const doc = await PDFDocument.load(pdfBytes);
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const totalPages = doc.getPageCount();
 
@@ -29,7 +31,7 @@ export async function addPageNumbers(
     }
 
     const page = doc.getPage(i);
-    const { width, height } = page.getSize();
+    inVisiblePage(page, ({ width, height }) => {
 
     const currentNum = options.skipFirstPage
       ? i - 1 + options.startNumber
@@ -66,6 +68,7 @@ export async function addPageNumbers(
       size: options.fontSize,
       font,
       color: rgb(0.2, 0.2, 0.2),
+    });
     });
   }
 

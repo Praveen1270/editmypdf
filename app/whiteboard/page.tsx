@@ -169,8 +169,8 @@ export default function WhiteboardPage() {
     <ToolPageLayout toolId="whiteboard" toolName="Collaborative Whiteboard" description="A shared drawing canvas: open a link, draw together, no sign-up.">
       <div className="space-y-4">
         <div className="flex flex-wrap gap-2 items-center">
-          <button onClick={() => { setEraser(false); }} className={`rounded px-2 py-1 text-xs border border-border ${!eraser ? "bg-foreground text-background" : "hover:bg-surface-subtle"}`}><PenTool className="h-3.5 w-3.5 inline" /> Pen</button>
-          <button onClick={() => setEraser(true)} className={`rounded px-2 py-1 text-xs border border-border ${eraser ? "bg-foreground text-background" : "hover:bg-surface-subtle"}`}><Eraser className="h-3.5 w-3.5 inline" /> Eraser</button>
+          <button onClick={() => { setEraser(false); }} className={`rounded px-2 py-1 text-xs border border-border ${!eraser ? "bg-primary text-primary-foreground" : "hover:bg-surface-subtle"}`}><PenTool className="h-3.5 w-3.5 inline" /> Pen</button>
+          <button onClick={() => setEraser(true)} className={`rounded px-2 py-1 text-xs border border-border ${eraser ? "bg-primary text-primary-foreground" : "hover:bg-surface-subtle"}`}><Eraser className="h-3.5 w-3.5 inline" /> Eraser</button>
           <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-8 w-10 rounded border border-border" />
           <input type="range" min={1} max={20} value={size} onChange={(e) => setSize(Number(e.target.value))} className="w-24" />
           <button onClick={clearCanvas} className="rounded px-2 py-1 text-xs border border-border hover:bg-surface-subtle"><Trash2 className="h-3.5 w-3.5 inline" /> Clear</button>

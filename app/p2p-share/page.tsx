@@ -119,8 +119,8 @@ export default function P2PSharePage() {
     <ToolPageLayout toolId="p2p-share" toolName="P2P Share" description="Send files directly from one browser to another with no server upload.">
       <div className="space-y-6">
         <div className="flex gap-2">
-          <button onClick={() => setMode("sender")} className={`rounded-lg px-3 py-1.5 text-xs font-medium ${mode === "sender" ? "bg-foreground text-background" : "border border-border text-muted-foreground"}`}>Sender</button>
-          <button onClick={() => setMode("receiver")} className={`rounded-lg px-3 py-1.5 text-xs font-medium ${mode === "receiver" ? "bg-foreground text-background" : "border border-border text-muted-foreground"}`}>Receiver</button>
+          <button onClick={() => setMode("sender")} className={`rounded-lg px-3 py-1.5 text-xs font-medium ${mode === "sender" ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground"}`}>Sender</button>
+          <button onClick={() => setMode("receiver")} className={`rounded-lg px-3 py-1.5 text-xs font-medium ${mode === "receiver" ? "bg-primary text-primary-foreground" : "border border-border text-muted-foreground"}`}>Receiver</button>
         </div>
 
         {mode === "sender" && (

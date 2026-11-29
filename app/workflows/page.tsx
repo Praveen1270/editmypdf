@@ -289,7 +289,7 @@ function WorkflowsContent() {
                         <Icon className="h-4 w-4 stroke-[2]" />
                       </div>
                       {isSelected && (
-                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black text-white dark:bg-white dark:text-black">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
                           <CheckCircle2 className="h-3.5 w-3.5" />
                         </span>
                       )}
@@ -492,7 +492,7 @@ function WorkflowsContent() {
                 files.length === 0 ||
                 (currentPresetDef.requiresMultipleFiles && files.length < 2)
               }
-              className="inline-flex items-center gap-2 rounded-xl bg-black text-white dark:bg-white dark:text-black px-6 py-2.5 text-xs font-bold shadow-xs transition hover:opacity-90 disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-primary text-primary-foreground px-6 py-2.5 text-xs font-bold shadow-xs transition hover:opacity-90 disabled:opacity-50"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               <span>Run {currentPresetDef.title} Workflow</span>

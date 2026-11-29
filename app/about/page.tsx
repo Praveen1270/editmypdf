@@ -1,4 +1,4 @@
-import { PDF_TOOLS } from "@/lib/tools-data";
+import { MAIN_PDF_TOOLS } from "@/lib/tools-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FileText, Shield, ArrowRight, Zap } from "lucide-react";
@@ -6,9 +6,9 @@ import { PrivacyBadge } from "@/components/layout/PrivacyBadge";
 import { generatePageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = generatePageMetadata({
-  title: "About EditMyPDF — Privacy-First PDF Tools",
+  title: "About EditMyPDF: Privacy-First Browser PDF Tools",
   description:
-    "Learn about EditMyPDF, an open, privacy-first PDF utility suite designed with minimal design and zero cloud dependencies.",
+    "Learn how EditMyPDF processes PDFs locally in your browser across 73 free tools with zero file uploads, accounts, or watermarks.",
   canonical: "/about",
   keywords: ["about editmypdf", "privacy pdf tools", "offline pdf philosophy"],
 });
@@ -18,14 +18,14 @@ export default function AboutPage() {
     <div className="min-h-screen bg-background text-text-primary py-12 sm:py-16">
       <div className="mx-auto max-w-3xl px-4 sm:px-6">
         <div className="text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-foreground text-background shadow-sm">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
             <FileText className="h-6 w-6" />
           </div>
           <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-text-primary sm:text-4xl">
             About EditMyPDF
           </h1>
           <p className="mt-3 text-base text-text-secondary">
-            A fast, simple, trustworthy PDF utility suite that respects your privacy.
+            EditMyPDF runs {MAIN_PDF_TOOLS.length} browser-powered PDF tools locally on your CPU with zero server uploads, zero sign-ups, and zero watermarks.
           </p>
           <div className="mt-4">
             <PrivacyBadge />
@@ -35,21 +35,37 @@ export default function AboutPage() {
         <div className="mt-12 space-y-8 text-sm leading-relaxed text-text-secondary">
           <div>
             <p className="text-text-secondary leading-relaxed">
-              EditMyPDF exists because most free PDF sites make you upload private documents to a stranger's server and then bury the download behind a signup or watermark. This site was built by one developer in India to do the opposite: tools that run in your browser, with no account, no watermark and no file retention. There's no team of marketers behind it - bugs get reported to and fixed by the person who wrote the code. Contact: founder@editmypdf.co.in
+              EditMyPDF exists because most free PDF sites upload private documents to remote servers and lock exports behind sign-up gates. You can{" "}
+              <Link href="/edit-pdf" className="text-text-primary font-semibold hover:underline">
+                edit PDF text and sign forms
+              </Link>
+              ,{" "}
+              <Link href="/merge-pdf" className="text-text-primary font-semibold hover:underline">
+                merge PDF documents in order
+              </Link>
+              ,{" "}
+              <Link href="/compress-pdf" className="text-text-primary font-semibold hover:underline">
+                compress large PDF files locally
+              </Link>
+              , or{" "}
+              <Link href="/redact-pdf" className="text-text-primary font-semibold hover:underline">
+                permanently redact sensitive PDFs
+              </Link>{" "}
+              directly in browser memory with no file retention. Built by an independent developer in India; contact: founder@editmypdf.co.in.
             </p>
           </div>
           <div>
-            <h2 className="text-lg font-bold text-text-primary">Our Philosophy</h2>
+            <h2 className="text-lg font-bold text-text-primary">Why run PDF tools client-side?</h2>
             <p className="mt-2 text-text-secondary">
-              For years, common PDF tasks—merging contracts, splitting receipts, removing pages,
-              or encrypting sensitive tax documents—required either expensive bloated desktop
-              software or untrustworthy online converters that silently upload your private
-              documents to remote servers.
-            </p>
-            <p className="mt-2 text-text-secondary">
-              EditMyPDF was created to demonstrate a better alternative: using modern web standards to
-              bring workstation-grade PDF manipulation entirely inside your browser. No cloud
-              processing. No accounts. No subscriptions.
+              Executing pdf-lib, Mozilla PDF.js, and Web Crypto AES-256 routines inside browser memory eliminates server upload latency and third-party data retention. Read{" "}
+              <Link href="/how-it-works" className="text-text-primary font-semibold hover:underline">
+                how local PDF processing works
+              </Link>{" "}
+              or audit our{" "}
+              <Link href="/security" className="text-text-primary font-semibold hover:underline">
+                AES-256 cryptography architecture
+              </Link>
+              .
             </p>
           </div>
 
@@ -92,7 +108,7 @@ export default function AboutPage() {
                 href="/#tools"
                 className="inline-flex items-center gap-1.5 rounded-lg bg-action-primary px-5 py-2.5 text-xs font-semibold text-action-primary-text transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
-                <span>Explore All {PDF_TOOLS.length} Tools</span>
+                <span>Explore All {MAIN_PDF_TOOLS.length} Tools</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>

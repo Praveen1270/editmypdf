@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { HelpCircle, ChevronDown, Search, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { PDF_TOOLS } from "@/lib/tools-data";
+import { MAIN_PDF_TOOLS } from "@/lib/tools-data";
 
 interface FaqItem {
   q: string;
@@ -45,22 +45,22 @@ const FAQ_DATA: FaqItem[] = [
   {
     category: "security",
     q: "What encryption standard does Protect PDF use?",
-    a: "We utilize industry-standard AES-256 bit encryption (PDF 2.0 / ISO 32000-2) and AES-128 via the native Web Crypto API. The resulting protected files are fully compatible with Adobe Acrobat, Apple Preview, Google Chrome, and standard PDF readers.",
+    a: "We use AES-256 bit encryption (PDF 2.0 / ISO 32000-2) and AES-128 via the native Web Crypto API. Resulting protected files open cleanly in Adobe Acrobat, Apple Preview, Google Chrome, and standard PDF viewers.",
   },
   {
     category: "security",
     q: "Can Unlock PDF recover a forgotten password?",
-    a: "No. EditMyPDF is designed to decrypt PDFs when you know the legitimate document password. We do not support password cracking or bypassing security controls.",
+    a: "No. EditMyPDF decrypts PDFs when you enter the valid password and never cracks or bypasses encryption.",
   },
   {
     category: "technical",
     q: "Can I use EditMyPDF completely offline?",
-    a: `Yes. Once the initial application scripts and PDF worker are loaded into your browser cache, you can disconnect Wi-Fi or enable Airplane Mode and all ${PDF_TOOLS.length} PDF utilities will continue working offline.`,
+    a: `Yes. Once the initial application scripts and PDF worker load into your browser cache, all ${MAIN_PDF_TOOLS.length} primary PDF utilities continue working offline.`,
   },
   {
     category: "privacy",
     q: "Do I need an account or subscription to use EditMyPDF?",
-    a: `No. EditMyPDF requires no account, registration, or credit card. All ${PDF_TOOLS.length} tools are completely free to use without restrictions.`,
+    a: `No. EditMyPDF requires zero account, registration, or credit card across all ${MAIN_PDF_TOOLS.length} primary tools.`,
   },
 ];
 

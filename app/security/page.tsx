@@ -3,9 +3,9 @@ import Link from "next/link";
 import { generatePageMetadata } from "@/lib/seo";
 
 export const metadata = generatePageMetadata({
-  title: "Security Architecture & Cryptography — EditMyPDF",
+  title: "Security Architecture & Cryptography: EditMyPDF",
   description:
-    "Technical documentation of EditMyPDF security practices, AES-256 Web Crypto standards, and local in-memory cryptography.",
+    "EditMyPDF executes AES-256 PDF encryption, non-recoverable redaction, and password removal locally via window.crypto.subtle with zero remote CDNs.",
   canonical: "/security",
   keywords: ["pdf security", "aes 256 pdf encryption", "client side pdf cryptography"],
 });
@@ -45,7 +45,7 @@ export default function SecurityPage() {
                 <strong>AES-128 (PDF 1.6):</strong> Standard 128-bit encryption for legacy workflow compatibility.
               </li>
               <li>
-                <strong>Native Web Crypto API:</strong> Cipher primitives are executed directly via <code>window.crypto.subtle</code>, leveraging your CPU’s native hardware acceleration (AES-NI).
+                <strong>Native Web Crypto API:</strong> Cipher primitives execute directly via <code>window.crypto.subtle</code>, using your CPU&apos;s hardware AES-NI acceleration.
               </li>
             </ul>
           </section>
@@ -53,30 +53,46 @@ export default function SecurityPage() {
           {/* Section 2: Password Handling */}
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-text-primary">
-              2. Zero Transmission Password Life Cycle
+              2. Zero-transmission password &amp; redaction lifecycle
             </h2>
             <p className="text-text-secondary">
-              When you set or enter a password on the <strong>Protect PDF</strong> or <strong>Unlock PDF</strong> pages:
+              When you{" "}
+              <Link href="/protect-pdf" className="font-semibold text-text-primary hover:underline">
+                password-protect a PDF with AES-256
+              </Link>
+              ,{" "}
+              <Link href="/unlock-pdf" className="font-semibold text-text-primary hover:underline">
+                unlock an encrypted PDF locally
+              </Link>
+              , or{" "}
+              <Link href="/redact-pdf" className="font-semibold text-text-primary hover:underline">
+                permanently redact sensitive text
+              </Link>{" "}
+              (or verify existing files with{" "}
+              <Link href="/redaction-checker" className="font-semibold text-text-primary hover:underline">
+                PDF Redaction Checker
+              </Link>
+              ):
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-xs text-text-secondary">
-              <li>Passwords exist strictly as transient string variables in volatile JavaScript heap memory.</li>
-              <li>Passwords are never logged to console, written to persistent storage, or transmitted across any network interface.</li>
-              <li>Once encryption or decryption finishes, memory references are dereferenced for browser garbage collection.</li>
+              <li>Passwords exist strictly as transient variables in volatile JavaScript heap memory.</li>
+              <li>Passwords are never logged to console, written to persistent storage, or sent across the network.</li>
+              <li>Once encryption or redaction finishes, references are cleared for browser garbage collection.</li>
             </ul>
           </section>
 
           {/* Section 3: Dependency Governance */}
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-text-primary">
-              3. Dependency Auditing & Zero Remote CDNs
+              3. Self-hosted dependencies &amp; zero remote CDNs
             </h2>
             <p className="text-text-secondary">
-              To eliminate supply-chain threats and remote tracking vectors:
+              To eliminate third-party tracking vectors during document processing:
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-xs text-text-secondary">
-              <li>All production dependencies are pinned to specific versions in <code>package.json</code> and locked via <code>package-lock.json</code>.</li>
-              <li>No dynamic external scripts, fonts, or CDN bundles are loaded at runtime.</li>
-              <li>Mozilla’s <code>PDF.js</code> worker script (<code>pdf.worker.min.mjs</code>) is bundled locally on the application origin.</li>
+              <li>All production dependencies are pinned in <code>package.json</code> and locked via <code>package-lock.json</code>.</li>
+              <li>Core PDF workers and bundled metric fonts load from the application origin without CDN script fetches.</li>
+              <li>Mozilla&apos;s <code>PDF.js</code> worker (<code>pdf.worker.min.mjs</code>) is hosted locally inside <code>/public</code>.</li>
             </ul>
           </section>
 
