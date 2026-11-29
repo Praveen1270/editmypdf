@@ -27,6 +27,7 @@ export function PdfPagePreview({
 }: PdfPagePreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [rendering, setRendering] = useState(true);
+  const [error, setError] = useState("");
   const [dims, setDims] = useState<{ w: number; h: number }>({ w: 420, h: 594 });
 
   useEffect(() => {
@@ -36,22 +37,28 @@ export function PdfPagePreview({
 
     const pageNum = Math.max(1, Math.min(pageCount, pageIndex + 1));
     setRendering(true);
-    renderPageToCanvas(pdfBytes, pageNum, canvas, 1.0)
+    setError("");
+    const buffer = document.createElement("canvas");
+    renderPageToCanvas(pdfBytes, pageNum, buffer, 1.0)
       .then((res) => {
         if (cancelled) return;
+        canvas.width = buffer.width;
+        canvas.height = buffer.height;
+        canvas.getContext("2d")?.drawImage(buffer, 0, 0);
         setDims({ w: res.width, h: res.height });
       })
       .catch(() => {
-        /* ignore transient cancel/render issues */
+        if (!cancelled) setError("Preview unavailable for this page.");
       })
       .finally(() => {
+        buffer.width = 0; buffer.height = 0;
         if (!cancelled) setRendering(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [pdfBytes, pageIndex]);
+  }, [pdfBytes, pageIndex, pageCount]);
 
   const safeIdx = Math.max(0, Math.min(pageCount - 1, pageIndex));
 
@@ -96,13 +103,14 @@ export function PdfPagePreview({
           style={{ aspectRatio: `${dims.w} / ${dims.h}` }}
         >
           <canvas ref={canvasRef} className="block h-full w-full" />
+          {error && <p role="status" className="absolute inset-0 grid place-items-center bg-background p-4 text-sm">{error}</p>}
           {rendering && (
             <div className="absolute inset-0 flex items-center justify-center bg-white/75">
               <Loader2 className="h-5 w-5 animate-spin text-primary" />
             </div>
           )}
           <div className="pointer-events-none absolute inset-0 overflow-hidden">
-            {children}
+            {!error && !rendering && children}
           </div>
         </div>
       </div>

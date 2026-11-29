@@ -69,10 +69,10 @@ export function ResultCard({
       </div>
 
       <h3 className="mt-3.5 text-lg sm:text-xl font-bold tracking-tight text-foreground">
-        Processing Complete
+        Your file is ready
       </h3>
       <p className="mt-1 text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
-        Your document was processed 100% locally in browser memory. Review below and export.
+        Review the result and choose a file name before downloading.
       </p>
 
       {/* 1. ACTUAL GENERATED OUTPUT PREVIEW */}
@@ -101,6 +101,7 @@ export function ResultCard({
             </span>
           </div>
           <textarea
+            aria-label="Extracted text"
             readOnly
             value={textContent}
             rows={10}

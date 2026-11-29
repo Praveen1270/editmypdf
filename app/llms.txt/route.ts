@@ -15,7 +15,7 @@ export async function GET() {
     ``,
     `> ${SITE_CONFIG.description}`,
     ``,
-    `EditMyPDF was founded in ${SITE_CONFIG.foundingYear} as a privacy-first, 100% client-side document processing platform. The pricing model is completely free with no subscriptions, accounts, or watermarks. Built for individuals, legal professionals, students, and businesses who need to modify documents without risking confidential data exposure on third-party servers. Contact: ${SITE_CONFIG.contactEmail}. Repository: ${SITE_CONFIG.githubUrl}. Note: Keep this file in sync with /robots.txt and /ai.txt.`,
+    `${SITE_CONFIG.aiSummary} Contact: ${SITE_CONFIG.contactEmail}. Repository: ${SITE_CONFIG.githubUrl}.`,
     ``,
     `## Core pages`,
     ...coreRoutes.map((r) => `- [${r.title}](${r.mdUrl}): ${r.description}`),

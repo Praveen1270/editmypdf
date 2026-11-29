@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
-  LayoutGrid,
+
   ArrowLeft,
   ArrowRight,
   Copy,
@@ -15,8 +15,11 @@ import {
 import { ToolPageLayout } from "@/components/tools/ToolPageLayout";
 import { DropZone } from "@/components/tools/DropZone";
 import { ResultCard } from "@/components/tools/ResultCard";
-import { organizePdf, OrganizedPageItem } from "@/lib/pdf/organize";
-import { getPdfInfo, renderAllThumbnails } from "@/lib/pdf/pdf-loader";
+import { runPageJob } from "@/lib/pdf/page-job";
+import type { OrganizedPageItem } from "@/lib/pdf/organize";
+import { usePageThumbnails, PREVIEW_BATCH } from "@/components/pdf/usePageThumbnails";
+import { PageBatchNav } from "@/components/pdf/PageBatchNav";
+import { getPdfInfo } from "@/lib/pdf/pdf-loader";
 import { downloadBytes } from "@/lib/files/download";
 import { formatFileSize } from "@/lib/utils";
 
@@ -29,46 +32,20 @@ export default function OrganizePdfPage() {
   } | null>(null);
 
   const [pageItems, setPageItems] = useState<OrganizedPageItem[]>([]);
-  const [thumbnails, setThumbnails] = useState<Record<number, string>>({});
-  const [loadingThumbnails, setLoadingThumbnails] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const start = Math.min(offset, Math.max(0, Math.floor((pageItems.length - 1) / PREVIEW_BATCH) * PREVIEW_BATCH));
+  const visibleItems = pageItems.slice(start, start + PREVIEW_BATCH);
   const [isProcessing, setIsProcessing] = useState(false);
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [resultBytes, setResultBytes] = useState<Uint8Array | null>(null);
 
-  // Progressive thumbnail rendering when file is loaded
-  useEffect(() => {
-    if (!file?.bytes) {
-      setThumbnails({});
-      return;
-    }
+  const { images: thumbnails, error: previewError } = usePageThumbnails(
+    resultBytes ? undefined : file?.bytes, visibleItems.map(item => item.originalIndex)
+  );
 
-    let isCancelled = false;
-    setLoadingThumbnails(true);
-
-    renderAllThumbnails(
-      file.bytes,
-      0.45,
-      (pageIdx, dataUrl) => {
-        if (!isCancelled) {
-          setThumbnails((prev) => ({ ...prev, [pageIdx]: dataUrl }));
-        }
-      },
-      () => isCancelled
-    )
-      .catch((err) => {
-        console.error("Error rendering thumbnails:", err);
-      })
-      .finally(() => {
-        if (!isCancelled) {
-          setLoadingThumbnails(false);
-        }
-      });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [file?.bytes]);
+  const job = useRef<AbortController | null>(null);
+  useEffect(() => () => job.current?.abort(), []);
 
   const handleFileSelected = async (files: File[]) => {
     if (files.length === 0) return;
@@ -104,6 +81,7 @@ export default function OrganizePdfPage() {
 
   const moveLeft = (index: number) => {
     if (index === 0) return;
+    if (index === start) setOffset(start - PREVIEW_BATCH);
     setPageItems((prev) => {
       const copy = [...prev];
       const temp = copy[index - 1];
@@ -115,6 +93,7 @@ export default function OrganizePdfPage() {
 
   const moveRight = (index: number) => {
     if (index === pageItems.length - 1) return;
+    if (index + 1 === start + PREVIEW_BATCH) setOffset(start + PREVIEW_BATCH);
     setPageItems((prev) => {
       const copy = [...prev];
       const temp = copy[index + 1];
@@ -162,14 +141,15 @@ export default function OrganizePdfPage() {
     setIsProcessing(true);
     setErrorMessage(null);
 
+    const controller = new AbortController();
+    job.current = controller;
     try {
-      const bytes = await organizePdf(file.bytes, pageItems, (curr, total) => {
-        setProgress({ current: curr, total });
-      });
+      const bytes = await runPageJob({ kind: "organize", bytes: file.bytes, pages: pageItems }, controller.signal, setProgress);
       setResultBytes(bytes);
-    } catch (err: any) {
-      setErrorMessage(err?.message || "Failed to organize PDF pages.");
+    } catch (error) {
+      if (!controller.signal.aborted) setErrorMessage(error instanceof Error ? error.message : "Could not organize these pages.");
     } finally {
+      job.current = null;
       setIsProcessing(false);
       setProgress(null);
     }
@@ -178,7 +158,7 @@ export default function OrganizePdfPage() {
   const handleReset = () => {
     setFile(null);
     setPageItems([]);
-    setThumbnails({});
+    setOffset(0);
     setResultBytes(null);
     setErrorMessage(null);
   };
@@ -205,6 +185,7 @@ export default function OrganizePdfPage() {
           onReset={handleReset}
         />
       ) : !file ? (
+        <>
         <DropZone
           accept=".pdf"
           multiple={false}
@@ -212,8 +193,11 @@ export default function OrganizePdfPage() {
           subtitle="or browse to organize, reorder, or delete pages"
           onFilesSelected={handleFileSelected}
         />
+        {errorMessage && <p role="alert" className="mt-3 text-sm text-destructive">{errorMessage}</p>}
+        </>
       ) : (
         <div className="space-y-6">
+          <fieldset disabled={isProcessing} className="min-w-0 space-y-4">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-zinc-200 dark:border-zinc-800 pb-4">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-black dark:text-white">
@@ -223,7 +207,7 @@ export default function OrganizePdfPage() {
                 <p className="font-bold text-black dark:text-white text-sm">{file.name}</p>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
                   {formatFileSize(file.size)} · Original: {file.originalPageCount} pages · Current: {pageItems.length} pages
-                  {loadingThumbnails && " · Rendering previews..."}
+
                 </p>
               </div>
             </div>
@@ -236,8 +220,11 @@ export default function OrganizePdfPage() {
           </div>
 
           {/* Visual page organizer grid */}
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {pageItems.map((item, idx) => {
+          <PageBatchNav start={start} count={pageItems.length} change={setOffset} />
+          {previewError && <p role="alert">{previewError}</p>}
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(205px,100%),1fr))] gap-3">
+            {visibleItems.map((item, visibleIndex) => {
+              const idx = start + visibleIndex;
               const thumbnailSrc = thumbnails[item.originalIndex];
 
               return (
@@ -254,7 +241,7 @@ export default function OrganizePdfPage() {
                   </div>
 
                   {/* Thumbnail representation — Real PDF Page Image */}
-                  <div className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 shadow-inner">
+                  <div className="relative flex h-44 w-full items-center justify-center overflow-hidden rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 shadow-inner">
                     {thumbnailSrc ? (
                       <div
                         style={{ transform: `rotate(${item.rotation}deg)` }}
@@ -291,8 +278,8 @@ export default function OrganizePdfPage() {
                         type="button"
                         onClick={() => moveLeft(idx)}
                         disabled={idx === 0}
-                        title="Move left"
-                        className="rounded p-1 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-black dark:hover:text-white disabled:opacity-30 transition"
+                        aria-label={`Move page ${idx + 1} earlier`} title="Move earlier"
+                        className="flex min-w-8 items-center justify-center rounded p-1 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-black dark:hover:text-white disabled:opacity-30 transition"
                       >
                         <ArrowLeft className="h-3.5 w-3.5 stroke-[2]" />
                       </button>
@@ -300,8 +287,8 @@ export default function OrganizePdfPage() {
                         type="button"
                         onClick={() => moveRight(idx)}
                         disabled={idx === pageItems.length - 1}
-                        title="Move right"
-                        className="rounded p-1 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-black dark:hover:text-white disabled:opacity-30 transition"
+                        aria-label={`Move page ${idx + 1} later`} title="Move later"
+                        className="flex min-w-8 items-center justify-center rounded p-1 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-black dark:hover:text-white disabled:opacity-30 transition"
                       >
                         <ArrowRight className="h-3.5 w-3.5 stroke-[2]" />
                       </button>
@@ -312,7 +299,7 @@ export default function OrganizePdfPage() {
                         type="button"
                         onClick={() => rotatePage(idx)}
                         title="Rotate 90° clockwise"
-                        className="rounded p-1 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-black dark:hover:text-white transition"
+                        className="flex min-w-8 items-center justify-center rounded p-1 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-black dark:hover:text-white transition"
                       >
                         <RotateCw className="h-3.5 w-3.5 stroke-[2]" />
                       </button>
@@ -320,7 +307,7 @@ export default function OrganizePdfPage() {
                         type="button"
                         onClick={() => duplicatePage(idx)}
                         title="Duplicate page"
-                        className="rounded p-1 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-black dark:hover:text-white transition"
+                        className="flex min-w-8 items-center justify-center rounded p-1 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-black dark:hover:text-white transition"
                       >
                         <Copy className="h-3.5 w-3.5 stroke-[2]" />
                       </button>
@@ -328,7 +315,7 @@ export default function OrganizePdfPage() {
                         type="button"
                         onClick={() => deletePage(idx)}
                         title="Delete page"
-                        className="rounded p-1 text-zinc-600 dark:text-zinc-400 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 dark:hover:text-red-400 transition"
+                        className="flex min-w-8 items-center justify-center rounded p-1 text-zinc-600 dark:text-zinc-400 hover:bg-red-50 dark:hover:bg-red-950/40 hover:text-red-600 dark:hover:text-red-400 transition"
                       >
                         <Trash2 className="h-3.5 w-3.5 stroke-[2]" />
                       </button>
@@ -345,6 +332,7 @@ export default function OrganizePdfPage() {
             </div>
           )}
 
+          </fieldset>
           {isProcessing && (
             <div className="flex items-center justify-center gap-3 py-4 text-sm text-zinc-600 dark:text-zinc-400">
               <Loader2 className="h-5 w-5 animate-spin text-black dark:text-white stroke-[2]" />
@@ -355,10 +343,9 @@ export default function OrganizePdfPage() {
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-zinc-200 dark:border-zinc-800">
+          <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-zinc-200 dark:border-zinc-800">
             <button
-              onClick={handleReset}
-              disabled={isProcessing}
+              onClick={() => isProcessing ? job.current?.abort() : handleReset()}
               className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-2 text-xs font-bold text-black dark:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
             >
               Cancel

@@ -107,7 +107,7 @@ export default function FaqPage() {
         <div className="mt-10 max-w-3xl mx-auto space-y-3">
           {filteredFaqs.length === 0 ? (
             <div className="text-center py-12 text-text-tertiary text-xs">
-              No matching questions found for "{search}".
+              No matching questions found for &quot;{search}&quot;.
             </div>
           ) : (
             filteredFaqs.map((item, idx) => {

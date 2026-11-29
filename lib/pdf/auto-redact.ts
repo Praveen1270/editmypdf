@@ -93,10 +93,16 @@ export async function scanPdfForPii(
         if (!str.trim() || !item.transform) continue;
 
         const tx = item.transform;
-        const x = tx[4];
-        const y = tx[5];
-        const h = Math.abs(item.height || tx[3] || 12);
-        const totalW = Math.max(20, item.width || str.length * h * 0.55);
+        // Glyph widths vary within a text run. Cover the complete run, including rotated text.
+        const angle = Math.atan2(tx[1], tx[0]);
+        const h = Math.hypot(tx[2], tx[3]) || item.height || 12;
+        const w = item.width || str.length * h;
+        const c = Math.cos(angle), s = Math.sin(angle);
+        const points = [[0, -h * 0.4], [w, -h * 0.4], [w, h * 1.1], [0, h * 1.1]];
+        const xs = points.map(([x, y]) => tx[4] + c * x - s * y);
+        const ys = points.map(([x, y]) => tx[5] + s * x + c * y);
+        const rect = { page: p - 1, x: Math.min(...xs) - 1, y: Math.min(...ys) - 1,
+          width: Math.max(...xs) - Math.min(...xs) + 2, height: Math.max(...ys) - Math.min(...ys) + 2 };
 
         const activePatterns = PATTERNS.filter((pat) => enabledCategories.has(pat.category));
         for (const pat of activePatterns) {
@@ -105,21 +111,13 @@ export async function scanPdfForPii(
           while ((m = pat.regex.exec(str)) !== null) {
             const val = m[0].trim();
             if (pat.validate && !pat.validate(val)) continue;
-            const startRatio = str.length > 0 ? m.index / str.length : 0;
-            const widthRatio = str.length > 0 ? Math.max(0.15, val.length / str.length) : 1;
             matches.push({
               id: `pii-${++counter}`,
               category: pat.category,
               label: pat.label,
               value: val,
               page: p - 1,
-              rect: {
-                page: p - 1,
-                x: x + totalW * startRatio,
-                y: y - h * 0.25,
-                width: Math.max(16, totalW * widthRatio),
-                height: h * 1.35,
-              },
+              rect,
             });
           }
         }
@@ -131,21 +129,13 @@ export async function scanPdfForPii(
             if (!m[0].length) { customRegex.lastIndex++; continue; }
             const val = m[0].trim();
             if (!val) continue;
-            const startRatio = str.length > 0 ? m.index / str.length : 0;
-            const widthRatio = str.length > 0 ? Math.max(0.15, val.length / str.length) : 1;
             matches.push({
               id: `pii-${++counter}`,
               category: "custom",
               label: "Custom Match",
               value: val,
               page: p - 1,
-              rect: {
-                page: p - 1,
-                x: x + totalW * startRatio,
-                y: y - h * 0.25,
-                width: Math.max(16, totalW * widthRatio),
-                height: h * 1.35,
-              },
+              rect,
             });
           }
         }

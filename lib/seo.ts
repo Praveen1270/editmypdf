@@ -1,3 +1,4 @@
+import { toolCapability } from "./tool-capabilities";
 import type { Metadata } from "next";
 import { PDF_TOOLS } from "./tools-data";
 import { SITE_CONFIG } from "./site-config";
@@ -118,7 +119,7 @@ const QUERY_FIRST_TITLES: Record<string, string> = {
   "txt-to-pdf": "Convert TXT Text Files to PDF Online Free",
   "text-to-handwriting": "Convert Text to Handwriting PDF Free",
   "handwriting-to-pdf": "Handwriting Notes to PDF: Enhance Photo Scans",
-  "audio-to-pdf": "Transcribe Audio to PDF Locally in Your Browser",
+  "audio-to-pdf": "Transcribe Audio and Export a PDF",
   "pdf-to-images": "Convert PDF to JPG & PNG Images Free",
   "pdf-to-word": "Convert PDF to Word DOCX Online Free",
   "pdf-to-excel": "Convert PDF Tables to Excel XLSX Free",
@@ -128,7 +129,7 @@ const QUERY_FIRST_TITLES: Record<string, string> = {
   "pdf-to-html": "Convert PDF to HTML Web Page Free",
   "pdf-to-epub": "Convert PDF to EPUB Ebook for Kindle & Readers",
   "pdf-to-grayscale": "Convert PDF to Grayscale Black & White Free",
-  "pdf-to-pdfa": "Convert PDF to PDF/A Archival Standard Free",
+  "pdf-to-pdfa": "Prepare PDF Archival Metadata and Output Intent",
   "pdf-to-tiff": "Convert PDF to Multi-Page TIFF Images Free",
   "extract-images": "Extract Embedded Images from PDF Free",
   "pdf-to-audio": "PDF to Audio Converter: Listen Offline Free",
@@ -140,9 +141,9 @@ const QUERY_FIRST_TITLES: Record<string, string> = {
   "auto-redact-pii": "Auto-Redact PII in PDF: Scrub Emails & SSNs",
   "redaction-checker": "PDF Redaction Checker: Audit Unapplied Marks",
   "ocr-pdf": "OCR PDF Online: Make Scanned PDFs Searchable",
-  "chat-with-pdf": "Chat with PDF: Private Browser AI Q&A",
+  "chat-with-pdf": "Chat with PDF Text Using Gemini",
   "ai-summarizer": "Summarize PDF with AI: Extract Key Takeaways",
-  "translate-pdf": "Translate PDF Online: Keep Layout Intact",
+  "translate-pdf": "Translate PDF Text and Download a PDF",
   "compare": "Compare Two PDF Files: Visual & Text Diff",
   "gst-invoice": "GST Invoice Generator: Free Tax PDF Billing",
   "pos-billing": "POS Receipt PDF Generator: Instant Billing",
@@ -171,14 +172,12 @@ export function generateToolMetadataById(toolId: string): Metadata {
     title: fullTitle,
     description: tool.description,
     canonical: tool.href,
-    aiSummary: `${tool.name} runs locally in your browser with zero server uploads. ${tool.description}`,
+    aiSummary: toolCapability(tool.id)?.detail || tool.description,
     keywords: [
       ...tool.keywords,
       "online pdf tool",
       "free pdf utility",
-      "client side pdf",
-      "private pdf editor",
-      "no upload pdf",
+      ...(toolCapability(tool.id)?.external ? [] : ["local PDF processing"]),
     ],
   });
 }

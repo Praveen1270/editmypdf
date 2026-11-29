@@ -108,7 +108,7 @@ export default function PdfToWordPage() {
           onReset={handleReset}
         />
       ) : !file ? (
-        <DropZone
+        <DropZone selectionError={errorMessage}
           accept=".pdf"
           multiple={false}
           title="Drop your PDF here"

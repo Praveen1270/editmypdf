@@ -5,13 +5,13 @@ import {
   CheckCircle2,
   AlertTriangle,
   ShieldCheck,
-  Infinity as InfinityIcon,
-  Sliders,
+  ChevronRight,
   HelpCircle,
 } from "lucide-react";
+import Link from "next/link";
 import { RelatedTools } from "./RelatedTools";
 import { toolCapability } from "@/lib/tool-capabilities";
-import { PDF_TOOLS } from "@/lib/tools-data";
+import { PDF_TOOLS, getMasterCategoryId, MASTER_CATEGORIES } from "@/lib/tools-data";
 
 interface ToolPageLayoutProps {
   toolId: string;
@@ -31,73 +31,26 @@ export function ToolPageLayout({
   const capability = toolCapability(toolId);
   const toolMeta = PDF_TOOLS.find((t) => t.id === toolId);
 
+  const categoryId = toolMeta ? getMasterCategoryId(toolMeta) : undefined;
+  const category = MASTER_CATEGORIES.find(item => item.id === categoryId);
   return (
     <div className="tool-page w-full text-foreground">
-      <div className="mx-auto w-full max-w-[1120px] px-4 sm:px-8 pb-16 pt-4 lg:pt-8">
-        {/* Centered Header (ihatepdf.cv tp-header pattern) */}
-        <header className="tp-header">
-          <h1 className="tp-title">{toolName}</h1>
-          <p className="tp-lead">{description}</p>
+      <div className="mx-auto w-full max-w-[1120px] px-4 pb-16 pt-5 sm:px-8 lg:pt-8">
+        <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-2 text-xs text-muted-foreground">
+          <Link className="underline-offset-4 hover:underline" href="/#tools">All tools</Link>
+          {category && <><ChevronRight aria-hidden className="h-3 w-3" /><span>{category.name}</span></>}
+        </nav>
+        <header className="mb-5 max-w-3xl">
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{toolName}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">{description}</p>
         </header>
-
-        {/* Main Interactive Tool Workspace */}
-        <div className="tool-workspace mx-auto max-w-5xl space-y-8">
-          <div className="rounded-2xl border border-border bg-surface p-4 sm:p-7 surface-card-shadow">
-            {capability && (
-              <div
-                role="note"
-                className="mb-5 rounded-xl border border-border bg-surface-subtle px-4 py-3 text-[13px]"
-              >
-                <span className="font-semibold text-foreground">{capability.label}:</span>{" "}
-                <span className="text-muted-foreground">{capability.detail}</span>
-              </div>
-            )}
-            {children}
+        <section className="tool-workspace min-w-0 rounded-xl border border-border bg-surface" aria-label={toolName + " workspace"}>
+          <div className="flex items-start gap-2 rounded-t-xl border-b border-border bg-surface-subtle px-4 py-3 text-xs leading-relaxed sm:px-6">
+            <ShieldCheck aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <p>{capability ? <><strong>{capability.label}.</strong> {capability.detail}</> : "Your document is processed locally in this browser."}</p>
           </div>
-
-          {/* 3-Column Value Prop Row (matching ihatepdf.cv workspace strip) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div className="rounded-xl border border-border bg-surface p-4">
-              <div className="flex items-center gap-3 mb-2">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-subtle text-primary">
-                  <ShieldCheck className="h-4 w-4" />
-                </span>
-                <h2 className="text-sm font-semibold text-foreground">
-                  {capability?.external ? "Transparent Connection" : "100% Private"}
-                </h2>
-              </div>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                {capability?.external
-                  ? "This connected tool only transmits data when you initiate an external AI or P2P session."
-                  : "Your files never leave your device. Everything runs directly in your browser."}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-border bg-surface p-4">
-              <div className="flex items-center gap-3 mb-2">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-subtle text-primary">
-                  <InfinityIcon className="h-4 w-4" />
-                </span>
-                <h2 className="text-sm font-semibold text-foreground">No Limits</h2>
-              </div>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Free to use with zero watermarks, zero sign-up walls, and no artificial daily caps.
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-border bg-surface p-4">
-              <div className="flex items-center gap-3 mb-2">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-subtle text-primary">
-                  <Sliders className="h-4 w-4" />
-                </span>
-                <h2 className="text-sm font-semibold text-foreground">Full Control</h2>
-              </div>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                Preview documents, adjust pages or quality settings, and verify output before downloading.
-              </p>
-            </div>
-          </div>
-        </div>
+          <div className="min-w-0 break-words p-3 sm:p-6">{children}</div>
+        </section>
 
         {/* Helpful Guide, Capabilities, Limitations & FAQs */}
         {toolMeta && (

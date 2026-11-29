@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Minimize2, Loader2, FileText, Info, ArrowRight } from "lucide-react";
 import { ToolPageLayout } from "@/components/tools/ToolPageLayout";
 import { DropZone } from "@/components/tools/DropZone";
@@ -49,8 +49,13 @@ export default function CompressPdfPage() {
     }
   };
 
+  const request = useRef<AbortController | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
+
   const handleCompress = async () => {
-    if (!file) return;
+    if (!file || request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
     setIsProcessing(true);
     setErrorMessage(null);
 
@@ -58,8 +63,8 @@ export default function CompressPdfPage() {
       if (mode === "level") {
         const res = await compressPDF(file.bytes, preset, (curr, total) => {
           setProgress({ current: curr, total });
-        });
-        setResult(res);
+        }, controller.signal);
+        if (!controller.signal.aborted) setResult(res);
       } else {
         const targetBytes = Math.max(20, targetKb) * 1024;
         const order: CompressionPreset[] = ["low", "recommended", "high"];
@@ -68,7 +73,7 @@ export default function CompressPdfPage() {
         for (const candidate of order) {
           const attempt = await compressPDF(file.bytes, candidate, (curr, total) => {
             setProgress({ current: curr, total });
-          });
+          }, controller.signal);
           if (!best || attempt.compressedSize < best.compressedSize) {
             best = attempt;
           }
@@ -80,11 +85,12 @@ export default function CompressPdfPage() {
             break;
           }
         }
-        if (best) setResult(best);
+        if (best && !controller.signal.aborted) setResult(best);
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || "Failed to compress PDF.");
+      if (!controller.signal.aborted) setErrorMessage(err?.message || "Failed to compress PDF.");
     } finally {
+      request.current = null;
       setIsProcessing(false);
       setProgress(null);
     }
@@ -119,7 +125,7 @@ export default function CompressPdfPage() {
           onReset={handleReset}
         />
       ) : !file ? (
-        <DropZone
+        <DropZone selectionError={errorMessage}
           accept=".pdf"
           multiple={false}
           title="Drop your PDF file here"
@@ -301,6 +307,7 @@ export default function CompressPdfPage() {
                   Compressing locally…{" "}
                   {progress ? `(${progress.current} of ${progress.total})` : ""}
                 </span>
+                <button type="button" className="px-3 underline" onClick={() => request.current?.abort()}>Cancel</button>
               </div>
             )}
 

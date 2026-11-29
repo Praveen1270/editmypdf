@@ -61,7 +61,7 @@ export default function PdfToMarkdownPage() {
           </div>
         </div>
       ) : !file ? (
-        <DropZone accept=".pdf" multiple={false} title="Drop your PDF here" subtitle="or browse to convert" onFilesSelected={handleFile} />
+        <DropZone selectionError={errorMessage} accept=".pdf" multiple={false} title="Drop your PDF here" subtitle="or browse to convert" onFilesSelected={handleFile} />
       ) : (
         <div className="space-y-6">
           <div className="flex items-center gap-3 border-b border-border pb-4">

@@ -233,7 +233,7 @@ export default function SplitPdfPage() {
           onReset={handleReset}
         />
       ) : !file ? (
-        <DropZone
+        <DropZone selectionError={errorMessage}
           accept=".pdf"
           multiple={false}
           title="Drop your PDF file here"

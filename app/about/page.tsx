@@ -8,7 +8,7 @@ import { generatePageMetadata } from "@/lib/seo";
 export const metadata: Metadata = generatePageMetadata({
   title: "About EditMyPDF: Privacy-First Browser PDF Tools",
   description:
-    "Learn how EditMyPDF processes PDFs locally in your browser across 73 free tools with zero file uploads, accounts, or watermarks.",
+    "Learn how EditMyPDF processes PDFs locally in your browser and how optional online features work.",
   canonical: "/about",
   keywords: ["about editmypdf", "privacy pdf tools", "offline pdf philosophy"],
 });
@@ -25,7 +25,7 @@ export default function AboutPage() {
             About EditMyPDF
           </h1>
           <p className="mt-3 text-base text-text-secondary">
-            EditMyPDF runs {MAIN_PDF_TOOLS.length} browser-powered PDF tools locally on your CPU with zero server uploads, zero sign-ups, and zero watermarks.
+            EditMyPDF offers {MAIN_PDF_TOOLS.length} primary tools. Core PDF operations run on your device. Optional connected features identify the service they use.
           </p>
           <div className="mt-4">
             <PrivacyBadge />

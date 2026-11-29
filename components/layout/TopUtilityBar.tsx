@@ -65,22 +65,15 @@ export function TopUtilityBar({ onOpenMobileMenu, onOpenSearch }: TopUtilityBarP
       <Link
         href="/"
         aria-label="Go to dashboard"
-        className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-primary text-primary-foreground sm:hidden"
+        className="flex h-8 w-8 items-center justify-center rounded-[9px] sm:hidden"
       >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="h-4 w-4"
-          aria-hidden="true"
-        >
-          <path d="M12 2L2 7l10 5 10-5-10-5z" />
-          <path d="M2 17l10 5 10-5" />
-          <path d="M2 12l10 5 10-5" />
-        </svg>
+        <img
+          src="/logo.png?v=4"
+          alt=""
+          width={32}
+          height={32}
+          className="h-8 w-8 shrink-0 object-contain"
+        />
       </Link>
 
       {/* Desktop / Tablet Breadcrumb */}

@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { RotateCw, Check, Loader2 } from "lucide-react";
-import { renderAllThumbnails } from "@/lib/pdf/pdf-loader";
+import { usePageThumbnails, PREVIEW_BATCH } from "./usePageThumbnails";
+import { PageBatchNav } from "./PageBatchNav";
 
 interface PageThumbnailGridProps {
   pdfBytes: Uint8Array;
@@ -25,37 +26,18 @@ export function PageThumbnailGrid({
   selectable = false,
   rotatable = false,
 }: PageThumbnailGridProps) {
-  const [thumbnails, setThumbnails] = useState<Record<number, string>>({});
-
-  useEffect(() => {
-    if (!pdfBytes) {
-      setThumbnails({});
-      return;
-    }
-
-    let isCancelled = false;
-
-    renderAllThumbnails(
-      pdfBytes,
-      0.4,
-      (pageIdx, dataUrl) => {
-        if (!isCancelled) {
-          setThumbnails((prev) => ({ ...prev, [pageIdx]: dataUrl }));
-        }
-      },
-      () => isCancelled
-    ).catch((err) => {
-      console.error("Error generating thumbnails in grid:", err);
-    });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [pdfBytes]);
+  const [offset, setOffset] = useState(0);
+  useEffect(() => setOffset(0), [pdfBytes]);
+  const start = Math.min(offset, Math.max(0, Math.floor((pageCount - 1) / PREVIEW_BATCH) * PREVIEW_BATCH));
+  const indices = Array.from({ length: Math.min(PREVIEW_BATCH, pageCount - start) }, (_, i) => start + i);
+  const { images: thumbnails, error } = usePageThumbnails(pdfBytes, indices);
 
   return (
+    <div>
+    <PageBatchNav start={start} count={pageCount} change={setOffset} />
+    {error && <p role="alert" className="mb-2 text-sm text-muted-foreground">{error}</p>}
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-      {Array.from({ length: pageCount }).map((_, pageIdx) => (
+      {indices.map(pageIdx => (
         <ThumbnailItem
           key={pageIdx}
           pageIndex={pageIdx}
@@ -68,6 +50,7 @@ export function PageThumbnailGrid({
           rotatable={rotatable}
         />
       ))}
+    </div>
     </div>
   );
 }
@@ -93,7 +76,6 @@ function ThumbnailItem({
 }) {
   return (
     <div
-      onClick={selectable && onToggleSelect ? onToggleSelect : undefined}
       className={`group relative flex flex-col items-center rounded-xl border p-2 transition-all duration-150 ${
         selectable ? "cursor-pointer" : ""
       } ${
@@ -125,7 +107,8 @@ function ThumbnailItem({
         )}
 
         {selectable && (
-          <div
+          <button type="button" onClick={onToggleSelect} aria-pressed={isSelected} aria-label={`Select page ${pageIndex + 1}`} className="absolute inset-0 rounded-lg focus-visible:ring-2 focus-visible:ring-ring">
+          <span
             className={`absolute top-2 left-2 flex h-5 w-5 items-center justify-center rounded-full border text-white transition-colors ${
               isSelected
                 ? "border-primary bg-primary text-primary-foreground"
@@ -133,7 +116,8 @@ function ThumbnailItem({
             }`}
           >
             {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
-          </div>
+          </span>
+          </button>
         )}
 
         {rotatable && onRotate && (

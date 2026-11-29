@@ -7,7 +7,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
   const a = document.createElement("a");
   a.style.display = "none";
   a.href = url;
-  a.download = filename;
+  a.download = filename.replace(/[<>:"/\\|?*\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "_").trim() || "download";
   document.body.appendChild(a);
   a.click();
   

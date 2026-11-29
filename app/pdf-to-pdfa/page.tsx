@@ -46,7 +46,7 @@ export default function PdfToPdfaPage() {
       });
       setResult(res);
     } catch (err: any) {
-      setErrorMessage(err?.message || "Failed to convert to PDF/A-1b.");
+      setErrorMessage(err?.message || "Could not prepare archival PDF.");
     } finally {
       setIsProcessing(false);
       setProgress(null);
@@ -55,7 +55,7 @@ export default function PdfToPdfaPage() {
 
   const handleDownload = (customName?: string) => {
     if (!result || !file) return;
-    downloadBytes(result.bytes, customName || file.name.replace(/\.pdf$/i, "") + "-pdfa.pdf", "application/pdf");
+    downloadBytes(result.bytes, customName || file.name.replace(/\.pdf$/i, "") + "-archival.pdf", "application/pdf");
   };
 
   const handleReset = () => {
@@ -67,8 +67,8 @@ export default function PdfToPdfaPage() {
   return (
     <ToolPageLayout
       toolId="pdf-to-pdfa"
-      toolName="PDF to PDF/A"
-      description="Convert a PDF to archival PDF/A-1b with embedded sRGB OutputIntent, XMP pdfaid metadata, and structural conformance checks."
+      toolName="Prepare PDF for archiving"
+      description="Add archival metadata and an sRGB output intent. Validate the downloaded PDF independently before archival submission."
     >
       {errorMessage && (
         <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-destructive/20 bg-destructive/10 p-3.5 text-xs text-destructive">
@@ -91,7 +91,7 @@ export default function PdfToPdfaPage() {
                     : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
                 }`}
               >
-                {result.allPassed ? "4/4 Checks Passed" : "Review Warnings"}
+                {result.allPassed ? "Structural checks passed" : "Review Warnings"}
               </span>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -115,16 +115,16 @@ export default function PdfToPdfaPage() {
           </div>
 
           <ResultCard
-            filename={file.name.replace(/\.pdf$/i, "") + "-pdfa.pdf"}
+            filename={file.name.replace(/\.pdf$/i, "") + "-archival.pdf"}
             filesize={result.bytes.byteLength}
             pdfBytes={result.bytes}
-            notes={`Converted using ${result.mode === "archival-raster" ? "Archival Rasterized" : "Vector Sanitized"} PDF/A-1b pipeline.`}
+            notes="Archive preparation complete. Independent PDF/A validation is required."
             onDownload={handleDownload}
             onReset={handleReset}
           />
         </div>
       ) : !file ? (
-        <DropZone
+        <DropZone selectionError={errorMessage}
           accept=".pdf"
           multiple={false}
           title="Drop your PDF to archive"
@@ -218,13 +218,13 @@ export default function PdfToPdfaPage() {
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
                 <span>
-                  Converting to PDF/A-1b{progress ? ` (${progress.current}/${progress.total})` : "…"}
+                  Preparing archival PDF{progress ? ` (${progress.current}/${progress.total})` : "…"}
                 </span>
               </>
             ) : (
               <>
                 <Archive className="h-4 w-4" />
-                <span>Convert to PDF/A-1b</span>
+                <span>Prepare archival PDF</span>
               </>
             )}
           </button>

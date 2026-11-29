@@ -4,7 +4,7 @@ export interface RedactRect { page: number; x: number; y: number; width: number;
 export interface RedactOptions { rects?: RedactRect[]; searchTerms?: string[]; useRegex?: boolean; mode?: "safe" | "precise"; }
 export interface RedactResult { bytes: Uint8Array; redactedCount: number; verified: boolean; remainingMatches: string[]; }
 
-/** Affected pages are rebuilt from pixels so no original text, annotations or image data survive. */
+/** Rebuild every page from pixels so resources shared with other pages cannot retain the original content. */
 export async function redactPdf(pdfBytes: Uint8Array, options: RedactOptions, onProgress?: (current: number,total: number)=>void): Promise<RedactResult> {
   const { rects=[], searchTerms=[], useRegex=false }=options;
   const terms=searchTerms.filter(t=>t.trim());
@@ -25,14 +25,14 @@ export async function redactPdf(pdfBytes: Uint8Array, options: RedactOptions, on
         const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);all.push({page:p-1,x:Math.min(...xs)-1,y:Math.min(...ys)-1,width:Math.max(...xs)-Math.min(...xs)+2,height:Math.max(...ys)-Math.min(...ys)+2});}
     }
     const groups=new Map<number,RedactRect[]>();for(const r of all){if(!groups.has(r.page))groups.set(r.page,[]);groups.get(r.page)!.push(r);}
-    const original=await PDFDocument.load(pdfBytes),out=await PDFDocument.create();
+    if (!all.length) throw new Error("No regions matched. Adjust the search or add a redaction box.");
+    const out=await PDFDocument.create();
     for(let i=0;i<src.numPages;i++){
-      const boxes=groups.get(i);
-      if(!boxes?.length){const [page]=await out.copyPages(original,[i]);out.addPage(page);}
-      else{
-        const page=await src.getPage(i+1),vp=page.getViewport({scale:2.5}),size=page.getViewport({scale:1}),canvas=document.createElement("canvas");
+      const boxes=groups.get(i) ?? [];
+      {
+        const page=await src.getPage(i+1),vp=page.getViewport({scale:options.mode === "precise" ? 3 : 2}),size=page.getViewport({scale:1}),canvas=document.createElement("canvas");
+        if(vp.width * vp.height > 16_000_000 || Math.max(vp.width, vp.height) > 16384)throw new Error("This page is too large to redact safely. Resize it first.");
         canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
-        if(canvas.width*canvas.height>64_000_000)throw new Error("This page is too large to redact safely. Resize it first.");
         try{
           const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Canvas unavailable");
           await page.render({canvasContext:ctx,viewport:vp,background:"white"}).promise;

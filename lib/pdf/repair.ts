@@ -22,11 +22,19 @@ export async function repairPdf(
   pdfBytes: Uint8Array,
   onProgress?: (msg: string) => void
 ): Promise<RepairResult> {
+  // An encrypted source needs authorized decryption before any trailer reconstruction.
+  let source: PDFDocument | undefined;
+  try { source = await PDFDocument.load(pdfBytes, { ignoreEncryption: true, updateMetadata: false }); }
+  catch { /* A damaged page tree may still be recoverable below. */ }
+  if (source?.isEncrypted || (!source && /\/Encrypt\b/.test(binaryString(pdfBytes)))) {
+    throw new Error("Unlock this PDF with its password before repairing it.");
+  }
   // Strategy 1: lenient reload with pdf-lib and re-save
   try {
     onProgress?.("Trying lenient reload...");
-    const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
-    const bytes = await doc.save({ useObjectStreams: true });
+    if (!source?.getPageCount()) throw new Error("No readable page tree.");
+    const doc = source;
+    const bytes = await doc.save({ useObjectStreams: true, addDefaultPage: false });
     if (await opensCleanly(bytes)) {
       return { bytes, strategy: "Lenient reload", pagesRecovered: doc.getPageCount() };
     }
@@ -39,7 +47,7 @@ export async function repairPdf(
     onProgress?.("Rebuilding cross-reference table...");
     const bytes = rebuildXref(pdfBytes);
     if (bytes && (await opensCleanly(bytes))) {
-      const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      const doc = await PDFDocument.load(bytes);
       return { bytes, strategy: "Rebuilt cross-reference table", pagesRecovered: doc.getPageCount() };
     }
   } catch (e) {
@@ -51,7 +59,7 @@ export async function repairPdf(
     onProgress?.("Repairing truncated file...");
     const bytes = repairTruncated(pdfBytes);
     if (bytes && (await opensCleanly(bytes))) {
-      const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      const doc = await PDFDocument.load(bytes);
       return { bytes, strategy: "Truncated file repair", pagesRecovered: doc.getPageCount() };
     }
   } catch (e) {
@@ -63,7 +71,7 @@ export async function repairPdf(
     onProgress?.("Rebuilding page tree...");
     const bytes = rebuildPageTree(pdfBytes);
     if (bytes && (await opensCleanly(bytes))) {
-      const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      const doc = await PDFDocument.load(bytes);
       return { bytes, strategy: "Rebuilt page tree", pagesRecovered: doc.getPageCount() };
     }
   } catch (e) {
@@ -89,9 +97,15 @@ async function opensCleanly(bytes: Uint8Array): Promise<boolean> {
     const pdfjs = await getPdfJs();
     const task = pdfjs.getDocument({ data: bytes.slice() });
     const doc = await task.promise;
-    const n = doc.numPages;
-    await doc.destroy();
-    return n > 0;
+    try {
+      if (!doc.numPages) return false;
+      for (let p = 1; p <= doc.numPages; p++) {
+        const page = await doc.getPage(p);
+        await page.getOperatorList();
+        page.cleanup();
+      }
+      return true;
+    } finally { await doc.destroy(); }
   } catch {
     return false;
   }
@@ -124,20 +138,20 @@ function rebuildXref(input: Uint8Array): Uint8Array | null {
   }
   if (!root) return null;
 
-  const maxObj = Math.max(...offsets.map((o) => o.num));
+  // Write only occupied xref subsections. Sparse object numbers need no filler allocation.
+  const entries = new Map(offsets.map(object => [object.num, object]));
+  const sorted = Array.from(entries.values()).filter(object => object.num > 0).sort((a, b) => a.num - b.num);
+  if (!sorted.length || sorted.some(o => !Number.isSafeInteger(o.num) || o.num > 2147483647 || o.gen > 65535)) return null;
+  const maxObj = sorted[sorted.length - 1].num;
   const xrefOffset = text.length + 1;
-  // Build xref table
-  let xref = "xref\n";
-  xref += `0 ${maxObj + 1}\n`;
-  xref += "0000000000 65535 f \n";
-  const byNum = new Map<number, number>();
-  for (const o of offsets) byNum.set(o.num, o.off);
-  for (let i = 1; i <= maxObj; i++) {
-    const off = byNum.get(i);
-    if (off !== undefined) {
-      xref += String(off).padStart(10, "0") + " 00000 n \n";
-    } else {
-      xref += "0000000000 65535 f \n";
+  let xref = "xref\n0 1\n0000000000 65535 f \n";
+  for (let i = 0; i < sorted.length;) {
+    let end = i + 1;
+    while (end < sorted.length && sorted[end].num === sorted[end - 1].num + 1) end++;
+    xref += sorted[i].num + " " + (end - i) + "\n";
+    for (; i < end; i++) {
+      const object = sorted[i];
+      xref += String(object.off).padStart(10, "0") + " " + String(object.gen).padStart(5, "0") + " n \n";
     }
   }
   const trailer = `trailer\n<< /Size ${maxObj + 1} /Root ${root} >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
@@ -234,11 +248,12 @@ async function salvagePages(input: Uint8Array): Promise<{ bytes: Uint8Array; cou
   const totalPages = srcDoc.numPages;
   const outDoc = await PDFDocument.create();
   let count = 0;
+  const canvas = document.createElement("canvas");
   for (let i = 1; i <= totalPages; i++) {
     try {
       const page = await srcDoc.getPage(i);
       const viewport = page.getViewport({ scale: 2 });
-      const canvas = document.createElement("canvas");
+      if (viewport.width * viewport.height > 16_000_000 || Math.max(viewport.width, viewport.height) > 16384) continue;
       canvas.width = Math.floor(viewport.width);
       canvas.height = Math.floor(viewport.height);
       const ctx = canvas.getContext("2d");
@@ -254,8 +269,8 @@ async function salvagePages(input: Uint8Array): Promise<{ bytes: Uint8Array; cou
       outPage.drawImage(img, { x: 0, y: 0, width: unscaled.width, height: unscaled.height });
       count++;
     } catch {
-      /* skip page */
-    }
+      /* Continue salvaging other pages. */
+    } finally { canvas.width = canvas.height = 0; }
   }
   await srcDoc.destroy();
   if (count === 0) throw new Error("No pages recoverable");

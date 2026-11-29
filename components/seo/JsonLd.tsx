@@ -23,7 +23,7 @@ export function ToolJsonLd({ toolId }: ToolJsonLdProps) {
       "description": tool.description,
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "All modern web browsers",
-      "browserRequirements": "Requires JavaScript and WebAssembly support",
+      "browserRequirements": tool.browserCompatibility,
       "offers": {
         "@type": "Offer",
         "price": "0",
@@ -46,7 +46,7 @@ export function ToolJsonLd({ toolId }: ToolJsonLdProps) {
           "@type": "ListItem",
           "position": 2,
           "name": tool.categoryName,
-          "item": `${baseUrl}/#${tool.category}`,
+          "item": `${baseUrl}/#tools-${tool.sidebarCategory}`,
         },
         {
           "@type": "ListItem",

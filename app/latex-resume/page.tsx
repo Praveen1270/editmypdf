@@ -545,14 +545,14 @@ export default function LatexResumePage() {
     document.body.appendChild(iframe);
 
     const doc = iframe.contentWindow?.document;
-    if (!doc) return;
+    if (!doc) { iframe.remove(); return; }
 
     doc.open();
     doc.write(`
       <!DOCTYPE html>
       <html>
         <head>
-          <title>${data.name || "Resume"} - Resume</title>
+          <title>${esc(data.name || "Resume")} - Resume</title>
           <style>
             @page {
               size: A4 portrait;

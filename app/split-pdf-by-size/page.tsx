@@ -97,7 +97,7 @@ export default function SplitPdfBySizePage() {
           />
         </div>
       ) : !file ? (
-        <DropZone
+        <DropZone selectionError={errorMessage}
           accept=".pdf"
           multiple={false}
           title="Drop a large PDF to split by size"

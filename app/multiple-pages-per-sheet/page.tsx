@@ -92,7 +92,7 @@ export default function MultiplePagesPerSheetPage() {
           onReset={reset}
         />
       ) : !file ? (
-        <DropZone
+        <DropZone selectionError={errorMessage}
           accept=".pdf"
           multiple={false}
           title="Select PDF File"

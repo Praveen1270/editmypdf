@@ -7,25 +7,17 @@
   <img src="https://www.tinyshelf.co/badge/tinyshelf-badge-dark-f4d1216a.svg" alt="Featured on TinyShelf" width="216" height="64" />
 </a>
 
-**EditMyPDF** is a modern, lightweight, privacy-first PDF utility website providing 21 useful tools in one place.
+**EditMyPDF** has 73 primary tools and 84 catalog entries across 80 tool paths. The directory includes workflow shortcuts and specialized utilities. [Tool coverage](docs/tool-coverage.md).
 
-## Core Principle: Files Never Leave Your Device
+## Document processing
 
-All PDF processing occurs **100% locally in your browser** using WebAssembly, HTML5 Canvas, Web Crypto API, and client-side JavaScript (`pdf-lib`, `pdfjs-dist`, `@pdfsmaller/pdf-encrypt`, `@pdfsmaller/pdf-decrypt`).
+Core PDF operations run on the device. Optional translation, AI, speech and peer sharing have separate network requirements. The browser can store an active document and local business records. The architecture report describes these boundaries and the existing analytics integrations. [Architecture](docs/architecture.md).
 
-- **No Uploads**: Documents are never sent to a server, cloud storage, external API, or third-party processing service.
-- **Offline Capable**: All utilities work offline once loaded; WebAssembly workers are self-hosted on origin.
-- **No Accounts**: Zero registration, no tracking cookies, no telemetry on documents.
-- **Volatile Memory**: Files reside only in temporary browser RAM and are immediately dereferenced for garbage collection upon resetting.
-- **Verifiable**: Open browser DevTools Network tab (F12) to verify 0 upload requests.
-
----
-
-## The 21 PDF Tools
+## Selected PDF tools
 
 | Tool | Route | Capabilities |
 |------|-------|--------------|
-| **★ Edit PDF** *(Flagship visual editor)* | `/edit-pdf` | Full Sejda-style editor: edit text in place with matched fonts, whiteout, sign, highlight, images, links, shapes and form fields. |
+| **★ Edit PDF** *(Flagship visual editor)* | `/edit-pdf` | Visual PDF editor with text overlays and font matching, whiteout, sign, highlight, images, links, shapes and form fields. |
 | **1. Merge PDF** | `/merge-pdf` | Combine multiple PDF files into one with custom page order and reordering controls. |
 | **2. Split PDF** | `/split-pdf` | Extract custom page ranges (`1-3, 5`), extract to a single PDF, or split all pages into a ZIP archive. |
 | **3. Organize PDF Pages** | `/organize-pdf` | Visual thumbnail grid to reorder, duplicate, delete, and rotate individual pages. |
@@ -58,8 +50,8 @@ All PDF processing occurs **100% locally in your browser** using WebAssembly, HT
 - **Cookie & Storage Policy**: `/cookie-policy` (Zero tracking cookies, volatile RAM disclosures)
 - **FAQ**: `/faq` (Searchable accordion covering privacy, limits, encryption, compatibility)
 - **How It Works**: `/how-it-works` (Architecture breakdown and DevTools verification instructions)
-- **Security Architecture**: `/security` (AES-256 Web Crypto standards, memory wiping, dependency governance)
-- **Accessibility Statement**: `/accessibility` (WCAG 2.1 AA conformance, keyboard navigation)
+- **Security Architecture**: `/security` (PDF protection, password handling and dependency governance)
+- **Accessibility Statement**: `/accessibility` (accessibility information and keyboard navigation)
 - **Dynamic XML Sitemap & Robots**: `/sitemap.xml`, `/robots.txt`
 
 ---

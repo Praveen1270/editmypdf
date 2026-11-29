@@ -1,21 +1,16 @@
-"use client";
-
-import React from "react";
 import { HomeHero } from "./HomeHero";
+import { PopularToolsSection } from "./PopularToolsSection";
 import { ToolDirectory } from "./ToolDirectory";
 import { PrivacySecuritySection } from "./PrivacySecuritySection";
 import { FaqSection } from "./FaqSection";
+import styles from "./catalog.module.css";
 
 export function HomeClient() {
-  return (
-    <div className="mx-auto w-full max-w-[1120px] px-4 sm:px-8 py-6 sm:py-10">
-      <HomeHero />
-
-      <ToolDirectory />
-
-      <PrivacySecuritySection />
-
-      <FaqSection />
-    </div>
-  );
+  return <div className={styles.container}>
+    <HomeHero />
+    <PopularToolsSection />
+    <ToolDirectory />
+    <PrivacySecuritySection />
+    <FaqSection />
+  </div>;
 }

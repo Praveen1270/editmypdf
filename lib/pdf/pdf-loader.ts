@@ -68,6 +68,9 @@ export async function renderPageToCanvas(
     const page = await doc.getPage(pageNumber);
 
     const viewport = page.getViewport({ scale });
+    if (viewport.width * viewport.height > 16000000 || Math.max(viewport.width, viewport.height) > 16384) {
+      throw new Error("This page exceeds the browser canvas limit at the selected resolution.");
+    }
     canvas.width = viewport.width;
     canvas.height = viewport.height;
 
@@ -102,6 +105,7 @@ export async function renderPageToImageBlob(
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
+        canvas.width = canvas.height = 0;
         if (blob) resolve(blob);
         else reject(new Error("Canvas toBlob failed"));
       },
@@ -111,40 +115,5 @@ export async function renderPageToImageBlob(
   });
 }
 
-
-export async function renderAllThumbnails(
-  bytes: Uint8Array,
-  scale: number = 0.45,
-  onThumbnail?: (pageIndex: number, dataUrl: string) => void,
-  isCancelled?: () => boolean
-): Promise<string[]> {
-  const pdfjs = await getPdfjs();
-  const loadingTask = pdfjs.getDocument({ data: bytes.slice() });
-  const doc = await loadingTask.promise;
-  const urls: string[] = [];
-
-  try {
-    for (let i = 0; i < doc.numPages; i++) {
-      if (isCancelled && isCancelled()) break;
-      const page = await doc.getPage(i + 1);
-      const viewport = page.getViewport({ scale });
-      const canvas = document.createElement("canvas");
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        await page.render({ canvasContext: ctx, viewport }).promise;
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-        urls[i] = dataUrl;
-        if (onThumbnail) {
-          onThumbnail(i, dataUrl);
-        }
-      }
-    }
-    return urls;
-  } finally {
-    await doc.destroy();
-  }
-}
 
 export const renderPdfPageToCanvas = renderPageToCanvas;

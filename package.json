@@ -11,7 +11,9 @@
     "audit:reference": "npx tsx scripts/reference-inventory.mts",
     "test:edit-pdf": "node scripts/make-edit-pdf-test-pdfs.mjs && npx tsx tests/verify-edit-pdf.mjs && npx tsx tests/verify-editor-fonts.mjs",
     "test:markdown": "npx tsx tests/verify-markdown-coverage.mjs",
-    "lint": "next lint"
+    "lint": "eslint --ext .js,.jsx,.ts,.tsx app components lib middleware.ts next.config.ts",
+    "test:browser": "playwright test",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
@@ -20,18 +22,16 @@
     "@pdf-lib/fontkit": "^1.1.1",
     "@pdfsmaller/pdf-decrypt": "^1.0.1",
     "@pdfsmaller/pdf-encrypt": "^1.2.0",
-    "@tiptap/extension-underline": "^3.32.0",
     "@tiptap/react": "^3.32.0",
     "@tiptap/starter-kit": "^3.32.0",
     "@vercel/analytics": "^2.0.1",
     "clsx": "^2.1.1",
     "docx": "^9.12.0",
-    "highlight.js": "^11.12.0",
     "jszip": "^3.10.2",
     "lucide-react": "^1.55.0",
     "mammoth": "^1.13.0",
     "markdown-it": "^15.0.3",
-    "next": "^15.1.4",
+    "next": "^15.5.29",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "4.10.38",
     "peerjs": "^1.5.5",
@@ -41,15 +41,27 @@
     "regenerator-runtime": "^0.14.1",
     "tailwind-merge": "^3.0.2",
     "tesseract.js": "^7.0.0",
-    "xlsx": "^0.18.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/node": "^22.10.7",
     "@types/react": "^19.0.7",
     "@types/react-dom": "^19.0.3",
     "autoprefixer": "^10.4.20",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "^15.5.29",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.3"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.34"
+    },
+    "pptxgenjs": {
+      "image-size": "2.2.0"
+    }
   }
 }

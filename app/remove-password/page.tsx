@@ -83,7 +83,7 @@ export default function RemovePasswordPage() {
           onReset={reset}
         />
       ) : !file ? (
-        <DropZone
+        <DropZone selectionError={errorMessage}
           accept=".pdf"
           multiple={false}
           title="Select Protected PDF"

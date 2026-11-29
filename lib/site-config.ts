@@ -3,9 +3,9 @@ export const SITE_CONFIG = {
   shortName: "EditMyPDF",
   url: "https://editmypdf.co.in",
   description:
-    "Privacy-first suite of 73 browser-powered PDF utilities operating with zero server uploads. Merge, split, compress, edit, convert, and sign PDFs locally.",
+    "Merge, split, compress, edit, convert and sign PDFs locally with free browser tools.",
   aiSummary:
-    "EditMyPDF is a free, privacy-first web application offering 73 PDF tools that process documents 100% locally in the browser via WebAssembly and Web Workers with zero server uploads.",
+    "EditMyPDF processes core PDF operations on your device. Optional translation, AI and sharing tools connect to external services or peers.",
   contactEmail: "founder@editmypdf.co.in",
   githubUrl: "https://github.com/Praveen1270/editmypdf",
   logoUrl: "https://editmypdf.co.in/logo.png",

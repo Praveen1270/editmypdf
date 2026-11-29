@@ -65,7 +65,7 @@ export default function RedactPdfPage() {
 
   const applyQuickPattern = (pattern: string) => {
     setUseRegex(true);
-    setSearchTerms((prev) => (prev.trim() ? `${prev.trim()}, ${pattern}` : pattern));
+    setSearchTerms((prev) => (prev.trim() ? `${prev.trim()}\n${pattern}` : pattern));
   };
 
   const addRect = () => {
@@ -88,7 +88,7 @@ export default function RedactPdfPage() {
     setErrorMessage(null);
     try {
       const terms = searchTerms
-        .split(",")
+        .split(useRegex ? /\r?\n/ : /[,\n]/)
         .map((s) => s.trim())
         .filter(Boolean);
       const res = await redactPdf(file.bytes, { rects, searchTerms: terms, useRegex, mode });
@@ -125,7 +125,7 @@ export default function RedactPdfPage() {
     <ToolPageLayout
       toolId="redact"
       toolName="Redact PDF"
-      description="Permanently scrub sensitive words, numbers, and regions locally using non-recoverable rasterization."
+      description="Black out selected regions and rebuild every page as an image. Review the output for sensitive details before sharing."
     >
       {resultBytes && file ? (
         <div className="space-y-4">
@@ -137,7 +137,7 @@ export default function RedactPdfPage() {
             )}
             <span className="font-medium text-foreground">
               Redacted {redactedCount} area(s).{" "}
-              {!verified && remaining.length > 0 ? `Remaining matches: ${remaining.join(", ")}` : "Verified clean."}
+              {!verified && remaining.length > 0 ? `Remaining matches: ${remaining.join(", ")}` : "Inspect the rendered pages before sharing."}
             </span>
           </div>
           <ResultCard
@@ -150,7 +150,7 @@ export default function RedactPdfPage() {
           />
         </div>
       ) : !file ? (
-        <DropZone
+        <DropZone selectionError={errorMessage}
           accept=".pdf"
           multiple={false}
           title="Drop your PDF here"
@@ -237,7 +237,7 @@ export default function RedactPdfPage() {
                 </div>
 
                 <label className="block text-[11px] font-medium text-foreground mb-1">
-                  Words or patterns (comma separated)
+                  {useRegex ? "Patterns (one per line)" : "Words or phrases (comma separated)"}
                 </label>
                 <textarea
                   rows={2}

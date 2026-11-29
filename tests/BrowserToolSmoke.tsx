@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { PDFDocument, PDFName, PDFString, degrees } from "pdf-lib";
+import { PDFDocument, PDFName, PDFString, degrees, rgb } from "pdf-lib";
 import JSZip from "jszip";
 import * as XLSX from "xlsx";
 import { mergePDFs } from "@/lib/pdf/merge";
@@ -105,13 +105,46 @@ export default function BrowserToolSmoke() {
       const workbook=XLSX.utils.book_new();XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet([["Name","Amount"],["Sample",100]]),"Data");
       let encrypted: Uint8Array;
       await test("merge",async()=>{await pdf(await mergePDFs([{name:"a.pdf",bytes:base},{name:"b.pdf",bytes:base}]),4);});
-      await test("split",async()=>{await pdf((await splitPDF(base,"sample.pdf","extract-single","2")).bytes,1);});
+      await test("split", async () => {
+        const marked = await PDFDocument.load(base);
+        marked.getPages().forEach((page, index) => page.drawText(`Marker ${index + 1}`, { x: 25, y: 200 }));
+        const result = await splitPDF(await marked.save(), "sample.pdf", "extract-single", "2");
+        await pdf(result.bytes, 1);
+        const { fullText } = await extractTextFromPdf(result.bytes);
+        check(fullText.includes("Marker 2") && !fullText.includes("Marker 1"), "Wrong page extracted");
+      });
       await test("organize",async()=>{await pdf(await organizePdf(base,[{id:"b",originalIndex:1,rotation:90},{id:"a",originalIndex:0,rotation:0}]),2);});
       await test("rotate",async()=>{const d=await pdf(await rotatePdf(base,[90,180]));check(d.getPage(0).getRotation().angle===90,"Rotation missing");});
       await test("extract",async()=>{await pdf((await extractPdfPages(base,"sample.pdf",[1])).bytes,1);});
       await test("remove-pages",async()=>{await pdf(await removePdfPages(base,[0]),1);});
-      await test("compress",async()=>{for(const preset of ["low","recommended","high"] as const)await pdf((await compressPDF(base,preset)).bytes,2);});
-      await test("protect",async()=>{encrypted=await protectPDF(base,"qa-password");check(encrypted.length>0,"No encrypted output");});
+      await test("compress", async () => {
+        const loose = await source.save({ useObjectStreams: false });
+        const compact = await compressPDF(loose, "low");
+        check(compact.bytes.length < loose.length, "Uncompressed fixture did not become smaller");
+        const before = document.createElement("canvas");
+        const after = document.createElement("canvas");
+        try {
+          await renderPageToCanvas(loose, 1, before, 1);
+          await renderPageToCanvas(compact.bytes, 1, after, 1);
+          check(before.toDataURL() === after.toDataURL(), "Lossless compression changed rendered pixels");
+        } finally {
+          before.width = after.width = 0;
+        }
+        for (const preset of ["recommended", "high"] as const) {
+          const result = await compressPDF(base, preset);
+          await pdf(result.bytes, 2);
+          check(result.bytes.length <= base.length, "Result grew");
+        }
+      });
+      await test("protect", async () => {
+        encrypted = await protectPDF(base, "qa-password");
+        let opensWithoutPassword = true;
+        try { await PDFDocument.load(encrypted); } catch { opensWithoutPassword = false; }
+        check(!opensWithoutPassword, "Encrypted output opens without a password");
+        let acceptsWrongPassword = true;
+        try { await unlockPDF(encrypted, "incorrect"); } catch { acceptsWrongPassword = false; }
+        check(!acceptsWrongPassword, "Decryption accepted a wrong password");
+      });
       await test("unlock",async()=>{await pdf(await unlockPDF(encrypted!,"qa-password"),2);});
       await test("page-numbers",async()=>{const b=await addPageNumbers(base,{position:"bottom",alignment:"center",skipFirstPage:false,startNumber:1,format:"Page {n} of {total}",fontSize:12,margin:24});check((await extractTextFromPdf(b)).fullText.includes("Page"),"Numbers missing");});
       await test("watermark",async()=>{const b=await addWatermark(base,{text:"QA WATERMARK",opacity:.5,fontSize:24,rotation:0,colorHex:"#444444",preset:"center",allPages:true});check((await extractTextFromPdf(b)).fullText.includes("QA WATERMARK"),"Watermark missing");});
@@ -154,7 +187,6 @@ export default function BrowserToolSmoke() {
       await test("gst-invoice",async()=>{const r=await generateInvoicePdf({id:"qa",number:"QA-1",date:"2026-11-14",seller:{name:"Sample Shop",address:"Test address",gstin:"",state:"36"},buyer:{name:"Sample Buyer",address:"Test",state:"36"},items:[{description:"Sample",hsn:"",qty:1,unit:"pcs",rate:100,discount:0,gstRate:18}]});await pdf(r.bytes);check(r.totals.grandTotal===118,"Invoice total mismatch");});
       await test("pos-billing",async()=>{await pdf(await generateReceiptPdf({id:"qa",number:"QA-1",date:"2026-11-14",lines:[{name:"Sample",sku:"Q",qty:1,rate:100,gstRate:18,discount:0}],subtotal:100,tax:18,total:118,payment:"cash",paid:118,change:0},"QA Shop"));});
       await test("edit-pdf",async()=>{const b=await exportEditedPdf({originalBytes:base,pages:[{key:"blank",src:{kind:"blank",width:400,height:600},width:400,height:600,srcRotation:0,rotateDelta:90}],overlays:[],fills:[],blockBoxById:new Map(),embeddedBytesByBlock:new Map()});check((await pdf(b)).getPage(0).getRotation().angle===90,"Blank page rotation missing");});
-      await test("ocr",async()=>{const scanned=await scanToPdf([{dataUrl:imageCanvas.toDataURL()}],{pageSize:"fit"});const r=await ocrPdf(scanned,{dpi:150});check(r.text.includes("HELLO"),"OCR recognition missing");check((await extractTextFromPdf(r.bytes!)).fullText.includes("HELLO"),"Searchable text layer missing");});
 
       await test("txt-to-pdf",async()=>{const text="LONG_TOKEN_"+"x".repeat(3000)+"_END";const b=await txtToPdf(text);const t=(await extractTextFromPdf(b)).fullText.replace(/\s/g,"");check(t.includes(text),"Long unbroken text was lost");});
       await test("unicode-text-export",async()=>{const b=await txtToPdf("Café Ω Привет हिन्दी తెలుగు");const t=(await extractTextFromPdf(b)).fullText;check(t.includes("Café")&&t.includes("Привет")&&!t.includes("?"),"Unicode text was replaced");});
@@ -175,7 +207,21 @@ export default function BrowserToolSmoke() {
       await test("split-by-size",async()=>{const r=await splitPdfBySize(base,1024*1024,"a.pdf");check(r.parts.length===1,"Size split missing");});
       await test("text-to-handwriting",async()=>{const cs=renderTextToHandwritingCanvases("Sample handwritten text");await pdf(await canvasesToPdf(cs),1);cs.forEach(c=>{c.width=0;c.height=0;});});
       await test("pdf-to-handwriting",async()=>{const cs=renderTextToHandwritingCanvases((await extractTextFromPdf(base)).fullText);await pdf(await canvasesToPdf(cs));cs.forEach(c=>{c.width=0;c.height=0;});});
-      await test("extract-images",async()=>{const b=await scanToPdf([{dataUrl:imageCanvas.toDataURL()}]);check((await extractEmbeddedPdfImages(b)).length>0,"Embedded image not found");});
+      await test("extract-images", async () => {
+        const b = await scanToPdf([{ dataUrl: imageCanvas.toDataURL() }]);
+        const images = await extractEmbeddedPdfImages(b);
+        check(images.length === 1, "Embedded JPEG image not found");
+        check(images[0].width === 400 && images[0].height === 160, "Extracted image dimensions differ");
+        const image = new Image();
+        image.src = images[0].dataUrl;
+        await image.decode();
+        const out = document.createElement("canvas");
+        out.width = 400; out.height = 160;
+        const ctx = out.getContext("2d")!;
+        ctx.drawImage(image, 0, 0);
+        const pixels = ctx.getImageData(0, 0, 400, 160).data;
+        check(pixels[0] > 240 && pixels.some((v, i) => i % 4 === 0 && v < 40), "Extracted PNG lost the printed text");
+      });
       await test("auto-redact-pii",async()=>{const d=await PDFDocument.create();d.addPage([400,600]).drawText("Email qa@example.test",{x:30,y:500,size:16});const b=await d.save();const matches=await scanPdfForPii(b,new Set(["email"]));check(matches.length===1,"PII email missed");const result=await applyAutoRedactPii(b,matches);check(!(await extractTextFromPdf(result.bytes)).fullText.includes("qa@example.test"),"PII text remains");});
       await test("redaction-checker",async()=>{check((await checkPdfRedactions(base)).pageCount===2,"Redaction audit failed");});
       await test("gst-filing-prep",async()=>{const r=await prepareGstFilingPdfs([{name:"a.pdf",bytes:base}],{preset:"custom",maxMbPerPart:1,maxParts:5,compressFirst:false});check(r.parts.length>0&&r.zipBytes.length>0,"GST filing bundle missing");});
@@ -185,6 +231,32 @@ export default function BrowserToolSmoke() {
       await test("crop-rotation-resize-render",async()=>{for(const angle of [0,90,180,270]){const d=await PDFDocument.create();const p=d.addPage([400,500]);p.drawRectangle({x:70,y:110,width:50,height:50,color:(await import("pdf-lib")).rgb(1,0,0)});p.drawRectangle({x:200,y:300,width:30,height:70,color:(await import("pdf-lib")).rgb(0,0,1)});p.setCropBox(50,100,220,300);p.setRotation(degrees(angle));const b=await d.save();const w=angle%180?300:220,h=angle%180?220:300;const resized=await resizePdfPages(b,{pageSize:"custom",customWidth:w,customHeight:h});const a=document.createElement("canvas"),c=document.createElement("canvas");await renderPageToCanvas(b,1,a,1);await renderPageToCanvas(resized,1,c,1);check(a.width===c.width&&a.height===c.height,"Visible dimensions changed at "+angle);const aa=a.getContext("2d")!.getImageData(0,0,w,h).data,cc=c.getContext("2d")!.getImageData(0,0,w,h).data;let error=0;for(let i=0;i<aa.length;i++)error+=Math.abs(aa[i]-cc[i]);check(error/aa.length<2,"Visible pixels changed at "+angle);a.width=c.width=0;}});
 
 
+      await test("redact-rendered-pixels", async () => {
+        const input = await PDFDocument.create();
+        const sheet = input.addPage([300, 400]);
+        sheet.setCropBox(20, 30, 250, 320);
+        sheet.setRotation(degrees(90));
+        sheet.drawText("Private gyp", { x: 40, y: 180, size: 23, color: rgb(1, 0, 0) });
+        sheet.drawRectangle({ x: 40, y: 100, width: 30, height: 18, color: rgb(0, 0, 1) });
+        const source = await input.save();
+        const output = await redactPdf(source, { searchTerms: ["Private gyp"] });
+        const countColors = async (bytes: Uint8Array) => {
+          const canvas = document.createElement("canvas");
+          try {
+            await renderPageToCanvas(bytes, 1, canvas, 1);
+            const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+            let red = 0, blue = 0;
+            for (let i = 0; i < data.length; i += 4) {
+              if (data[i] - data[i+1] > 30 && data[i] - data[i+2] > 30) red++;
+              if (data[i+2] - data[i] > 100 && data[i+2] - data[i+1] > 100) blue++;
+            }
+            return { red, blue };
+          } finally { canvas.width = canvas.height = 0; }
+        };
+        const before = await countColors(source), after = await countColors(output.bytes);
+        check(before.red > 80 && after.red === 0, "Original colored text pixels survived redaction or were absent in the input");
+        check(after.blue > 400, "Redaction removed the unrelated page marker");
+      });
       await test("redact-across-text-items",async()=>{const d=await PDFDocument.create();const p=d.addPage([400,600]);p.drawText("secret",{x:30,y:500,size:12});p.drawText("value",{x:75,y:500,size:12,font:await d.embedFont((await import("pdf-lib")).StandardFonts.HelveticaBold)});const r=await redactPdf(await d.save(),{searchTerms:["secret value"]});check(r.redactedCount>=2&&r.verified,"A phrase spanning text items was missed");});
       await test("custom-pii-empty-match",async()=>{const r=await scanPdfForPii(base,new Set(["custom"]),"^|$");check(r.length===0,"Empty matches must not generate redaction boxes");});
       await test("unicode-form-values",async()=>{const d=await PDFDocument.load(base);const field=d.getForm().createTextField("Hindi");field.addToPage(d.getPage(0),{x:30,y:250,width:250,height:30});const b=await fillForm(await d.save(),{Hindi:"हिन्दी"});check((await listFormFields(b))[0].value==="हिन्दी","Unicode form value was lost");});
@@ -194,6 +266,7 @@ export default function BrowserToolSmoke() {
       await test("pdfa-named-content",async()=>{const d=await PDFDocument.load(base);d.addJavaScript("test","void(0)");await d.attach(new Uint8Array([1,2]),"attachment.txt");const r=await convertToPdfA(await d.save(),{mode:"vector-sanitize"});await pdf(r.bytes,2);check(!r.allPassed,"Structural checks must not certify PDF/A conformance");});
       await test("render-output-preview",async()=>{const sample=await htmlToPdf("<h1>Export verification</h1><p>Inline <strong>bold</strong> and <em>italic</em> stay on the same line.</p><p>Café Ω Привет हिन्दी తెలుగు</p><table><tr><th>Item</th><th>Details</th></tr><tr><td>Complete text</td><td>"+"Long content wraps without clipping. ".repeat(10)+"END OF CELL</td></tr></table>");const canvas=document.createElement("canvas");await renderPageToCanvas(sample,1,canvas,1);setPreview(canvas.toDataURL());canvas.width=0;canvas.height=0;});
 
+      await test("ocr",async()=>{const scanned=await scanToPdf([{dataUrl:imageCanvas.toDataURL()}],{pageSize:"fit"});const r=await ocrPdf(scanned,{dpi:150});check(r.text.includes("HELLO"),"OCR recognition missing");check((await extractTextFromPdf(r.bytes!)).fullText.includes("HELLO"),"Searchable text layer missing");});
       setStatus("Complete");
     } catch(e) { setStatus("Setup failed: "+String(e)); }
     finally { setBusy(false); }

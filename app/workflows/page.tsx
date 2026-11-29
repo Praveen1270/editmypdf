@@ -82,8 +82,8 @@ const PRESETS: WorkflowPreset[] = [
     id: "flatten-sanitize",
     title: "Flatten & Sanitize",
     shortDesc: "Flatten interactive forms and wipe personal metadata for safe sharing.",
-    description: "Flatten form fields and annotations into fixed page content, and strip hidden metadata such as author and edit history. Use it when you're sending a final copy that shouldn't be editable or reveal who created it.",
-    step1: "1. Flatten form fields & annotations",
+    description: "Flatten form fields into fixed page content, remove other annotations, and clear document metadata. Use it when you're sending a final copy that shouldn't be editable or reveal who created it.",
+    step1: "1. Flatten fields and remove annotations",
     step2: "2. Strip personal metadata and creator tags",
     requiresMultipleFiles: false,
     icon: Shield,
@@ -141,7 +141,7 @@ function WorkflowsContent() {
       return;
     }
 
-    if (activePreset === "compress-protect" && !password.trim()) {
+    if (activePreset === "compress-protect" && !password.length) {
       setErrorMessage("Please enter a password to protect the document.");
       return;
     }
@@ -176,7 +176,7 @@ function WorkflowsContent() {
         const compressed = await compressPDF(firstFileBytes, compressionPreset);
 
         setCurrentStep("Step 2/2: Encrypting with AES-256 password...");
-        const protectedBytes = await protectPDF(compressed.bytes, password.trim());
+        const protectedBytes = await protectPDF(compressed.bytes, password);
 
         setResultBytes(protectedBytes);
         setResultNotes(
@@ -219,10 +219,9 @@ function WorkflowsContent() {
         const sanitizedBytes = await updatePdfMetadata(flattenedBytes, {}, true);
 
         setResultBytes(sanitizedBytes);
-        setResultNotes("Interactive form fields flattened and personal metadata completely sanitized.");
+        setResultNotes("Interactive form fields flattened and document metadata removed.");
       }
     } catch (err: any) {
-      console.error("Workflow failed:", err);
       setErrorMessage(err?.message || "Workflow execution failed. Please check your documents.");
     } finally {
       setIsProcessing(false);
@@ -232,6 +231,7 @@ function WorkflowsContent() {
 
   const handleReset = () => {
     setFiles([]);
+    setPassword("");
     setResultBytes(null);
     setErrorMessage(null);
     setCurrentStep(null);
@@ -245,16 +245,13 @@ function WorkflowsContent() {
   };
 
   return (
-    <ToolPageLayout
-      toolId="workflows"
-      toolName="Automated Workflows"
-      description="Chain multiple PDF operations together in local memory. Merge, compress, protect, rotate, and flatten documents in one continuous pipeline."
-    >
+    <>
       {resultBytes ? (
         <ResultCard
           filename={`${files[0]?.name ? files[0].name.replace(/\.pdf$/i, "") : "workflow"}-${activePreset}.pdf`}
           filesize={resultBytes.byteLength}
           pdfBytes={resultBytes}
+          password={activePreset === "compress-protect" ? password : undefined}
           notes={resultNotes}
           onDownload={handleDownload}
           onReset={handleReset}
@@ -274,7 +271,9 @@ function WorkflowsContent() {
                   <button
                     key={preset.id}
                     type="button"
+                    disabled={isProcessing}
                     onClick={() => {
+                      if (preset.id !== activePreset) handleReset();
                       setActivePreset(preset.id);
                       setErrorMessage(null);
                     }}
@@ -500,20 +499,20 @@ function WorkflowsContent() {
           </div>
         </div>
       )}
-    </ToolPageLayout>
+    </>
   );
 }
 
 export default function WorkflowsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="p-12 text-center text-xs text-zinc-500">
-          Loading workflow pipeline...
-        </div>
-      }
+    <ToolPageLayout
+      toolId="workflows"
+      toolName="Automated Workflows"
+      description="Chain multiple PDF operations together in local memory. Merge, compress, protect, rotate, and flatten documents in one continuous pipeline."
     >
-      <WorkflowsContent />
-    </Suspense>
+      <Suspense fallback={<p role="status" className="p-6 text-sm text-muted-foreground">Loading workflow settings…</p>}>
+        <WorkflowsContent />
+      </Suspense>
+    </ToolPageLayout>
   );
 }

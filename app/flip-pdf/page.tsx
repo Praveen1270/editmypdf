@@ -74,7 +74,7 @@ export default function FlipPdfPage() {
           onReset={reset}
         />
       ) : !file ? (
-        <DropZone
+        <DropZone selectionError={errorMessage}
           accept=".pdf"
           multiple={false}
           title="Drop your PDF to mirror"

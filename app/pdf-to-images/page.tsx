@@ -197,7 +197,7 @@ export default function PdfToImagesPage() {
           </div>
         </div>
       ) : !file ? (
-        <DropZone
+        <DropZone selectionError={errorMessage}
           accept=".pdf"
           multiple={false}
           title="Drop your PDF file here"

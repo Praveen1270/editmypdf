@@ -1,3 +1,5 @@
+import { ANALYTICS_NOTICE, PROCESSING_NOTICE, STORAGE_NOTICE } from "@/lib/privacy-copy";
+import { toolCapability } from "@/lib/tool-capabilities";
 import { PDF_TOOLS, ToolItem } from "@/lib/tools-data";
 import { getRelatedTools } from "@/lib/related-tools";
 import { TOOL_CONTENT } from "@/lib/tool-content";
@@ -45,11 +47,11 @@ function renderHomePage(): RenderedPage {
 
   let content = `## Overview
 
-EditMyPDF is a private, client-side PDF utility platform designed to solve common document manipulation tasks directly within your browser. Unlike traditional online converters, files are processed entirely in local device memory using WebAssembly and Web Workers. Your files are never uploaded to remote servers or cloud storage.
+${PROCESSING_NOTICE}
 
 ## Key Principles
 - **100% Client-Side Processing**: Document rendering, merging, splitting, OCR, and compression execute inside your browser thread or Web Worker.
-- **Zero Data Retention**: No files, text, metadata, or telemetry are ever uploaded or retained on remote servers.
+- **Storage**: ${STORAGE_NOTICE}
 - **No Account or Subscription Required**: All 73 tools are completely free to use without signing up.
 - **Offline Capable**: Works offline after initial loading as a Progressive Web App (PWA).
 
@@ -93,7 +95,7 @@ function renderAboutPage(): RenderedPage {
   const content = `## Our Mission
 EditMyPDF was created to provide a fast, trustworthy, and private alternative to conventional PDF utility websites. Most commercial PDF websites require uploading sensitive documents—such as tax returns, contracts, invoices, and medical records—to remote servers where they may be stored, indexed, or analyzed.
 
-EditMyPDF eliminates the server entirely for document processing. All operations happen inside the user's browser using modern JavaScript, WebAssembly, and local device computing.
+${PROCESSING_NOTICE}
 
 ## Key Facts
 - **Founded**: ${SITE_CONFIG.foundingYear}
@@ -104,7 +106,7 @@ EditMyPDF eliminates the server entirely for document processing. All operations
 - **Architecture**: Single Page Application powered by Next.js and client-side WebAssembly/PDF engines.
 
 ## Why Client-Side Processing Matters
-When sensitive documents leave your device, you risk data exposure, privacy compliance violations (e.g. GDPR, HIPAA), and unvetted third-party storage. EditMyPDF executes all byte manipulations on your CPU, keeping your confidential data safely on your machine.
+Use the local tools for confidential files. Review the processing notice before choosing an online feature.
 `;
 
   return {
@@ -156,21 +158,17 @@ EditMyPDF utilizes a **local execution model**:
 }
 
 function renderSecurityPage(): RenderedPage {
-  const content = `## Zero Server Upload Guarantee
-At EditMyPDF, privacy is not a policy setting—it is built into our core architecture. The application is technically incapable of viewing, storing, or leaking your files because it contains no backend upload endpoints.
+  const content = `## Processing boundaries
+${PROCESSING_NOTICE}
 
-## Technical Security Safeguards
-- **Zero File Uploads**: Network requests inspectable in browser DevTools confirm that document payloads are never sent across the network.
-- **Client-Side AES-256 Encryption**: Password protection operations apply industry-standard AES-256 encryption directly on the client.
-- **Strict Content Security & Isolation**: Pages are served with \`X-Content-Type-Options: nosniff\`, \`X-Frame-Options: DENY\`, and strict referrer headers.
-- **No Tracking of Document Contents**: Analytics and telemetry only measure high-level aggregate page views; no document names, text, sizes, or metadata are ever recorded.
-`;
+## Document protection
+Password protection and authorized unlocking run in your browser. Review redacted output before sharing.`;
 
   return {
     markdown: buildMarkdownPage({
       title: "Security & Privacy Architecture — EditMyPDF",
       description:
-        "Detailed breakdown of EditMyPDF's client-side security architecture and zero-transmission privacy guarantees.",
+        "Detailed breakdown of EditMyPDF's client-side security architecture and processing boundaries.",
       canonicalPath: "/security",
       content,
       related: [
@@ -186,7 +184,7 @@ function renderFaqPage(): RenderedPage {
   const faqs = [
     {
       q: "Are my files uploaded to your servers?",
-      a: "No. All PDF operations run locally inside your browser using JavaScript and WebAssembly. Your files never leave your device.",
+      a: "The core PDF tools run locally. Optional online tools disclose the provider and content sent.",
     },
     {
       q: "Is EditMyPDF really free?",
@@ -252,25 +250,14 @@ If you encounter an issue with a specific PDF format or have suggestions for new
 }
 
 function renderPrivacyPolicyPage(): RenderedPage {
-  const content = `## Privacy Policy Overview
-Last updated: 2026-10-26
+  const content = `## Document processing
+${PROCESSING_NOTICE}
 
-EditMyPDF is built on the principle of minimal data collection. We believe your documents belong to you and should never be exposed to third-party servers.
+## Saved data
+${STORAGE_NOTICE}
 
-### 1. Document Processing
-- All document processing occurs client-side in your web browser.
-- Files uploaded into the web interface are read into local browser memory only.
-- No documents, file names, text contents, or metadata are transmitted to our servers or any third-party infrastructure.
-
-### 2. Local Storage
-EditMyPDF uses browser \`localStorage\` solely to preserve user preferences (such as light/dark mode theme selection) and temporary local tool history (\`/recent\` and \`/starred\`). This data stays strictly on your machine and is never synced to a cloud backend.
-
-### 3. Analytics
-We collect aggregate, non-personally identifiable metrics (such as page visits and broad browser types) to ensure server reliability and detect performance regressions. We never log file contents or parameters.
-
-### 4. Third-Party Services
-We do not sell, rent, or monetize your data. No third-party advertising trackers are integrated into the application.
-`;
+## Analytics
+${ANALYTICS_NOTICE}`;
 
   return {
     markdown: buildMarkdownPage({
@@ -340,22 +327,16 @@ The information and software utilities provided on EditMyPDF are for general doc
 }
 
 function renderCookiePolicyPage(): RenderedPage {
-  const content = `## Cookie Policy
+  const content = `## Cookies and analytics
+${ANALYTICS_NOTICE}
 
-EditMyPDF does not use tracking cookies, advertising cookies, or cross-site profiling technologies.
-
-### Local Browser Storage
-Instead of cookies, the application utilizes HTML5 \`localStorage\` exclusively for:
-- Saving interface preferences (such as light / dark theme mode).
-- Storing locally favorited tools (\`/starred\`) and recent local history (\`/recent\`).
-
-This information never leaves your device and can be cleared at any time via your browser's data settings.
-`;
+## Browser storage
+${STORAGE_NOTICE}`;
 
   return {
     markdown: buildMarkdownPage({
       title: "Cookie Policy — EditMyPDF",
-      description: "Information regarding our strict no-cookie policy and local browser storage usage.",
+      description: "Information regarding our cookie use and local browser storage usage.",
       canonicalPath: "/cookie-policy",
       content,
       related: [{ title: "Privacy Policy", href: "/privacy-policy" }],
@@ -425,7 +406,8 @@ function renderToolPage(tool: ToolItem): RenderedPage {
     }
   }
 
-  content += `## Privacy & Processing Guarantee\nAll processing takes place 100% locally in your web browser. Your document is never uploaded to any server.\n`;
+  const capability = toolCapability(tool.id);
+  content += `## Processing\n${capability?.detail || "This tool processes documents in your browser."}\n`;
 
   // Related tools in the same category (topically balanced)
   const related = getRelatedTools(tool.id, 5).map((t) => ({
@@ -556,7 +538,7 @@ export function listMarkdownRoutes(): MarkdownRouteMeta[] {
       url: toAbsoluteUrl("/privacy-policy"),
       mdUrl: toAbsoluteUrl("/privacy-policy.md"),
       title: "Privacy Policy",
-      description: "Formal privacy statement guaranteeing zero file uploads and no tracking of document data.",
+      description: "How local processing, optional online features and analytics handle data.",
       category: "legal",
       inLlmsFull: true,
     },
@@ -583,7 +565,7 @@ export function listMarkdownRoutes(): MarkdownRouteMeta[] {
       url: toAbsoluteUrl("/cookie-policy"),
       mdUrl: toAbsoluteUrl("/cookie-policy.md"),
       title: "Cookie Policy",
-      description: "Explanation of cookie-free architecture and local browser storage usage.",
+      description: "Explanation of analytics cookies and local browser storage usage.",
       category: "legal",
       inLlmsFull: true,
     },

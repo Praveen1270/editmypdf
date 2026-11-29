@@ -5,10 +5,10 @@ import { SITE_CONFIG } from "@/lib/site-config";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "EditMyPDF: 73 Free Private PDF Tools in Your Browser",
+    absolute: "EditMyPDF | Free PDF Editor, Converter and Document Tools",
   },
   description:
-    "Merge, split, compress, convert, edit, redact, and sign PDFs for free in your browser. Zero uploads across 73 local WebAssembly PDF tools.",
+    "Merge, split, compress, convert, edit, redact, and sign PDFs for free in your browser. Core PDF tools process documents locally on your device.",
   keywords: [
     "PDF tools",
     "edit PDF text",
@@ -113,16 +113,6 @@ export default function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(aboutJsonLd) }}
       />
       <HomeClient />
-      <section className="mx-auto max-w-content px-4 py-12 sm:px-6 lg:px-8">
-        <div className="max-w-3xl">
-          <h2 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
-            About EditMyPDF
-          </h2>
-          <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
-            EditMyPDF is a free, browser-based PDF toolkit built and maintained by Praveen, an independent developer in Hyderabad, India. Merge, compress, convert and edit PDFs for anyone, anywhere. Files are processed locally on your device, so your documents are not uploaded to a server.
-          </p>
-        </div>
-      </section>
     </>
   );
 }

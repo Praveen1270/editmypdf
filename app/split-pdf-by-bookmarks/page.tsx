@@ -94,7 +94,7 @@ export default function SplitPdfByBookmarksPage() {
           onReset={reset}
         />
       ) : !file ? (
-        <DropZone
+        <DropZone selectionError={errorMessage}
           accept=".pdf"
           multiple={false}
           title="Drop a bookmarked PDF"

@@ -39,14 +39,12 @@ export default function SecurityPage() {
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-xs text-text-secondary">
               <li>
-                <strong>AES-256 (PDF 2.0 / ISO 32000-2):</strong> 256-bit Advanced Encryption Standard using Galois/Counter Mode or CBC with SHA-384 key derivation, verified for maximum security and compatibility with modern viewers.
+                <strong>AES-256 (PDF 2.0 / ISO 32000-2):</strong> The default for newly protected documents. Use a strong password and keep it separately.</li>
+              <li>
+                <strong>RC4:</strong> A legacy compatibility option. Choose AES-256 for new documents.
               </li>
               <li>
-                <strong>AES-128 (PDF 1.6):</strong> Standard 128-bit encryption for legacy workflow compatibility.
-              </li>
-              <li>
-                <strong>Native Web Crypto API:</strong> Cipher primitives execute directly via <code>window.crypto.subtle</code>, using your CPU&apos;s hardware AES-NI acceleration.
-              </li>
+                <strong>Native Web Crypto API:</strong> Encryption and password checks run locally in the browser.</li>
             </ul>
           </section>
 
@@ -84,14 +82,14 @@ export default function SecurityPage() {
           {/* Section 3: Dependency Governance */}
           <section className="space-y-3">
             <h2 className="text-lg font-bold text-text-primary">
-              3. Self-hosted dependencies &amp; zero remote CDNs
+              3. PDF worker and OCR assets
             </h2>
             <p className="text-text-secondary">
               To eliminate third-party tracking vectors during document processing:
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-xs text-text-secondary">
               <li>All production dependencies are pinned in <code>package.json</code> and locked via <code>package-lock.json</code>.</li>
-              <li>Core PDF workers and bundled metric fonts load from the application origin without CDN script fetches.</li>
+              <li>The PDF worker and bundled editor fonts load from this site. OCR may download its worker and language data on first use.</li>
               <li>Mozilla&apos;s <code>PDF.js</code> worker (<code>pdf.worker.min.mjs</code>) is hosted locally inside <code>/public</code>.</li>
             </ul>
           </section>

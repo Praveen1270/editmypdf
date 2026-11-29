@@ -52,7 +52,7 @@ export default function PowerpointToPdfPage() {
           </div>
         </div>
       ) : !file ? (
-        <DropZone accept=".pptx" multiple={false} title="Drop your PowerPoint file here" subtitle="or browse to convert" onFilesSelected={handleFile} />
+        <DropZone selectionError={errorMessage} accept=".pptx" multiple={false} title="Drop your PowerPoint file here" subtitle="or browse to convert" onFilesSelected={handleFile} />
       ) : (
         <div className="space-y-6">
           <div className="flex items-center gap-3 border-b border-border pb-4">

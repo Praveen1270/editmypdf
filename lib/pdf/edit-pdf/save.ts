@@ -619,6 +619,7 @@ export async function exportEditedPdf(
           if (hasUrl) {
             let uri = ov.url.trim();
             if (!/^[a-z][a-z0-9+.-]*:/i.test(uri)) uri = `https://${uri}`;
+            if (!/^(https?:\/\/|mailto:|tel:)/i.test(uri)) throw new Error("Use a web address, email link or telephone link.");
             base.A = outDoc.context.obj({ S: PDFName.of("URI"), URI: PDFString.of(uri) });
           } else if (destIdx !== undefined) {
             const target = outDoc.getPage(destIdx);

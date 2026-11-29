@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  distDir: process.env.PDFKIT_BUILD_DIR || ".next",
   reactStrictMode: true,
   // Permanent redirects for consolidated/removed routes
   async redirects() {

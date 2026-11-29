@@ -17,10 +17,10 @@ export async function streamGemini(
     contents,
     generationConfig: { temperature: 0.3, maxOutputTokens: 2048 },
   };
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse`;
   const res = await fetch(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
     body: JSON.stringify(body),
     signal,
   });
@@ -56,7 +56,7 @@ export async function streamGemini(
   } } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
 }
 
-export async function extractPdfTextForContext(pdfBytes: Uint8Array): Promise<string> {
+export async function extractPdfTextForContext(pdfBytes: Uint8Array, signal?: AbortSignal): Promise<string> {
   const { getPdfJs } = await import("../pdf/pdf-loader");
   const pdfjs = await getPdfJs();
   const task = pdfjs.getDocument({ data: pdfBytes.slice() });
@@ -65,6 +65,7 @@ export async function extractPdfTextForContext(pdfBytes: Uint8Array): Promise<st
   const out: string[] = [];
   try {
   for (let p = 1; p <= totalPages; p++) {
+    signal?.throwIfAborted();
     const page = await doc.getPage(p);
     const tc = await page.getTextContent();
     const text = (tc.items as any[]).map((i) => i.str).join(" ");

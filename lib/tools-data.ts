@@ -1,5 +1,7 @@
 import { NEW_IHP_TOOLS } from "./tools-new-entries";
 
+import { toolRuntime } from "./tool-runtime";
+
 export type ToolCategory = "organize" | "convert" | "layout" | "security";
 
 export type SidebarCategoryId =
@@ -30,7 +32,7 @@ export const SIDEBAR_CATEGORIES: SidebarCategoryDef[] = [
   { id: "collaborate-share", label: "Collaborate & Share" },
 ];
 
-export interface ToolItem {
+export interface ToolDefinition {
   id: string;
   name: string;
   title: string;
@@ -49,6 +51,8 @@ export interface ToolItem {
   isExtraTool?: boolean;
   shortcutKeys?: string[];
 }
+
+export type ToolItem = ToolDefinition & ReturnType<typeof toolRuntime>;
 
 export const CATEGORIES: { id: ToolCategory; name: string }[] = [
   { id: "organize", name: "Organize PDFs" },
@@ -169,7 +173,7 @@ export const TOOL_CATEGORIES: ToolDirectoryCategory[] = [
   },
 ];
 
-const _RAW_PDF_TOOLS: ToolItem[] = [
+const _RAW_PDF_TOOLS: ToolDefinition[] = [
   // --- Category: Workflows ---
   {
     id: "workflow-merge-compress",
@@ -721,8 +725,8 @@ const _RAW_PDF_TOOLS: ToolItem[] = [
     category: "convert",
     categoryName: "Convert and Compress",
     sidebarCategory: "convert-other",
-    description: "Summarize a PDF with quick, bullet or detailed modes using Gemini.",
-    shortDesc: "Summarize a PDF with AI.",
+    description: "Extract key sentences locally, or choose an optional Gemini summary.",
+    shortDesc: "Summarize selectable text locally.",
     iconName: "Sparkles",
     keywords: ["summarize", "summary", "ai", "gemini", "tldr"],
     steps: [
@@ -730,8 +734,8 @@ const _RAW_PDF_TOOLS: ToolItem[] = [
       { title: "Mode", desc: "Choose quick, bullets or detailed." },
       { title: "Generate", desc: "Get the summary." },
     ],
-    features: ["Quick, bullets, detailed modes", "Streaming", "Download as text/PDF"],
-    limitations: ["Requires a Gemini API key."],
+    features: ["Local sentence extraction", "Optional Gemini summaries", "Download as text"],
+    limitations: ["Local summaries require selectable text. Online summaries require a Gemini API key."],
     faq: [{ q: "Is my key stored?", a: "Kept in memory only." }],
   },
   {
@@ -1658,31 +1662,31 @@ const _RAW_PDF_TOOLS: ToolItem[] = [
     category: "convert",
     categoryName: "Convert and Compress",
     sidebarCategory: "convert-other",
-    description: "Extract document text for translation without sending it to a service.",
-    shortDesc: "Extract PDF text for translation.",
+    description: "Extract text locally, then send it to your chosen online translation service.",
+    shortDesc: "Translate selectable PDF text online.",
     iconName: "Languages",
     keywords: ["translate pdf", "translation"],
-    steps: [{ title: "Upload", desc: "Drop a PDF." }, { title: "Extract", desc: "Get text." }, { title: "Translate", desc: "Use your preferred tool." }],
+    steps: [{ title: "Upload", desc: "Drop a PDF." }, { title: "Extract", desc: "Get text." }, { title: "Translate", desc: "Choose MyMemory or Gemini and start translation." }],
     features: ["Local text extraction"],
-    limitations: ["No translation engine is bundled; text is not sent externally."],
-    faq: [{ q: "Is text uploaded?", a: "No." }],
+    limitations: ["Translation requires a connection. Gemini also requires your API key."],
+    faq: [{ q: "Where is document text sent?", a: "Starting translation sends extracted text to MyMemory or Google Gemini." }],
   },
   {
     id: "pdf-to-pdfa",
     name: "PDF to PDF/A",
-    title: "PDF to PDF/A — Archival Conversion",
+    title: "Prepare a PDF for PDF/A Validation",
     href: "/pdf-to-pdfa",
     category: "convert",
     categoryName: "Convert and Compress",
     sidebarCategory: "convert-other",
-    description: "Convert a PDF to a PDF/A archival document.",
-    shortDesc: "Convert PDF to PDF/A.",
+    description: "Add archival metadata and an output intent before independent PDF/A validation.",
+    shortDesc: "Prepare a PDF for archival validation.",
     iconName: "Archive",
     keywords: ["pdf to pdfa", "pdf/a", "archive"],
-    steps: [{ title: "Status", desc: "See availability." }],
+    steps: [{ title: "Choose PDF", desc: "Select your document." }, { title: "Prepare", desc: "Choose a preparation mode and process the file." }, { title: "Validate", desc: "Download the result and check it with an independent PDF/A validator." }],
     features: [],
-    limitations: ["Not implemented in this browser build; no fake conversion is performed."],
-    faq: [{ q: "Why not?", a: "Verifiable PDF/A conformance requires an archival validation engine not bundled here." }],
+    limitations: ["Archival preparation cannot certify PDF/A conformance."],
+    faq: [{ q: "How do I check conformance?", a: "Run the downloaded document through a PDF/A validator before submitting it to an archive." }],
   },
   {
     id: "workflows",
@@ -1735,6 +1739,7 @@ const SIDEBAR_CAT_OVERRIDE: Record<string, SidebarCategoryId> = {
 };
 
 const DISPLAY_NAME_OVERRIDE: Record<string, string> = {
+  "pdf-to-pdfa": "Prepare for PDF/A validation",
   "scan-to-pdf": "Scan Document",
   workflows: "PDF Workflow Builder",
   merge: "Merge PDFs",
@@ -1746,8 +1751,8 @@ const DISPLAY_NAME_OVERRIDE: Record<string, string> = {
   watermark: "Add Watermark",
   "page-numbers": "Add Page Numbers",
   "latex-resume": "Resume Builder",
-  "csv-to-pdf": "CSV ↔ PDF Converter",
-  "pdf-to-images": "PDF to JPG",
+  "csv-to-pdf": "CSV to PDF",
+  "pdf-to-images": "PDF to JPG or PNG",
   "metadata-editor": "Edit PDF Metadata",
   "pdf-to-text": "Extract Text",
   protect: "Encrypt PDF",
@@ -1782,6 +1787,7 @@ const SHORTCUT_MAP: Record<string, string[]> = {
 
 export const PDF_TOOLS: ToolItem[] = [..._RAW_PDF_TOOLS, ...NEW_IHP_TOOLS].map((tool) => ({
   ...tool,
+  ...toolRuntime(tool.id),
   name: DISPLAY_NAME_OVERRIDE[tool.id] || tool.name,
   sidebarCategory: SIDEBAR_CAT_OVERRIDE[tool.id] || tool.sidebarCategory,
   isExtraTool: tool.isExtraTool ?? EXTRA_TOOL_IDS.has(tool.id),
@@ -1805,3 +1811,5 @@ export function getSidebarCategoryCounts(): Record<SidebarCategoryId, number> {
   }
   return counts as Record<SidebarCategoryId, number>;
 }
+
+export const POPULAR_TOOLS = ["merge", "split", "compress", "pdf-to-word"].flatMap(id => PDF_TOOLS.filter(tool => tool.id === id));

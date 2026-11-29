@@ -1,5 +1,5 @@
 import { PDFDocument } from "pdf-lib";
-import { renderPageToImageBlob, getPdfInfo } from "./pdf-loader";
+import { getPdfJs } from "./pdf-loader";
 
 export type CompressionPreset = "low" | "recommended" | "high";
 
@@ -14,8 +14,10 @@ export interface CompressResult {
 export async function compressPDF(
   pdfBytes: Uint8Array,
   preset: CompressionPreset,
-  onProgress?: (current: number, total: number) => void
+  onProgress?: (current: number, total: number) => void,
+  signal?: AbortSignal
 ): Promise<CompressResult> {
+  signal?.throwIfAborted();
   const originalSize = pdfBytes.byteLength;
 
   if (preset === "low") {
@@ -34,6 +36,7 @@ export async function compressPDF(
       addDefaultPage: false,
     });
 
+    signal?.throwIfAborted();
     const compressedSize = compressed.byteLength;
     if (compressedSize < originalSize) {
       const reductionPercentage = Math.round(((originalSize - compressedSize) / originalSize) * 100);
@@ -61,28 +64,43 @@ export async function compressPDF(
   const scale = preset === "recommended" ? 1.5 : 1.0;
   const quality = preset === "recommended" ? 0.75 : 0.55;
 
-  const info = await getPdfInfo(pdfBytes);
-  const totalPages = info.pageCount;
-
+  const pdfjs = await getPdfJs();
+  const task = pdfjs.getDocument({ data: pdfBytes.slice(), isEvalSupported: false });
+  const canvas = document.createElement("canvas");
+  const stop = () => { void task.destroy().catch(() => {}); };
+  signal?.addEventListener("abort", stop, { once: true });
   const newDoc = await PDFDocument.create();
-
-  for (let i = 1; i <= totalPages; i++) {
-    onProgress?.(i, totalPages);
-    const blob = await renderPageToImageBlob(pdfBytes, i, scale, "image/jpeg", quality);
-    const arrayBuffer = await blob.arrayBuffer();
-    const jpgBytes = new Uint8Array(arrayBuffer);
-    const embeddedImg = await newDoc.embedJpg(jpgBytes);
-
-    // Create page matching image aspect ratio
-    const page = newDoc.addPage([embeddedImg.width / scale, embeddedImg.height / scale]);
-    page.drawImage(embeddedImg, {
-      x: 0,
-      y: 0,
-      width: embeddedImg.width / scale,
-      height: embeddedImg.height / scale,
-    });
+  try {
+    signal?.throwIfAborted();
+    const source = await task.promise;
+    for (let i = 1; i <= source.numPages; i++) {
+      signal?.throwIfAborted();
+      onProgress?.(i, source.numPages);
+      const input = await source.getPage(i);
+      const viewport = input.getViewport({ scale });
+      if (viewport.width * viewport.height > 16_000_000 || Math.max(viewport.width, viewport.height) > 16384) {
+        throw new Error("Page is too large to render. Use lossless compression.");
+      }
+      canvas.width = Math.max(1, Math.ceil(viewport.width));
+      canvas.height = Math.max(1, Math.ceil(viewport.height));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas unavailable.");
+      await input.render({ canvasContext: ctx, viewport, background: "white" }).promise;
+      const blob = await new Promise<Blob>((resolve, reject) =>
+        canvas.toBlob(value => value ? resolve(value) : reject(new Error("Could not encode page.")), "image/jpeg", quality));
+      signal?.throwIfAborted();
+      const image = await newDoc.embedJpg(await blob.arrayBuffer());
+      const size = input.getViewport({ scale: 1 });
+      const output = newDoc.addPage([size.width, size.height]);
+      output.drawImage(image, { x: 0, y: 0, width: size.width, height: size.height });
+      input.cleanup();
+    }
+  } finally {
+    signal?.removeEventListener("abort", stop);
+    canvas.width = canvas.height = 0;
+    await task.destroy();
   }
-
+  signal?.throwIfAborted();
   const compressed = await newDoc.save({ useObjectStreams: true });
   const compressedSize = compressed.byteLength;
 

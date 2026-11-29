@@ -102,7 +102,7 @@ export default function SplitPdfByTextPage() {
           onReset={reset}
         />
       ) : !file ? (
-        <DropZone
+        <DropZone selectionError={errorMessage}
           accept=".pdf"
           multiple={false}
           title="Drop your PDF to split by text"

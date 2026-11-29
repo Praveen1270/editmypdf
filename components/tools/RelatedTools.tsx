@@ -20,9 +20,7 @@ export function RelatedTools({ currentToolId }: RelatedToolsProps) {
           <h2 className="text-base sm:text-lg font-semibold tracking-tight text-foreground">
             Related PDF Tools
           </h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Continue your workflow locally in browser memory with zero uploads.
-          </p>
+
         </div>
         <Link
           href="/#tools"

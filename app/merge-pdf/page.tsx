@@ -1,13 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { ArrowUp, ArrowDown, Trash2, Loader2, Files, ArrowRight, Maximize2 } from "lucide-react";
-import { PDFDocument } from "pdf-lib";
 import { ToolPageLayout } from "@/components/tools/ToolPageLayout";
 import { DropZone } from "@/components/tools/DropZone";
 import { ResultCard } from "@/components/tools/ResultCard";
-import { mergePDFs, MergeSourceFile } from "@/lib/pdf/merge";
-import { resizePdfPages } from "@/lib/pdf/resize";
+import type { MergeSourceFile } from "@/lib/pdf/merge";
+import { runPageJob } from "@/lib/pdf/page-job";
 import { downloadBytes } from "@/lib/files/download";
 import { formatFileSize } from "@/lib/utils";
 
@@ -24,26 +23,27 @@ export default function MergePdfPage() {
   const [resultBytes, setResultBytes] = useState<Uint8Array | null>(null);
   const [outputFilename, setOutputFilename] = useState("merged.pdf");
 
+  const job = useRef<AbortController | null>(null);
+  useEffect(() => () => job.current?.abort(), []);
+
   const handleFilesSelected = async (newFiles: File[]) => {
     setErrorMessage(null);
+    if ([...files, ...newFiles].reduce((total, f) => total + f.size, 0) > 150 * 1048576) {
+      setErrorMessage("The combined files exceed the 150 MB local limit.");
+      return;
+    }
     const addedItems: ExtendedMergeFile[] = [];
 
     for (const f of newFiles) {
       try {
         const buffer = await f.arrayBuffer();
         const uint8 = new Uint8Array(buffer);
-        let count = 1;
-        let dimLabel = "";
-        try {
-          const doc = await PDFDocument.load(uint8, { ignoreEncryption: true });
-          count = doc.getPageCount();
-          if (count > 0) {
-            const { width, height } = doc.getPage(0).getSize();
-            dimLabel = `${Math.round(width)}×${Math.round(height)}`;
-          }
-        } catch {
-          count = 1;
-        }
+        const { PDFDocument } = await import("pdf-lib");
+        const doc = await PDFDocument.load(uint8);
+        const count = doc.getPageCount();
+        if (!count) throw new Error("The file contains no pages.");
+        const { width, height } = doc.getPage(0).getSize();
+        const dimLabel = `${Math.round(width)}×${Math.round(height)}`;
 
         addedItems.push({
           id: Math.random().toString(36).substring(2, 9),
@@ -99,26 +99,15 @@ export default function MergePdfPage() {
     setIsProcessing(true);
     setErrorMessage(null);
 
+    const controller = new AbortController();
+    job.current = controller;
     try {
-      const prepared: { bytes: Uint8Array; name: string }[] = [];
-      for (let i = 0; i < files.length; i++) {
-        const f = files[i];
-        if (normalizeSize !== "original") {
-          setProgress({ current: i + 1, total: files.length });
-          const resized = await resizePdfPages(f.bytes, { pageSize: normalizeSize });
-          prepared.push({ bytes: resized, name: f.name });
-        } else {
-          prepared.push({ bytes: f.bytes, name: f.name });
-        }
-      }
-
-      const merged = await mergePDFs(prepared, (curr, total) => {
-        setProgress({ current: curr, total });
-      });
+      const merged = await runPageJob({ kind: "merge", size: normalizeSize, files: files.map(({ name, bytes }) => ({ name, bytes })) }, controller.signal, setProgress);
       setResultBytes(merged);
-    } catch (err: any) {
-      setErrorMessage(err?.message || "An error occurred while merging the PDF files.");
+    } catch (error) {
+      if (!controller.signal.aborted) setErrorMessage(error instanceof Error ? error.message : "Could not merge these PDFs.");
     } finally {
+      job.current = null;
       setIsProcessing(false);
       setProgress(null);
     }
@@ -155,6 +144,7 @@ export default function MergePdfPage() {
           onReset={handleReset}
         />
       ) : files.length === 0 ? (
+        <>
         <DropZone
           accept=".pdf"
           multiple={true}
@@ -162,9 +152,12 @@ export default function MergePdfPage() {
           subtitle="or browse to select multiple files"
           onFilesSelected={handleFilesSelected}
         />
+        {errorMessage && <p role="alert" className="mt-3 text-sm text-destructive">{errorMessage}</p>}
+        </>
       ) : (
         <div className="mx-auto max-w-3xl space-y-4">
           <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5 space-y-4">
+            <fieldset disabled={isProcessing} className="min-w-0 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
               <div>
                 <h2 className="text-sm font-semibold text-foreground">
@@ -267,22 +260,27 @@ export default function MergePdfPage() {
             <DropZone
               accept=".pdf"
               multiple={true}
+              disabled={isProcessing}
               title="Add more PDFs"
               subtitle="drop more files here to append"
               onFilesSelected={handleFilesSelected}
             />
 
+            </fieldset>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
               <div className="flex items-center gap-2">
-                <label className="text-xs font-medium text-muted-foreground">Output name:</label>
+                <label htmlFor="merge-output-name" className="text-xs font-medium text-muted-foreground">Output name</label>
                 <input
                   type="text"
+                  id="merge-output-name"
+                  disabled={isProcessing}
                   value={outputFilename}
                   onChange={(e) => setOutputFilename(e.target.value)}
-                  className="h-8 w-44 rounded-lg border border-border bg-surface-subtle/50 px-2.5 text-xs text-foreground"
+                  className="h-8 w-full min-w-0 max-w-44 rounded-lg border border-border bg-surface-subtle/50 px-2.5 text-xs text-foreground"
                 />
               </div>
 
+              {isProcessing && <button type="button" className="rounded-lg border border-border px-3 text-sm" onClick={() => job.current?.abort()}>Cancel</button>}
               <button
                 type="button"
                 onClick={handleMerge}
@@ -307,7 +305,7 @@ export default function MergePdfPage() {
             </div>
 
             {errorMessage && (
-              <div className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
+              <div role="alert" className="rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
                 {errorMessage}
               </div>
             )}

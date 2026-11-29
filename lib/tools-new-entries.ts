@@ -1,6 +1,6 @@
-import type { ToolItem } from "./tools-data";
+import type { ToolDefinition } from "./tools-data";
 
-export const NEW_IHP_TOOLS: ToolItem[] = [
+export const NEW_IHP_TOOLS: ToolDefinition[] = [
   {
     id: "alternate-mix",
     name: "Alternate & Mix PDF",

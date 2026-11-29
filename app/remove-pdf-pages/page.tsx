@@ -69,7 +69,7 @@ export default function RemovePdfPagesPage() {
       {resultBytes ? (
         <ResultCard filename="removed-pages.pdf" filesize={resultBytes.byteLength} pdfBytes={resultBytes} fileExtension=".pdf" notes={`Removed ${selectedPages.length} page(s).`} onDownload={handleDownload} onReset={handleReset} />
       ) : !file ? (
-        <DropZone accept=".pdf" multiple={false} title="Drop your PDF here" subtitle="or browse to select pages to remove" onFilesSelected={handleFileSelected} />
+        <DropZone selectionError={errorMessage} accept=".pdf" multiple={false} title="Drop your PDF here" subtitle="or browse to select pages to remove" onFilesSelected={handleFileSelected} />
       ) : (
         <div className="space-y-6">
           <div className="flex items-center gap-3 border-b border-border pb-4">

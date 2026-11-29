@@ -93,7 +93,7 @@ export default function TermsPage() {
               6. Disclaimer of Warranties
             </h2>
             <p className="text-text-secondary">
-              EditMyPDF is provided on an <strong>"AS IS"</strong> and <strong>"AS AVAILABLE"</strong> basis without warranties of any kind, whether express or implied, including but not limited to implied warranties of merchantability, fitness for a particular purpose, or non-infringement. We do not guarantee that the tools will be uninterrupted, error-free, or compatible with non-standard or corrupt PDF documents.
+              EditMyPDF is provided on an <strong>&quot;AS IS&quot;</strong> and <strong>&quot;AS AVAILABLE&quot;</strong> basis without warranties of any kind, whether express or implied, including but not limited to implied warranties of merchantability, fitness for a particular purpose, or non-infringement. We do not guarantee that the tools will be uninterrupted, error-free, or compatible with non-standard or corrupt PDF documents.
             </p>
           </section>
 
@@ -113,7 +113,7 @@ export default function TermsPage() {
               8. Modifications to Terms
             </h2>
             <p className="text-text-secondary">
-              We reserve the right to revise these Terms of Service at any time. When updates are published, the "Last Updated" date at the top of this document will be amended accordingly.
+              We reserve the right to revise these Terms of Service at any time. When updates are published, the &quot;Last Updated&quot; date at the top of this document will be amended accordingly.
             </p>
           </section>
 

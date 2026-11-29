@@ -17,6 +17,7 @@ export default function CreatePdfPage() {
   const [pageSize, setPageSize] = useState<"a4" | "letter">("a4");
 
   const editor = useEditor({
+    immediatelyRender: false,
     extensions: [StarterKit],
     content: "<h1>Untitled Document</h1><p>Start writing here…</p>",
   });

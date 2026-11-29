@@ -23,7 +23,9 @@ async function imageObjectToPng(imgObj: any): Promise<{ dataUrl: string; pngByte
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
-  if (imgObj.bitmap && typeof ImageBitmap !== "undefined" && imgObj.bitmap instanceof ImageBitmap) {
+  // The PDF.js JPEG decoder can supply a VideoFrame on browsers with WebCodecs.
+  // Both VideoFrame and ImageBitmap implement the canvas image-source contract.
+  if (imgObj.bitmap) {
     ctx.drawImage(imgObj.bitmap, 0, 0);
   } else if (imgObj instanceof HTMLImageElement || imgObj instanceof HTMLCanvasElement) {
     ctx.drawImage(imgObj, 0, 0);
@@ -70,6 +72,7 @@ async function imageObjectToPng(imgObj: any): Promise<{ dataUrl: string; pngByte
   if (!blob) return null;
   const pngBytes = new Uint8Array(await blob.arrayBuffer());
   const dataUrl = canvas.toDataURL("image/png");
+  canvas.width = canvas.height = 0;
   return { dataUrl, pngBytes, width, height };
 }
 
@@ -104,23 +107,8 @@ export async function extractEmbeddedPdfImages(
           seenKeys.add(`${p}:${objName}`);
 
           try {
-            const imgObj = await new Promise<any>((resolve) => {
-              const timeout = setTimeout(() => resolve(null), 1500);
-              try {
-                if (page.objs.has(objName)) {
-                  clearTimeout(timeout);
-                  resolve(page.objs.get(objName));
-                } else {
-                  page.objs.get(objName, (data: any) => {
-                    clearTimeout(timeout);
-                    resolve(data);
-                  });
-                }
-              } catch {
-                clearTimeout(timeout);
-                resolve(null);
-              }
-            });
+            const objects = objName.startsWith("g_") ? page.commonObjs : page.objs;
+            const imgObj = await new Promise(resolve => objects.get(objName, resolve));
             const converted = await imageObjectToPng(imgObj);
             if (converted) {
               imgCounter++;

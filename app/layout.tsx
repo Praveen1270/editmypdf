@@ -18,6 +18,7 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
     template: "%s | EditMyPDF",
   },
   description:
-    "Merge, split, compress, convert, rotate, protect, and edit PDF files directly in your browser. 100% local processing. Files never leave your device.",
+    SITE_CONFIG.description,
   applicationName: "EditMyPDF",
   authors: [{ name: "EditMyPDF Team" }],
   creator: "EditMyPDF",
@@ -39,7 +40,7 @@ export const metadata: Metadata = {
     siteName: "EditMyPDF",
     title: "EditMyPDF — Privacy-First PDF Tools in Your Browser",
     description:
-      "73 free, private PDF utilities running 100% locally in your browser. Edit text, merge, split, compress, protect, convert and annotate without file uploads.",
+      SITE_CONFIG.description,
     images: [
       {
         url: "/icon-512.png",
@@ -53,7 +54,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "EditMyPDF — Privacy-First PDF Tools in Your Browser",
     description:
-      "73 free, private PDF utilities running 100% locally in your browser. Zero uploads, offline ready.",
+      SITE_CONFIG.description,
     images: ["/icon-512.png"],
   },
   robots: {
@@ -70,14 +71,10 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
-      { url: "/favicon.ico?v=3", sizes: "16x16 32x32 48x48", type: "image/x-icon" },
-      { url: "/favicon-32x32.png?v=3", sizes: "32x32", type: "image/png" },
-      { url: "/favicon-16x16.png?v=3", sizes: "16x16", type: "image/png" },
-      { url: "/icon.svg?v=3", sizes: "any", type: "image/svg+xml" },
+      { url: "/logo.png?v=4", sizes: "any", type: "image/png" },
     ],
     apple: [
-      { url: "/logo.png?v=2", sizes: "180x180", type: "image/png" },
-      { url: "/apple-touch-icon.png?v=2", sizes: "180x180", type: "image/png" },
+      { url: "/logo.png?v=4", sizes: "180x180", type: "image/png" },
     ],
   },
   keywords: [
@@ -118,7 +115,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground antialiased font-sans">
+      <body data-clarity-mask="true" className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground antialiased font-sans">
         <ThemeProvider>
           <PwaProvider>
             {/* Hidden install button so AppShell can invoke it */}

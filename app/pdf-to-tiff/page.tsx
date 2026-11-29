@@ -84,7 +84,7 @@ export default function PdfToTiffPage() {
           onReset={reset}
         />
       ) : !file ? (
-        <DropZone
+        <DropZone selectionError={errorMessage}
           accept=".pdf"
           multiple={false}
           title="Drop your PDF to convert to TIFF"

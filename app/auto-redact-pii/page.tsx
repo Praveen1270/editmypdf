@@ -122,12 +122,12 @@ export default function AutoRedactPiiPage() {
           filename={file.name.replace(/\.pdf$/i, "") + "-pii-redacted.pdf"}
           filesize={result.bytes.byteLength}
           pdfBytes={result.bytes}
-          notes={`Permanently redacted ${result.redactedCount} region(s). Affected pages rasterized and verified clean.`}
+          notes={`Permanently redacted ${result.redactedCount} region(s). Review each rendered page before sharing.`}
           onDownload={(n) => downloadBytes(result.bytes, n || "pii-redacted.pdf")}
           onReset={reset}
         />
       ) : !file ? (
-        <DropZone
+        <DropZone selectionError={errorMessage}
           accept=".pdf"
           multiple={false}
           title="Drop your PDF to scan for PII"
@@ -252,7 +252,7 @@ export default function AutoRedactPiiPage() {
               <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
                 <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>
-                  Irreversible action: affected pages are rasterized with solid black boxes so underlying text cannot be copied or recovered.
+                  Selected text runs are blacked out. All pages are saved as images, including pages without redactions.
                 </span>
               </div>
 

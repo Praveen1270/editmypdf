@@ -1,4 +1,4 @@
-import type React from "react";
+import type { LucideIcon } from "lucide-react";
 import {
   Archive,
   AudioLines,
@@ -68,7 +68,7 @@ import {
   Wrench,
 } from "lucide-react";
 
-export const TOOL_ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+export const TOOL_ICON_MAP: Record<string, LucideIcon> = {
   Archive,
   AudioLines,
   Binary,
@@ -137,6 +137,6 @@ export const TOOL_ICON_MAP: Record<string, React.ComponentType<{ className?: str
   Wrench,
 };
 
-export function getToolIcon(iconName: string): React.ComponentType<{ className?: string }> {
+export function getToolIcon(iconName: string): LucideIcon {
   return TOOL_ICON_MAP[iconName] || Wrench;
 }

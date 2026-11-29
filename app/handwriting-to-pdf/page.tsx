@@ -41,19 +41,22 @@ export default function HandwritingToPdfPage() {
     setStatusMsg("Starting on-device OCR engine…");
     setSourceName(files[0].name.replace(/\.[^.]+$/, ""));
 
+    const canvas = document.createElement("canvas");
+    let worker: Awaited<ReturnType<typeof Tesseract.createWorker>> | undefined;
     try {
-      const worker = await Tesseract.createWorker("eng");
+      worker = await Tesseract.createWorker("eng");
       const pageTexts: string[] = [];
 
       for (const f of files) {
         if (/\.pdf$/i.test(f.name) || f.type === "application/pdf") {
           const pdfjs = await getPdfJs();
           const doc = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+          try {
           for (let p = 1; p <= doc.numPages; p++) {
             setStatusMsg(`Recognizing handwritten PDF page ${p} of ${doc.numPages}…`);
             const page = await doc.getPage(p);
             const vp = page.getViewport({ scale: 2.0 });
-            const canvas = document.createElement("canvas");
+            if (vp.width * vp.height > 16_000_000 || Math.max(vp.width, vp.height) > 16384) throw new Error("Page is too large. Resize the scan first.");
             canvas.width = Math.floor(vp.width);
             canvas.height = Math.floor(vp.height);
             const ctx = canvas.getContext("2d")!;
@@ -64,7 +67,7 @@ export default function HandwritingToPdfPage() {
             const { data } = await worker.recognize(canvas);
             pageTexts.push(data.text.trim());
           }
-          await doc.destroy();
+          } finally { await doc.destroy(); }
         } else {
           setStatusMsg(`Recognizing "${f.name}"…`);
           const url = URL.createObjectURL(f);
@@ -75,7 +78,7 @@ export default function HandwritingToPdfPage() {
               img.onerror = () => rej(new Error("Could not load image"));
               img.src = url;
             });
-            const canvas = document.createElement("canvas");
+            if (img.naturalWidth * img.naturalHeight > 16_000_000 || Math.max(img.naturalWidth, img.naturalHeight) > 16384) throw new Error("Photo is too large. Resize it first.");
             canvas.width = img.naturalWidth;
             canvas.height = img.naturalHeight;
             const ctx = canvas.getContext("2d")!;
@@ -89,12 +92,14 @@ export default function HandwritingToPdfPage() {
         }
       }
 
-      await worker.terminate();
       const combined = pageTexts.filter(Boolean).join("\n\n");
-      setRecognizedText(combined || "(No readable handwriting detected. Try a brighter, higher-contrast photo.)");
+      if (!combined) throw new Error("No readable handwriting detected. Try a brighter, higher-contrast photo.");
+      setRecognizedText(combined);
     } catch (err: any) {
       setErrorMessage(err?.message || "Failed to recognize handwritten pages.");
     } finally {
+      canvas.width = canvas.height = 0;
+      await worker?.terminate();
       setIsRecognizing(false);
       setStatusMsg("");
     }

@@ -11,8 +11,7 @@ export function PrivacyBadge({ className = "" }: PrivacyBadgeProps) {
     >
       <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-foreground stroke-[2]" />
       <span>
-        <strong className="font-bold text-foreground">Your files stay on your device.</strong> All
-        PDF processing happens locally in your browser. Files are never uploaded.
+        <strong className="font-bold text-foreground">Local PDF tools.</strong> Merge, split and edit documents on your device.
       </span>
     </div>
   );

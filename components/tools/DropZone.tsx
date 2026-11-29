@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, DragEvent, ChangeEvent } from "react";
 import { UploadCloud, AlertCircle, FileText, ArrowRight } from "lucide-react";
+import { validateSelection } from "@/lib/files/validate-selection";
 import { addRecentFile } from "@/lib/storage";
 import { PDF_TOOLS } from "@/lib/tools-data";
 import { getActiveDocument } from "@/lib/active-document";
@@ -15,6 +16,7 @@ interface DropZoneProps {
   title?: string;
   subtitle?: string;
   disabled?: boolean;
+  selectionError?: string | null;
 }
 
 export function DropZone({
@@ -25,11 +27,15 @@ export function DropZone({
   title = "Drop your files here",
   subtitle = "or browse files",
   disabled = false,
+  selectionError,
 }: DropZoneProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [activeDocFile, setActiveDocFile] = useState<{ name: string; size: number; pageCount: number; file?: File } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const readingRef = useRef(false);
+  const [reading, setReading] = useState(false);
 
   // Check for preloaded active document from homepage
   useEffect(() => {
@@ -61,76 +67,24 @@ export function DropZone({
     }
   };
 
-  const validateAndHandleFiles = (fileList: FileList | readonly File[] | null) => {
-    setErrorMessage(null);
-    if (!fileList || fileList.length === 0) return;
-
-    if (disabled) return;
+  const validateAndHandleFiles = async (fileList: FileList | readonly File[] | null) => {
+    if (disabled || readingRef.current || !fileList?.length) return;
     const files = Array.from(fileList);
-    if (!multiple && files.length > 1) { setErrorMessage("Choose one file at a time for this tool."); return; }
-    const validFiles: File[] = [];
-
-    for (const file of files) {
-      if (file.size > maxSizeBytes) {
-        setErrorMessage(
-          `"${file.name}" exceeds the recommended local memory limit (${Math.round(
-            maxSizeBytes / (1024 * 1024)
-          )}MB).`
-        );
-        return;
+    readingRef.current = true;
+    setReading(true);
+    setErrorMessage(null);
+    try {
+      await validateSelection(files, accept, multiple, maxSizeBytes);
+      await onFilesSelected(files);
+      const tool = PDF_TOOLS.find(item => item.href === window.location.pathname);
+      for (const file of files) {
+        addRecentFile({ name: file.name, size: file.size, toolId: tool?.id ?? "custom", toolName: tool?.name ?? "EditMyPDF Tool" });
       }
-
-      if (accept) {
-        const acceptedTokens = accept.split(",").map((s) => s.trim().toLowerCase());
-        const lowerName = file.name.toLowerCase();
-        const mimeType = (file.type || "").toLowerCase();
-
-        const matches = acceptedTokens.some((token) => {
-          if (token === "*/*") return true;
-          if (token.startsWith(".")) {
-            return lowerName.endsWith(token);
-          }
-          if (token.endsWith("/*")) {
-            const prefix = token.slice(0, -1);
-            return mimeType.startsWith(prefix);
-          }
-          return mimeType === token;
-        });
-
-        if (!matches) {
-          if (accept === ".pdf") {
-            setErrorMessage(`"${file.name}" is not a valid PDF file.`);
-          } else {
-            setErrorMessage(`"${file.name}" does not match accepted format (${accept}).`);
-          }
-          return;
-        }
-      }
-
-      validFiles.push(file);
-    }
-
-    if (validFiles.length > 0) {
-      if (typeof window !== "undefined") {
-        try {
-          const path = window.location.pathname;
-          const matchedTool = PDF_TOOLS.find((t) => t.href === path);
-          const toolId = matchedTool ? matchedTool.id : "custom";
-          const toolName = matchedTool ? matchedTool.name : "EditMyPDF Tool";
-
-          for (const f of validFiles) {
-            addRecentFile({
-              name: f.name,
-              size: f.size,
-              toolId,
-              toolName,
-            });
-          }
-        } catch {
-          // ignore
-        }
-      }
-      onFilesSelected(validFiles);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : "Could not read the selected files. Please try again.");
+    } finally {
+      readingRef.current = false;
+      setReading(false);
     }
   };
 
@@ -184,7 +138,7 @@ export function DropZone({
           <button
             type="button"
             onClick={handleUseActiveDoc}
-            disabled={disabled}
+            disabled={disabled || reading}
             className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-paper hover:opacity-90 transition self-start sm:self-center shrink-0"
           >
             <span>Use this document</span>
@@ -193,17 +147,17 @@ export function DropZone({
         </div>
       )}
 
-      {/* Main Drag-and-Drop Area (ihatepdf.cv style) */}
+
       <div
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         role="button"
-        tabIndex={disabled ? -1 : 0}
-        aria-disabled={disabled}
+        tabIndex={disabled || reading ? -1 : 0}
+        aria-disabled={disabled || reading}
         aria-label={title}
-        onKeyDown={e => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); if (!disabled) inputRef.current?.click(); } }}
-        onClick={e => { if (e.target !== inputRef.current && !disabled) inputRef.current?.click(); }}
+        onKeyDown={e => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); if (!disabled && !reading) inputRef.current?.click(); } }}
+        onClick={e => { if (e.target !== inputRef.current && !disabled && !reading) inputRef.current?.click(); }}
         className={`group relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed p-6 sm:p-10 text-center transition duration-150 ${
           isDragOver
             ? "border-primary bg-primary/5 ring-4 ring-primary/10"
@@ -211,12 +165,13 @@ export function DropZone({
         } ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
       >
         <input
+          aria-label={title}
           ref={inputRef}
           type="file"
           accept={accept}
           multiple={multiple}
           onChange={handleInputChange}
-          disabled={disabled}
+          disabled={disabled || reading}
           className="hidden"
         />
 
@@ -229,15 +184,15 @@ export function DropZone({
           <p className="mt-1 text-[13px] text-muted-foreground">{subtitle}</p>
         </div>
 
-        <p className="mt-3 text-[11.5px] text-muted-foreground">
-          {multiple ? "Select one or more files" : "Select one file"} · Runs locally on your device
+        <p role="status" className="mt-3 text-[11.5px] text-muted-foreground">
+          {reading ? "Reading selection…" : `Choose ${multiple ? "files" : "a file"} · ${Math.round(maxSizeBytes / 1048576)} MB per selection`}
         </p>
       </div>
 
-      {errorMessage && (
+      {(errorMessage || selectionError) && (
         <div className="flex items-center gap-2 rounded-xl border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive font-medium">
           <AlertCircle className="h-4 w-4 shrink-0 text-destructive" />
-          <span role="alert">{errorMessage}</span>
+          <span role="alert">{errorMessage || selectionError}</span>
         </div>
       )}
     </div>

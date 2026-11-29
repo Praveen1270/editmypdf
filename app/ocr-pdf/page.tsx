@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { ScanText, Loader2, Download, RefreshCw, Copy, Check } from "lucide-react";
 import { ToolPageLayout } from "@/components/tools/ToolPageLayout";
 import { DropZone } from "@/components/tools/DropZone";
-import { ocrPdf, OcrResult } from "@/lib/pdf/ocr";
+import type { OcrResult } from "@/lib/pdf/ocr";
 import { downloadBytes } from "@/lib/files/download";
 import { formatFileSize } from "@/lib/utils";
 
@@ -33,6 +33,9 @@ export default function OcrPdfPage() {
   const [progress, setProgress] = useState<{ current: number; total: number; status?: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
+
   const handleFileSelected = async (files: File[]) => {
     if (files.length === 0) return;
     setErrorMessage(null); setResult(null);
@@ -46,19 +49,23 @@ export default function OcrPdfPage() {
   };
 
   const handleRun = async () => {
-    if (!file) return;
+    if (!file || controller.current) return;
+    const job = new AbortController();
+    controller.current = job;
     setIsProcessing(true);
     setErrorMessage(null);
     setResult(null);
     try {
+      const { ocrPdf } = await import("@/lib/pdf/ocr");
       const res = await ocrPdf(file.bytes, {
-        language, mode, dpi,
+        language, mode, dpi, signal: job.signal,
         onProgress: (c, t, s) => setProgress({ current: c, total: t, status: s }),
       });
-      setResult(res);
+      if (!job.signal.aborted) setResult(res);
     } catch (err: any) {
-      setErrorMessage(`OCR failed: ${err?.message || "Unknown error"}`);
+      if (!job.signal.aborted) setErrorMessage(`OCR failed: ${err?.message || "Unknown error"}`);
     } finally {
+      controller.current = null;
       setIsProcessing(false);
       setProgress(null);
     }
@@ -66,7 +73,7 @@ export default function OcrPdfPage() {
 
   const handleDownload = () => {
     if (!result || !file) return;
-    if (mode === "searchable-pdf" && result.bytes) {
+    if (result.bytes) {
       downloadBytes(result.bytes, file.name.replace(/\.pdf$/i, "") + "-ocr.pdf", "application/pdf");
     } else {
       const enc = new TextEncoder();
@@ -90,7 +97,7 @@ export default function OcrPdfPage() {
   return (
     <ToolPageLayout toolId="ocr" toolName="OCR (Searchable PDF)" description="Recognise text in scanned PDFs and create a searchable PDF with an invisible text layer, or export plain text.">
       {!file ? (
-        <DropZone accept=".pdf" multiple={false} title="Drop your PDF here" subtitle="or browse to OCR" onFilesSelected={handleFileSelected} />
+        <DropZone selectionError={errorMessage} accept=".pdf" multiple={false} title="Drop your PDF here" subtitle="or browse to OCR" onFilesSelected={handleFileSelected} />
       ) : (
         <div className="space-y-6">
           <div className="flex items-center gap-3 border-b border-border pb-4">
@@ -104,27 +111,28 @@ export default function OcrPdfPage() {
           <div className="flex flex-wrap gap-3 items-end">
             <div className="flex flex-col">
               <span className="text-xs font-semibold mb-1">Language</span>
-              <select value={language} onChange={(e) => setLanguage(e.target.value)} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs">
+              <select disabled={isProcessing} aria-label="Recognition language" value={language} onChange={(e) => setLanguage(e.target.value)} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs">
                 {LANGS.map((l) => <option key={l.value} value={l.value}>{l.label}</option>)}
               </select>
             </div>
             <div className="flex flex-col">
               <span className="text-xs font-semibold mb-1">Output</span>
-              <select value={mode} onChange={(e) => setMode(e.target.value as any)} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs">
+              <select disabled={isProcessing} aria-label="Output format" value={mode} onChange={(e) => setMode(e.target.value as any)} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs">
                 <option value="searchable-pdf">Searchable PDF</option>
                 <option value="text">Plain text</option>
               </select>
             </div>
             <div className="flex flex-col">
               <span className="text-xs font-semibold mb-1">DPI</span>
-              <input type="number" value={dpi} onChange={(e) => setDpi(Number(e.target.value))} className="w-20 rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
+              <input disabled={isProcessing} aria-label="Resolution in DPI" min={36} max={600} type="number" value={dpi} onChange={(e) => setDpi(Number(e.target.value))} className="w-20 rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
             </div>
           </div>
 
           {isProcessing ? (
             <div className="flex flex-col items-center py-10">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <p className="mt-3 text-sm">OCR running… {progress ? `page ${progress.current}/${progress.total}` : ""}</p>
+              <p role="status" className="mt-3 text-sm">OCR running… {progress ? `page ${progress.current}/${progress.total}` : ""}</p>
+              <button type="button" onClick={() => controller.current?.abort()} className="mt-2 rounded-lg border border-border px-4 text-sm">Cancel OCR</button>
               {progress?.status && <p className="text-xs text-muted-foreground mt-1">{progress.status}</p>}
             </div>
           ) : (
@@ -144,13 +152,13 @@ export default function OcrPdfPage() {
                   </button>
                 </div>
               </div>
-              <textarea readOnly value={result.text} rows={12} className="w-full rounded-xl border border-border bg-muted/20 p-4 font-mono text-xs text-foreground resize-y" />
+              <textarea aria-label="Recognized text" readOnly value={result.text} rows={12} className="w-full rounded-xl border border-border bg-muted/20 p-4 font-mono text-xs text-foreground resize-y" />
             </div>
           )}
 
-          {errorMessage && <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">{errorMessage}</div>}
+          {errorMessage && <div role="alert" className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">{errorMessage}</div>}
 
-          <button onClick={handleReset} className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground">
+          <button disabled={isProcessing} onClick={handleReset} className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground">
             <RefreshCw className="h-3 w-3" /> Start Again
           </button>
         </div>
