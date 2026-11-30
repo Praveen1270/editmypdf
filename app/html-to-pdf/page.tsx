@@ -47,7 +47,7 @@ export default function HtmlToPdfPage() {
         {errorMessage && <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">{errorMessage}</div>}
 
         <div className="flex gap-3">
-          <select value={pageSize} onChange={(e) => setPageSize(e.target.value as any)} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs">
+          <select aria-label="Page size" value={pageSize} onChange={(e) => setPageSize(e.target.value as any)} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs">
             <option value="a4">A4</option>
             <option value="letter">Letter</option>
           </select>
@@ -55,7 +55,7 @@ export default function HtmlToPdfPage() {
 
         <DropZone accept=".html,.htm" multiple={false} title="Drop an HTML file" subtitle="or paste below" onFilesSelected={handleFileSelected} />
 
-        <textarea value={html} onChange={(e) => setHtml(e.target.value)} rows={14} className="w-full rounded-xl border border-border bg-muted/20 p-4 font-mono text-xs text-foreground resize-y" />
+        <textarea aria-label="HTML source" value={html} onChange={(e) => setHtml(e.target.value)} rows={14} className="w-full rounded-xl border border-border bg-muted/20 p-4 font-mono text-xs text-foreground resize-y" />
 
         {isProcessing ? (
           <div className="flex flex-col items-center py-10"><Loader2 className="h-8 w-8 animate-spin text-primary" /><p className="mt-3 text-sm">Converting…</p></div>

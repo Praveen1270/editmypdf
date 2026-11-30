@@ -53,7 +53,7 @@ export function ToolDirectory() {
       </div>
       <div className="min-w-0">
         <span role="status" className="sr-only">{count} tools found</span>
-        {groups.map(group => <section key={group.id} className={styles.group}>
+        {groups.map(group => <section id={"tools-" + group.id} key={group.id} className={styles.group}>
           <h3>{group.label} <small>{group.tools.length}</small></h3>
           <div className={styles.grid}>{group.tools.map(tool => <ToolCard key={tool.id} tool={tool}/>)}</div>
         </section>)}

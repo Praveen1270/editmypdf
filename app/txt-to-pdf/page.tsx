@@ -98,7 +98,7 @@ export default function TxtToPdfPage() {
                 </button>
               )}
             </div>
-            <textarea
+            <textarea aria-label="Plain Text Input"
               rows={9}
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -109,23 +109,23 @@ export default function TxtToPdfPage() {
 
           <div className="grid gap-3 sm:grid-cols-4 rounded-xl border border-border bg-surface-subtle/40 p-4 text-xs">
             <div>
-              <label className="block font-semibold text-foreground mb-1">Paper Size</label>
-              <select value={pageSize} onChange={(e) => setPageSize(e.target.value as "a4" | "letter")} className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5">
+              <label htmlFor="pageSize" className="block font-semibold text-foreground mb-1">Paper Size</label>
+              <select id="pageSize" value={pageSize} onChange={(e) => setPageSize(e.target.value as "a4" | "letter")} className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5">
                 <option value="a4">A4</option>
                 <option value="letter">US Letter</option>
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-foreground mb-1">Font</label>
-              <select value={fontFamily} onChange={(e) => setFontFamily(e.target.value as "sans" | "serif" | "mono")} className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5">
+              <label htmlFor="fontFamily" className="block font-semibold text-foreground mb-1">Font</label>
+              <select id="fontFamily" value={fontFamily} onChange={(e) => setFontFamily(e.target.value as "sans" | "serif" | "mono")} className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5">
                 <option value="sans">Sans-serif (Arimo)</option>
                 <option value="serif">Serif (Tinos)</option>
                 <option value="mono">Monospace (Cousine)</option>
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-foreground mb-1">Font Size (pt)</label>
-              <input type="number" min={7} max={24} value={fontSize} onChange={(e) => setFontSize(parseInt(e.target.value, 10) || 11)} className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5" />
+              <label htmlFor="fontSize" className="block font-semibold text-foreground mb-1">Font Size (pt)</label>
+              <input id="fontSize" type="number" min={7} max={24} value={fontSize} onChange={(e) => setFontSize(parseInt(e.target.value, 10) || 11)} className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5" />
             </div>
             <label className="flex items-center gap-2 self-end pb-1.5 cursor-pointer">
               <input type="checkbox" checked={showLineNumbers} onChange={(e) => setShowLineNumbers(e.target.checked)} />

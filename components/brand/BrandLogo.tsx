@@ -16,8 +16,9 @@ export function BrandLogo({
   const content = (
     <div className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       <img
-        src="/logo.png?v=2"
-        alt="EditMyPDF Logo"
+        src="/brand-32.png"
+        srcSet="/brand-32.png 1x, /brand-64.png 2x"
+        alt={showWordmark ? "" : "EditMyPDF"}
         width={32}
         height={32}
         className="h-7 w-7 sm:h-8 sm:w-8 shrink-0 object-contain"

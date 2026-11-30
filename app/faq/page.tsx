@@ -86,7 +86,7 @@ export default function FaqPage() {
 
         {/* Contact Footer */}
         <div className="mt-16 text-center text-xs text-text-secondary border-t border-border pt-8 max-w-xl mx-auto">
-          Still have a question? Visit our{" "}
+          Read the <Link className="underline" href="/accessibility">accessibility statement</Link> for keyboard navigation and barrier reporting, or the <Link className="underline" href="/disclaimer">output disclaimer</Link> for guidance on checking exported files. Still have a question? Visit our{" "}
           <Link href="/contact" className="text-text-primary hover:underline font-semibold">
             Contact & Support Page
           </Link>{" "}

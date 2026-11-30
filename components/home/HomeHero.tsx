@@ -47,7 +47,7 @@ export function HomeHero() {
       <button type="button" disabled={busy} className="primary-button" onClick={() => input.current?.click()}>
         <Upload size={16} />{busy ? "Opening…" : "Choose PDF"}
       </button>
-      <input type="file" accept=".pdf,application/pdf" hidden ref={input} onChange={e => { void open(e.target.files?.[0]); e.target.value = ""; }} />
+      <input aria-label="Choose PDF" type="file" accept=".pdf,application/pdf" hidden ref={input} onChange={e => { void open(e.target.files?.[0]); e.target.value = ""; }} />
       {error && <p role="alert">{error}</p>}
     </div>
   </section>;

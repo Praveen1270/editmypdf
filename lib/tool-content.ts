@@ -197,7 +197,7 @@ export const TOOL_CONTENT: Record<string, ToolContentData> = {
     intro:
       "Generate a clean, printable bill for your shop, stall or small business without installing billing software. Add items, quantities and prices, and the tool totals everything for you.",
     steps: [
-      "Enter your business name and contact details.",
+      "Enter the shop name and contact details to print on each receipt.",
       "Add items with quantity and price.",
       "Add tax or discount if needed.",
       "Download or print the PDF.",

@@ -88,8 +88,8 @@ export default function ChatWithPdfPage() {
         {errorMessage && <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">{errorMessage}</div>}
 
         <div className="flex flex-col gap-2">
-          <label className="text-xs font-semibold">Gemini API key (kept in memory)</label>
-          <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="AIza..." className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+          <label htmlFor="gemini-key" className="text-xs font-semibold">Gemini API key (kept in memory)</label>
+          <input id="gemini-key" type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="AIza..." className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
         </div>
 
         {!context ? (
@@ -119,7 +119,7 @@ export default function ChatWithPdfPage() {
               ))}
             </div>
             <div className="flex gap-2">
-              <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }} placeholder="Ask a question…" className="flex-1 rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" disabled={isStreaming} />
+              <input aria-label="Ask a question" value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }} placeholder="Ask a question…" className="flex-1 rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" disabled={isStreaming} />
               <button onClick={handleSend} disabled={isStreaming || !input.trim()} className="rounded-lg bg-action-primary px-3 py-1.5 text-xs font-semibold text-action-primary-text hover:opacity-90 disabled:opacity-50">
                 {isStreaming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
               </button>

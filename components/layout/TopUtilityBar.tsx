@@ -68,7 +68,8 @@ export function TopUtilityBar({ onOpenMobileMenu, onOpenSearch }: TopUtilityBarP
         className="flex h-8 w-8 items-center justify-center rounded-[9px] sm:hidden"
       >
         <img
-          src="/logo.png?v=4"
+          src="/brand-32.png"
+          srcSet="/brand-32.png 1x, /brand-64.png 2x"
           alt=""
           width={32}
           height={32}

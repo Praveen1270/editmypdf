@@ -96,20 +96,20 @@ export default function GstInvoicePage() {
 
         {/* Seller */}
         <section className="space-y-3">
-          <h3 className="text-sm font-bold text-foreground">Seller Profile</h3>
+          <h2 className="text-sm font-bold text-foreground">Seller Profile</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input placeholder="Business name" value={seller.name} onChange={(e) => setSeller({ ...seller, name: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
-            <input placeholder="GSTIN" value={seller.gstin} onChange={(e) => handleSellerGstin(e.target.value)} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
-            <textarea placeholder="Address" value={seller.address} onChange={(e) => setSeller({ ...seller, address: e.target.value })} rows={2} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs sm:col-span-2" />
-            <input placeholder="State code (e.g. 27)" value={seller.state} onChange={(e) => setSeller({ ...seller, state: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+            <input autoComplete="section-seller organization" aria-label="Business name" placeholder="Business name" value={seller.name} onChange={(e) => setSeller({ ...seller, name: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+            <input aria-label="GSTIN" placeholder="GSTIN" value={seller.gstin} onChange={(e) => handleSellerGstin(e.target.value)} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+            <textarea autoComplete="section-seller street-address" aria-label="Address" placeholder="Address" value={seller.address} onChange={(e) => setSeller({ ...seller, address: e.target.value })} rows={2} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs sm:col-span-2" />
+            <input aria-label="State code (e.g. 27)" placeholder="State code (e.g. 27)" value={seller.state} onChange={(e) => setSeller({ ...seller, state: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
             <span className="text-xs text-muted-foreground self-center">{gstinInfo || stateName(seller.state)}</span>
-            <input placeholder="Phone" value={seller.phone} onChange={(e) => setSeller({ ...seller, phone: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
-            <input placeholder="Email" value={seller.email} onChange={(e) => setSeller({ ...seller, email: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
-            <input placeholder="Bank name" value={seller.bankName} onChange={(e) => setSeller({ ...seller, bankName: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
-            <input placeholder="Account no." value={seller.accountNo} onChange={(e) => setSeller({ ...seller, accountNo: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
-            <input placeholder="IFSC" value={seller.ifsc} onChange={(e) => setSeller({ ...seller, ifsc: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
-            <input placeholder="UPI ID" value={seller.upi} onChange={(e) => setSeller({ ...seller, upi: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
-            <textarea placeholder="Terms & conditions" value={seller.terms} onChange={(e) => setSeller({ ...seller, terms: e.target.value })} rows={2} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs sm:col-span-2" />
+            <input autoComplete="section-seller tel" type="tel" aria-label="Phone" placeholder="Phone" value={seller.phone} onChange={(e) => setSeller({ ...seller, phone: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+            <input autoComplete="section-seller email" type="email" aria-label="Email" placeholder="Email" value={seller.email} onChange={(e) => setSeller({ ...seller, email: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+            <input aria-label="Bank name" placeholder="Bank name" value={seller.bankName} onChange={(e) => setSeller({ ...seller, bankName: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+            <input aria-label="Account no." placeholder="Account no." value={seller.accountNo} onChange={(e) => setSeller({ ...seller, accountNo: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+            <input aria-label="IFSC" placeholder="IFSC" value={seller.ifsc} onChange={(e) => setSeller({ ...seller, ifsc: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+            <input aria-label="UPI ID" placeholder="UPI ID" value={seller.upi} onChange={(e) => setSeller({ ...seller, upi: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+            <textarea aria-label="Terms & conditions" placeholder="Terms & conditions" value={seller.terms} onChange={(e) => setSeller({ ...seller, terms: e.target.value })} rows={2} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs sm:col-span-2" />
           </div>
           <button onClick={handleSaveProfile} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface-subtle">
             <Save className="h-3.5 w-3.5" /> Save Profile
@@ -118,31 +118,31 @@ export default function GstInvoicePage() {
 
         {/* Invoice meta */}
         <section className="space-y-3">
-          <h3 className="text-sm font-bold text-foreground">Invoice Details</h3>
+          <h2 className="text-sm font-bold text-foreground">Invoice Details</h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input placeholder="Invoice number" value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+            <input aria-label="Invoice number" placeholder="Invoice number" value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+            <input aria-label="Invoice date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
             <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={reverseCharge} onChange={(e) => setReverseCharge(e.target.checked)} /> Reverse charge</label>
           </div>
         </section>
 
         {/* Buyer */}
         <section className="space-y-3">
-          <h3 className="text-sm font-bold text-foreground">Buyer</h3>
+          <h2 className="text-sm font-bold text-foreground">Buyer</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input placeholder="Buyer name" value={buyer.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
-            <input placeholder="Buyer GSTIN (optional)" value={buyer.gstin} onChange={(e) => handleBuyerGstin(e.target.value)} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
-            <textarea placeholder="Buyer address" value={buyer.address} onChange={(e) => setBuyer({ ...buyer, address: e.target.value })} rows={2} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs sm:col-span-2" />
-            <input placeholder="State code" value={buyer.state} onChange={(e) => setBuyer({ ...buyer, state: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
-            <input placeholder="Phone" value={buyer.phone} onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
-            <textarea placeholder="Shipping address (optional)" value={shipping} onChange={(e) => setShipping(e.target.value)} rows={2} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs sm:col-span-2" />
+            <input autoComplete="section-buyer name" aria-label="Buyer name" placeholder="Buyer name" value={buyer.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+            <input aria-label="Buyer GSTIN (optional)" placeholder="Buyer GSTIN (optional)" value={buyer.gstin} onChange={(e) => handleBuyerGstin(e.target.value)} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+            <textarea autoComplete="section-buyer street-address" aria-label="Buyer address" placeholder="Buyer address" value={buyer.address} onChange={(e) => setBuyer({ ...buyer, address: e.target.value })} rows={2} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs sm:col-span-2" />
+            <input aria-label="State code" placeholder="State code" value={buyer.state} onChange={(e) => setBuyer({ ...buyer, state: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+            <input autoComplete="section-buyer tel" type="tel" aria-label="Phone" placeholder="Phone" value={buyer.phone} onChange={(e) => setBuyer({ ...buyer, phone: e.target.value })} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+            <textarea autoComplete="shipping street-address" aria-label="Shipping address (optional)" placeholder="Shipping address (optional)" value={shipping} onChange={(e) => setShipping(e.target.value)} rows={2} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs sm:col-span-2" />
           </div>
         </section>
 
         {/* Items */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-foreground">Line Items</h3>
+            <h2 className="text-sm font-bold text-foreground">Line Items</h2>
             <button onClick={addItem} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium hover:bg-surface-subtle">
               <Plus className="h-3.5 w-3.5" /> Add Item
             </button>
@@ -150,13 +150,13 @@ export default function GstInvoicePage() {
           <div className="space-y-2">
             {items.map((it, idx) => (
               <div key={idx} className="grid grid-cols-2 sm:grid-cols-8 gap-2 items-center">
-                <input placeholder="Description" value={it.description} onChange={(e) => updateItem(idx, "description", e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs sm:col-span-2" />
-                <input placeholder="HSN" value={it.hsn} onChange={(e) => updateItem(idx, "hsn", e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
-                <input type="number" placeholder="Qty" value={it.qty} onChange={(e) => updateItem(idx, "qty", Number(e.target.value))} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
-                <input placeholder="Unit" value={it.unit} onChange={(e) => updateItem(idx, "unit", e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
-                <input type="number" placeholder="Rate" value={it.rate} onChange={(e) => updateItem(idx, "rate", Number(e.target.value))} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
-                <input type="number" placeholder="GST%" value={it.gstRate} onChange={(e) => updateItem(idx, "gstRate", Number(e.target.value))} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
-                <button onClick={() => removeItem(idx)} className="rounded-lg border border-border p-1.5 text-muted-foreground hover:text-destructive">
+                <input aria-label="Description" placeholder="Description" value={it.description} onChange={(e) => updateItem(idx, "description", e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs sm:col-span-2" />
+                <input aria-label="HSN" placeholder="HSN" value={it.hsn} onChange={(e) => updateItem(idx, "hsn", e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
+                <input type="number" aria-label="Qty" placeholder="Qty" value={it.qty} onChange={(e) => updateItem(idx, "qty", Number(e.target.value))} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
+                <input aria-label="Unit" placeholder="Unit" value={it.unit} onChange={(e) => updateItem(idx, "unit", e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
+                <input type="number" aria-label="Rate" placeholder="Rate" value={it.rate} onChange={(e) => updateItem(idx, "rate", Number(e.target.value))} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
+                <input type="number" aria-label="GST%" placeholder="GST%" value={it.gstRate} onChange={(e) => updateItem(idx, "gstRate", Number(e.target.value))} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
+                <button aria-label={"Remove line item " + (idx + 1)} onClick={() => removeItem(idx)} className="rounded-lg border border-border p-1.5 text-muted-foreground hover:text-destructive">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -165,7 +165,7 @@ export default function GstInvoicePage() {
         </section>
 
         <section className="space-y-2">
-          <textarea placeholder="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="w-full rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+          <textarea aria-label="Notes" placeholder="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="w-full rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
         </section>
 
         <div className="flex gap-2">
@@ -180,12 +180,12 @@ export default function GstInvoicePage() {
 
         {/* History */}
         <section className="space-y-3">
-          <h3 className="text-sm font-bold text-foreground">Saved Invoices ({history.length})</h3>
+          <h2 className="text-sm font-bold text-foreground">Saved Invoices ({history.length})</h2>
           <div className="space-y-2">
             {history.map((h) => (
               <div key={h.id} className="flex items-center justify-between rounded-lg border border-border p-3 text-xs">
                 <span>{h.number} — {h.buyer?.name} — {h.date}</span>
-                <button onClick={() => handleDeleteHistory(h.id)} className="text-muted-foreground hover:text-destructive">
+                <button aria-label={"Delete invoice " + h.number} onClick={() => handleDeleteHistory(h.id)} className="text-muted-foreground hover:text-destructive">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>

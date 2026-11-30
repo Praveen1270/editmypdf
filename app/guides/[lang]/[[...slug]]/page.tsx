@@ -1,10 +1,15 @@
 import MarkdownIt from "markdown-it";
 import { notFound } from "next/navigation";
-import { getGuide } from "@/lib/guides";
+import { getGuide, guideEntries } from "@/lib/guides";
 import { generatePageMetadata } from "@/lib/seo";
 import { SITE_CONFIG } from "@/lib/site-config";
 
-export const dynamic = "force-dynamic";
+export function generateStaticParams() {
+  return guideEntries().map(({ path }) => {
+    const [, , lang, ...slug] = path.split("/");
+    return { lang, slug };
+  });
+}
 type Props = { params: Promise<{ lang: string; slug?: string[] }> };
 
 async function readGuide({ params }: Props) {

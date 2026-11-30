@@ -60,7 +60,7 @@ export default function InvertPdfPage() {
   const handleReset = () => { setFile(null); setResultBytes(null); setErrorMessage(null); };
 
   return (
-    <ToolPageLayout toolId="invert" toolName="Invert PDF Colours" description="Create a permanent dark-mode, sepia or grayscale version of your PDF.">
+    <ToolPageLayout toolId="invert" toolName="Invert PDF Colors" description="Create a permanent dark-mode, sepia or grayscale version of your PDF.">
       {!file ? (
         <DropZone accept=".pdf" multiple={false} title="Drop your PDF here" subtitle="or browse to transform" onFilesSelected={handleFileSelected} />
       ) : (

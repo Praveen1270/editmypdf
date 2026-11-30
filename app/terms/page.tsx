@@ -3,8 +3,8 @@ import { FileCheck, Shield, AlertTriangle } from "lucide-react";
 import { generatePageMetadata } from "@/lib/seo";
 
 export const metadata = generatePageMetadata({
-  title: "Terms of Service",
-  description: "Terms and conditions governing the use of EditMyPDF client-side PDF utilities and local document processing.",
+  title: "Terms of Service for Browser PDF Tools",
+  description: "Read the terms for using EditMyPDF, including your responsibilities when processing documents, acceptable use of the tools and limits on the service.",
   canonical: "/terms",
   keywords: ["editmypdf terms", "terms of service", "client side license"],
 });

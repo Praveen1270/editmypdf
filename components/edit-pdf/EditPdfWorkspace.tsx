@@ -1663,7 +1663,7 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
           <div
             onClick={(e) => {
               const target = e.target as HTMLElement;
-              if (!target.closest("[data-mode-pill]")) {
+              if (!target.closest("button")) {
                 choosePdf();
               }
             }}
@@ -1673,15 +1673,6 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
               void handleFiles(e.dataTransfer.files);
             }}
             className="cursor-pointer rounded-2xl border border-dashed border-border bg-surface-subtle/30 p-8 text-center transition hover:border-primary/50 hover:bg-surface-subtle/60"
-            role="button"
-            tabIndex={0}
-            aria-label="Open a PDF to edit"
-            onKeyDown={(e) => {
-              if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) {
-                e.preventDefault();
-                choosePdf();
-              }
-            }}
           >
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-border bg-surface text-foreground shadow-paper">
               <FilePlus2 className="h-5 w-5 text-primary" />
@@ -1693,9 +1684,9 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
               Or drop it here. It never leaves this device.
             </p>
             <div className="mt-5">
-              <span className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-[13px] font-semibold text-primary-foreground shadow-sm transition hover:brightness-95">
+              <button type="button" onClick={choosePdf} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-[13px] font-semibold text-primary-foreground shadow-sm transition hover:brightness-95">
                 Choose PDF
-              </span>
+              </button>
             </div>
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2">

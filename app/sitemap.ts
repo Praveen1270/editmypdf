@@ -4,8 +4,6 @@ import { SITE_CONFIG } from "@/lib/site-config";
 
 import { guideEntries } from "@/lib/guides";
 
-export const dynamic = "force-dynamic";
-
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = SITE_CONFIG.url;
 
@@ -31,9 +29,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${baseUrl}${tool.href}`,
   }));
 
-  const now = new Date();
-  return [...staticRoutes, ...toolRoutes].map((r) => ({
-    ...r,
-    lastModified: now,
-  })).concat(guideEntries().map(g => ({ url: baseUrl + g.path, lastModified: new Date(g.date) })));
+  return [...staticRoutes, ...toolRoutes, ...guideEntries().map(g => ({ url: baseUrl + g.path, lastModified: new Date(g.date) }))];
 }

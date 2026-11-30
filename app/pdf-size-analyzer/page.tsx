@@ -42,7 +42,7 @@ export default function PdfSizeAnalyzerPage() {
     <ToolPageLayout
       toolId="pdf-size-analyzer"
       toolName="Why Is My PDF So Big?"
-      description="See what takes up the space in a PDF — images, fonts, page streams, metadata — and what would shrink it. Nothing is uploaded."
+      description="Large scans, embedded fonts and earlier revisions can make a PDF heavy. Inspect the file locally to see which objects account for the most bytes."
     >
       {errorMessage && (
         <div className="mb-5 flex items-start gap-2 rounded-xl border border-destructive/20 bg-destructive/10 p-3.5 text-xs text-destructive">

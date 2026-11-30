@@ -4,7 +4,7 @@ import { generatePageMetadata } from "@/lib/seo";
 
 export const metadata = generatePageMetadata({
   title: "Public Tool Catalog CLI",
-  description: "Search the EditMyPDF tool catalog and retrieve public tool information from your terminal.",
+  description: "Search the EditMyPDF catalog from your terminal. List tools, inspect their supported inputs and find the matching browser tool using the CLI.",
   canonical: "/cli",
   includeMarkdown: false,
 });

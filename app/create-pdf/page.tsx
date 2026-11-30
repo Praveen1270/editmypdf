@@ -19,6 +19,7 @@ export default function CreatePdfPage() {
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [StarterKit],
+    editorProps: { attributes: { role: "textbox", "aria-label": "Document content", "aria-multiline": "true" } },
     content: "<h1>Untitled Document</h1><p>Start writing here…</p>",
   });
 
@@ -57,7 +58,7 @@ export default function CreatePdfPage() {
           <button onClick={() => editor?.chain().focus().toggleBulletList().run()} className="rounded px-2 py-1 text-xs border border-border hover:bg-surface-subtle">• List</button>
           <button onClick={() => editor?.chain().focus().toggleOrderedList().run()} className="rounded px-2 py-1 text-xs border border-border hover:bg-surface-subtle">1. List</button>
           <button onClick={() => editor?.chain().focus().toggleCodeBlock().run()} className="rounded px-2 py-1 text-xs border border-border hover:bg-surface-subtle">Code</button>
-          <select value={pageSize} onChange={(e) => setPageSize(e.target.value as any)} className="rounded-lg border border-border bg-surface-base px-2 py-1 text-xs ml-auto">
+          <select aria-label="Page size" value={pageSize} onChange={(e) => setPageSize(e.target.value as any)} className="rounded-lg border border-border bg-surface-base px-2 py-1 text-xs ml-auto">
             <option value="a4">A4</option>
             <option value="letter">Letter</option>
           </select>

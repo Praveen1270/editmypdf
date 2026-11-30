@@ -37,7 +37,7 @@ export function AppHeader({ onOpenSearch }: { onOpenSearch: () => void }) {
       <BrandLogo />
       <nav aria-label="Main navigation" className="ml-auto flex items-center gap-1 text-sm sm:ml-4 sm:gap-4">
         <details ref={menu} className="relative">
-          <summary ref={trigger} aria-label="Tool categories and workspace navigation" className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-1.5 rounded-md [&::-webkit-details-marker]:hidden">
+          <summary ref={trigger} aria-label="Tools" className="flex min-h-11 min-w-11 cursor-pointer list-none items-center justify-center gap-1.5 rounded-md [&::-webkit-details-marker]:hidden">
             <Menu size={19} className="sm:hidden"/><span className="hidden sm:inline">Tools</span><ChevronDown size={14} className="hidden sm:block"/>
           </summary>
           <div className="fixed left-3 right-3 top-14 z-50 max-h-[75dvh] overflow-auto rounded-lg border border-border bg-background p-2 shadow-lg sm:absolute sm:inset-auto sm:top-full sm:w-60">
@@ -56,7 +56,7 @@ export function AppHeader({ onOpenSearch }: { onOpenSearch: () => void }) {
       </nav>
       <div className="flex items-center sm:ml-auto sm:gap-2">
         {activeTool && <button aria-label={starred ? "Unstar current tool" : "Star current tool"} aria-pressed={starred} className="grid h-11 w-11 place-items-center" onClick={() => setStarred(toggleStarredToolId(activeTool.id))}><Star size={17} fill={starred ? "currentColor" : "none"}/></button>}
-        <button aria-label="Search all tools" onClick={() => { close(); onOpenSearch(); }} className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg text-sm sm:px-3"><Search size={18}/><span className="hidden md:inline">Search tools</span></button>
+        <button aria-label="Search tools" onClick={() => { close(); onOpenSearch(); }} className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-lg text-sm sm:px-3"><Search size={18}/><span className="hidden md:inline">Search tools</span></button>
         <ThemeToggle className="!h-11 !w-11 !border-0"/>
       </div>
     </div>

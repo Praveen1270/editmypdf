@@ -52,7 +52,7 @@ export function RelatedTools({ currentToolId }: RelatedToolsProps) {
               </p>
             </div>
               <div className="mt-3 flex items-center gap-1 text-xs font-semibold text-primary">
-                <span>Open {tool.name}</span>
+                <span>Open tool</span>
                 <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
               </div>
             </Link>

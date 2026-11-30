@@ -6,7 +6,7 @@ import { generatePageMetadata } from "@/lib/seo";
 export const metadata = generatePageMetadata({
   title: "How Browser-Based PDF Processing Works",
   description:
-    "EditMyPDF processes PDFs locally in your browser using pdf-lib, PDF.js, and Web Crypto AES-256 with zero server uploads.",
+    "See how EditMyPDF opens and processes documents in your browser, how local tools work offline, and which optional features need a connection.",
   canonical: "/how-it-works",
   keywords: ["how client side pdf works", "webassembly pdf", "private pdf architecture"],
 });
@@ -131,10 +131,11 @@ export default function HowItWorksPage() {
               Self-hosted workers &amp; offline readiness
             </h2>
             <p className="text-text-secondary">
-              EditMyPDF self-hosts its PDF.js worker (<code>/pdf.worker.min.mjs</code>) and bundled editor fonts directly on origin with zero third-party CDNs. Once cached by your browser, all {MAIN_PDF_TOOLS.length} PDF utilities operate offline without an internet connection.
+              EditMyPDF self-hosts its PDF.js worker (<code>/pdf.worker.min.mjs</code>) and bundled editor fonts directly on origin with zero third-party CDNs. Previously loaded local tools can work offline. AI, translation and peer sharing need a connection.
             </p>
           </section>
 
+          <p>Read <Link className="underline" href="/about">about EditMyPDF</Link> or explore the tool catalog through the <Link className="underline" href="/cli">catalog CLI</Link> and <Link className="underline" href="/mcp">MCP API</Link>.</p>
           <div className="border-t border-border pt-6 text-center">
             <Link
               href="/#tools"

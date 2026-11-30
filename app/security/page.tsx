@@ -120,7 +120,7 @@ export default function SecurityPage() {
               </Link>{" "}
               or test local processing directly via our{" "}
               <Link href="/how-it-works" className="text-text-primary hover:underline font-semibold">
-                Verification Guide
+                How It Works guide
               </Link>.
             </p>
             <p className="mt-2 text-xs text-text-secondary">

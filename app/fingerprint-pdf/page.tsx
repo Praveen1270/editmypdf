@@ -89,13 +89,13 @@ export default function FingerprintPdfPage() {
 
         {/* Generate */}
         <section className="space-y-3">
-          <h3 className="text-sm font-bold text-foreground">Generate fingerprinted copies</h3>
+          <h2 className="text-sm font-bold text-foreground">Generate fingerprinted copies</h2>
           {!file ? (
             <DropZone accept=".pdf" multiple={false} title="Drop your PDF here" subtitle="or browse" onFilesSelected={handleFileSelected} />
           ) : (
             <>
               <p className="text-xs text-muted-foreground">{file.name}</p>
-              <textarea value={recipientsText} onChange={(e) => setRecipientsText(e.target.value)} rows={4} placeholder="One recipient per line" className="w-full rounded-xl border border-border bg-muted/20 p-3 text-xs" />
+              <textarea value={recipientsText} onChange={(e) => setRecipientsText(e.target.value)} rows={4} aria-label="One recipient per line" placeholder="One recipient per line" className="w-full rounded-xl border border-border bg-muted/20 p-3 text-xs" />
               {isProcessing ? (
                 <div className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /><span className="text-xs">Generating…</span></div>
               ) : (
@@ -118,9 +118,9 @@ export default function FingerprintPdfPage() {
 
         {/* Verify */}
         <section className="space-y-3 border-t border-border pt-6">
-          <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> Verify a leaked copy</h3>
+          <h2 className="text-sm font-bold text-foreground flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> Verify a leaked copy</h2>
           <DropZone accept=".pdf" multiple={false} title="Drop suspect PDF" subtitle="or browse" onFilesSelected={handleSuspectSelected} />
-          <textarea value={tableText} onChange={(e) => setTableText(e.target.value)} rows={4} placeholder="Paste recipient table CSV (name,id) or leave empty to use last generated" className="w-full rounded-xl border border-border bg-muted/20 p-3 text-xs font-mono" />
+          <textarea value={tableText} onChange={(e) => setTableText(e.target.value)} rows={4} aria-label="Paste recipient table CSV (name,id) or leave empty to use last generated" placeholder="Paste recipient table CSV (name,id) or leave empty to use last generated" className="w-full rounded-xl border border-border bg-muted/20 p-3 text-xs font-mono" />
           {isProcessing ? (
             <div className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /><span className="text-xs">Verifying…</span></div>
           ) : (

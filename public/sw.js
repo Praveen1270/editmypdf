@@ -1,4 +1,4 @@
-const CACHE_NAME = 'editmypdf-v2';
+const CACHE_NAME = 'editmypdf-v3';
 const PRECACHE = ['/offline', '/manifest.webmanifest', '/logo.svg', '/icon-192.png'];
 
 self.addEventListener('install', event => {

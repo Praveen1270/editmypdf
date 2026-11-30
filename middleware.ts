@@ -13,6 +13,7 @@ const ALLOWED_NEGOTIATION_PATHS = new Set<string>(
 const EXCLUDED_PREFIXES = ["/api/", "/_next/", "/.well-known/"];
 
 const EXCLUDED_EXACT = new Set([
+  "/AGENTS.md",
   "/llms.txt",
   "/llms-full.txt",
   "/ai.txt",

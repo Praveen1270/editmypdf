@@ -1,13 +1,7 @@
-import { MAIN_PDF_TOOLS, PDF_TOOLS, type ToolItem } from "./tools-data";
+import { PDF_TOOLS, type ToolItem } from "./tools-data";
 
-/**
- * Computes deterministic, topically balanced related tools for any tool ID.
- * Rotates through the tool's sidebar/category cluster so every tool in the
- * 73-tool catalog receives inbound contextual links instead of only linking
- * to the top 4 entries in the array.
- */
 export function getRelatedTools(currentToolId: string, count = 4): ToolItem[] {
-  const pool = MAIN_PDF_TOOLS.filter((t) => !t.href.includes("?"));
+  const pool = PDF_TOOLS.filter((t) => !t.href.includes("?"));
   const current = PDF_TOOLS.find((t) => t.id === currentToolId);
 
   if (!current) {
@@ -17,13 +11,7 @@ export function getRelatedTools(currentToolId: string, count = 4): ToolItem[] {
   const picked: ToolItem[] = [];
   const seen = new Set<string>([currentToolId]);
 
-  // 1. Rotate circularly through up to (count - 1) same sidebarCategory siblings
-  const sameSidebar = pool.filter(
-    (t) =>
-      current.sidebarCategory &&
-      t.sidebarCategory === current.sidebarCategory &&
-      t.id !== currentToolId
-  );
+  // Start with neighboring tools in the same category.
   const fullCluster = pool.filter(
     (t) => current.sidebarCategory && t.sidebarCategory === current.sidebarCategory
   );
@@ -32,15 +20,15 @@ export function getRelatedTools(currentToolId: string, count = 4): ToolItem[] {
     fullCluster.findIndex((t) => t.id === currentToolId)
   );
   const maxSidebarPicks = Math.max(1, count - 1);
-  for (let i = 0; i < sameSidebar.length && picked.length < maxSidebarPicks; i++) {
-    const candidate = sameSidebar[(startInSidebar + i) % sameSidebar.length];
+  for (let i = 0; i < fullCluster.length - 1 && picked.length < maxSidebarPicks; i++) {
+    const candidate = fullCluster[(startInSidebar + i + 1) % fullCluster.length];
     if (!seen.has(candidate.id)) {
       seen.add(candidate.id);
       picked.push(candidate);
     }
   }
 
-  // 3. Always include cross-cluster neighbor(s) via coprime stride over 73 tools so small clusters aren't isolated
+  // Fill the remaining slots from elsewhere in the directory.
   const idxInPool = Math.max(0, pool.findIndex((t) => t.id === currentToolId));
   for (let i = 1; i <= pool.length && picked.length < count; i++) {
     const candidate = pool[(idxInPool + i * 17) % pool.length];

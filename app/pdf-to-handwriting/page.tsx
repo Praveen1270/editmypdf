@@ -165,7 +165,7 @@ export default function PdfToHandwritingPage() {
                   Clear
                 </button>
               </div>
-              <textarea
+              <textarea aria-label="Extracted text"
                 rows={7}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
@@ -177,8 +177,8 @@ export default function PdfToHandwritingPage() {
 
           <div className="grid gap-3 sm:grid-cols-4 rounded-xl border border-border bg-surface-subtle/40 p-4 text-xs">
             <div>
-              <label className="block font-semibold text-foreground mb-1">Paper Type</label>
-              <select
+              <label htmlFor="paper" className="block font-semibold text-foreground mb-1">Paper Type</label>
+              <select id="paper"
                 value={paper}
                 onChange={(e) => setPaper(e.target.value as PaperStyle)}
                 className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5"
@@ -190,8 +190,8 @@ export default function PdfToHandwritingPage() {
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-foreground mb-1">Handwriting Style</label>
-              <select
+              <label htmlFor="fontStyle" className="block font-semibold text-foreground mb-1">Handwriting Style</label>
+              <select id="fontStyle"
                 value={fontStyle}
                 onChange={(e) => setFontStyle(e.target.value as HandwritingFontStyle)}
                 className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5"
@@ -202,8 +202,8 @@ export default function PdfToHandwritingPage() {
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-foreground mb-1">Ink Color</label>
-              <select
+              <label htmlFor="inkColor" className="block font-semibold text-foreground mb-1">Ink Color</label>
+              <select id="inkColor"
                 value={inkColor}
                 onChange={(e) => setInkColor(e.target.value)}
                 className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5"
@@ -214,8 +214,8 @@ export default function PdfToHandwritingPage() {
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-foreground mb-1">Font Size ({fontSize}px)</label>
-              <input
+              <label htmlFor="fontSize" className="block font-semibold text-foreground mb-1">Font Size ({fontSize}px)</label>
+              <input id="fontSize"
                 type="range"
                 min={18}
                 max={34}

@@ -676,8 +676,8 @@ export default function LatexResumePage() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-3.5 shadow-paper">
           {/* Left: Template & View Mode */}
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-muted-foreground mr-1">Template:</span>
-            <select
+            <label htmlFor="resume-template" className="text-xs font-semibold text-muted-foreground mr-1">Template:</label>
+            <select id="resume-template"
               value={template}
               onChange={(e) => setTemplate(e.target.value as Template)}
               className="rounded-lg border border-border bg-surface-base px-2.5 py-1.5 text-xs font-medium focus:ring-1 focus:ring-action-focus"
@@ -786,14 +786,14 @@ export default function LatexResumePage() {
             <div className="flex items-center gap-1 border-l border-border pl-2">
               <button
                 onClick={handleExportJson}
-                className="rounded-lg border border-border px-2 py-1.5 text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-surface-subtle"
+                className="rounded-lg border border-border px-2 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-surface-subtle"
                 title="Backup resume data as JSON"
               >
                 JSON
               </button>
 
               <label
-                className="rounded-lg border border-border px-2 py-1.5 text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-surface-subtle cursor-pointer"
+                className="rounded-lg border border-border px-2 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-surface-subtle cursor-pointer"
                 title="Import JSON or .tex"
               >
                 <Upload className="inline h-3 w-3 mr-0.5" /> Load
@@ -814,7 +814,7 @@ export default function LatexResumePage() {
 
               <button
                 onClick={handleLoadSample}
-                className="rounded-lg border border-border px-2 py-1.5 text-[11px] font-medium text-muted-foreground hover:text-foreground hover:bg-surface-subtle"
+                className="rounded-lg border border-border px-2 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-surface-subtle"
                 title="Reset to sample data"
               >
                 Sample
@@ -910,8 +910,8 @@ export default function LatexResumePage() {
                 <section className="rounded-b-xl border border-t-0 border-border bg-surface p-4 space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-[11px] font-semibold text-muted-foreground block mb-1">Full Name</label>
-                      <input
+                      <label htmlFor="resume-name" className="text-xs font-semibold text-muted-foreground block mb-1">Full Name</label>
+                      <input id="resume-name" autoComplete="name"
                         className="w-full rounded-lg border border-border bg-surface-base px-2.5 py-1.5 text-xs text-foreground focus:ring-1 focus:ring-action-focus"
                         placeholder="Alex Morgan"
                         value={data.name}
@@ -919,8 +919,8 @@ export default function LatexResumePage() {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-muted-foreground block mb-1">Job Title</label>
-                      <input
+                      <label htmlFor="resume-title" className="text-xs font-semibold text-muted-foreground block mb-1">Job Title</label>
+                      <input id="resume-title" autoComplete="organization-title"
                         className="w-full rounded-lg border border-border bg-surface-base px-2.5 py-1.5 text-xs text-foreground focus:ring-1 focus:ring-action-focus"
                         placeholder="Software Engineer"
                         value={data.title}
@@ -928,8 +928,8 @@ export default function LatexResumePage() {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-muted-foreground block mb-1">Email</label>
-                      <input
+                      <label htmlFor="resume-email" className="text-xs font-semibold text-muted-foreground block mb-1">Email</label>
+                      <input id="resume-email" type="email" autoComplete="email"
                         className="w-full rounded-lg border border-border bg-surface-base px-2.5 py-1.5 text-xs text-foreground focus:ring-1 focus:ring-action-focus"
                         placeholder="alex.morgan@email.com"
                         value={data.email}
@@ -937,8 +937,8 @@ export default function LatexResumePage() {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-muted-foreground block mb-1">Phone</label>
-                      <input
+                      <label htmlFor="resume-phone" className="text-xs font-semibold text-muted-foreground block mb-1">Phone</label>
+                      <input id="resume-phone" type="tel" autoComplete="tel"
                         className="w-full rounded-lg border border-border bg-surface-base px-2.5 py-1.5 text-xs text-foreground focus:ring-1 focus:ring-action-focus"
                         placeholder="+1 (555) 010-2030"
                         value={data.phone}
@@ -946,8 +946,8 @@ export default function LatexResumePage() {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-muted-foreground block mb-1">Location</label>
-                      <input
+                      <label htmlFor="resume-location" className="text-xs font-semibold text-muted-foreground block mb-1">Location</label>
+                      <input id="resume-location" autoComplete="address-level2"
                         className="w-full rounded-lg border border-border bg-surface-base px-2.5 py-1.5 text-xs text-foreground focus:ring-1 focus:ring-action-focus"
                         placeholder="San Francisco, CA"
                         value={data.location}
@@ -955,8 +955,8 @@ export default function LatexResumePage() {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] font-semibold text-muted-foreground block mb-1">Portfolio / Links</label>
-                      <input
+                      <label htmlFor="resume-links" className="text-xs font-semibold text-muted-foreground block mb-1">Portfolio / Links</label>
+                      <input id="resume-links"
                         className="w-full rounded-lg border border-border bg-surface-base px-2.5 py-1.5 text-xs text-foreground focus:ring-1 focus:ring-action-focus"
                         placeholder="github.com/alex | linkedin.com/in/alex"
                         value={data.links}
@@ -965,8 +965,8 @@ export default function LatexResumePage() {
                     </div>
                   </div>
                   <div>
-                    <label className="text-[11px] font-semibold text-muted-foreground block mb-1">Professional Summary</label>
-                    <textarea
+                    <label htmlFor="resume-summary" className="text-xs font-semibold text-muted-foreground block mb-1">Professional Summary</label>
+                    <textarea id="resume-summary"
                       className="w-full rounded-lg border border-border bg-surface-base px-2.5 py-2 text-xs text-foreground leading-relaxed focus:ring-1 focus:ring-action-focus"
                       rows={4}
                       placeholder="Brief overview of your experience, key skills, and impact..."
@@ -1017,7 +1017,7 @@ export default function LatexResumePage() {
                               experience: data.experience.filter((_, idx) => idx !== i),
                             })
                           }
-                          className="flex items-center gap-1 text-[11px] text-destructive hover:underline"
+                          className="flex items-center gap-1 text-xs text-destructive hover:underline"
                         >
                           <Trash2 className="h-3 w-3" /> Remove
                         </button>
@@ -1026,24 +1026,28 @@ export default function LatexResumePage() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input
                           className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-foreground focus:ring-1 focus:ring-action-focus"
+                          aria-label="Job Title"
                           placeholder="Job Title (e.g. Senior Software Engineer)"
                           value={e.title}
                           onChange={(ev) => updateExp(i, { title: ev.target.value })}
                         />
                         <input
                           className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-foreground focus:ring-1 focus:ring-action-focus"
+                          aria-label="Company Name"
                           placeholder="Company Name (e.g. Acme Inc)"
                           value={e.company}
                           onChange={(ev) => updateExp(i, { company: ev.target.value })}
                         />
                         <input
                           className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-foreground focus:ring-1 focus:ring-action-focus"
+                          aria-label="Start Date"
                           placeholder="Start Date (e.g. 2021)"
                           value={e.start}
                           onChange={(ev) => updateExp(i, { start: ev.target.value })}
                         />
                         <input
                           className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-foreground focus:ring-1 focus:ring-action-focus"
+                          aria-label="End Date"
                           placeholder="End Date (e.g. Present)"
                           value={e.end}
                           onChange={(ev) => updateExp(i, { end: ev.target.value })}
@@ -1051,10 +1055,10 @@ export default function LatexResumePage() {
                       </div>
 
                       <div>
-                        <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                        <label htmlFor={"achievements-" + i} className="text-xs font-semibold text-muted-foreground block mb-1">
                           Key Achievements / Bullets (one per line)
                         </label>
-                        <textarea
+                        <textarea id={"achievements-" + i}
                           className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-foreground leading-relaxed focus:ring-1 focus:ring-action-focus"
                           rows={3}
                           placeholder="• Led project X resulting in Y% growth&#10;• Built and scaled feature Z..."
@@ -1098,7 +1102,7 @@ export default function LatexResumePage() {
                               education: data.education.filter((_, idx) => idx !== i),
                             })
                           }
-                          className="text-[11px] text-destructive hover:underline"
+                          className="text-xs text-destructive hover:underline"
                         >
                           Remove
                         </button>
@@ -1106,18 +1110,21 @@ export default function LatexResumePage() {
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <input
                           className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-foreground focus:ring-1 focus:ring-action-focus"
+                          aria-label="Degree"
                           placeholder="Degree (e.g. B.Sc. Computer Science)"
                           value={e.degree}
                           onChange={(ev) => updateEdu(i, { degree: ev.target.value })}
                         />
                         <input
                           className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-foreground focus:ring-1 focus:ring-action-focus"
+                          aria-label="School"
                           placeholder="School (e.g. Stanford University)"
                           value={e.school}
                           onChange={(ev) => updateEdu(i, { school: ev.target.value })}
                         />
                         <input
                           className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-foreground focus:ring-1 focus:ring-action-focus"
+                          aria-label="Graduation Year"
                           placeholder="Graduation Year (e.g. 2020)"
                           value={e.year}
                           onChange={(ev) => updateEdu(i, { year: ev.target.value })}
@@ -1159,7 +1166,7 @@ export default function LatexResumePage() {
                               projects: data.projects.filter((_, idx) => idx !== i),
                             })
                           }
-                          className="text-[11px] text-destructive hover:underline"
+                          className="text-xs text-destructive hover:underline"
                         >
                           Remove
                         </button>
@@ -1167,12 +1174,14 @@ export default function LatexResumePage() {
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input
                           className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-foreground focus:ring-1 focus:ring-action-focus"
+                          aria-label="Project Name"
                           placeholder="Project Name (e.g. fastdiff)"
                           value={p.name}
                           onChange={(ev) => updateProj(i, { name: ev.target.value })}
                         />
                         <input
                           className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-foreground focus:ring-1 focus:ring-action-focus"
+                          aria-label="Tech Used"
                           placeholder="Tech Used (e.g. TypeScript, React)"
                           value={p.tech}
                           onChange={(ev) => updateProj(i, { tech: ev.target.value })}
@@ -1181,6 +1190,7 @@ export default function LatexResumePage() {
                       <textarea
                         className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-foreground leading-relaxed focus:ring-1 focus:ring-action-focus"
                         rows={2}
+                        aria-label="Project description"
                         placeholder="Description of the project impact and features..."
                         value={p.desc}
                         onChange={(ev) => updateProj(i, { desc: ev.target.value })}
@@ -1194,10 +1204,10 @@ export default function LatexResumePage() {
               {activeTab === "skills" && (
                 <section className="rounded-b-xl border border-t-0 border-border bg-surface p-4 space-y-4">
                   <div>
-                    <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                    <label htmlFor="resume-skills" className="text-xs font-semibold text-muted-foreground block mb-1">
                       Technical Skills (comma-separated or categorized)
                     </label>
-                    <textarea
+                    <textarea id="resume-skills"
                       className="w-full rounded-lg border border-border bg-surface-base px-2.5 py-2 text-xs text-foreground leading-relaxed focus:ring-1 focus:ring-action-focus"
                       rows={3}
                       placeholder="Languages: Python, Go; Frontend: React, Tailwind; Backend: Node.js, PostgreSQL..."
@@ -1207,7 +1217,7 @@ export default function LatexResumePage() {
                   </div>
 
                   <div className="border-t border-border pt-3">
-                    <label className="text-[11px] font-semibold text-muted-foreground block mb-2">
+                    <label className="text-xs font-semibold text-muted-foreground block mb-2">
                       Reorder Sections (move up / down)
                     </label>
                     <div className="space-y-1.5">
@@ -1260,7 +1270,7 @@ export default function LatexResumePage() {
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-xs text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-foreground">A4 Document Preview</span>
-                  <span className="rounded bg-surface-subtle px-1.5 py-0.5 text-[10px] font-medium border border-border">
+                  <span className="rounded bg-surface-subtle px-1.5 py-0.5 text-xs font-medium border border-border">
                     {template}
                   </span>
                 </div>
@@ -1274,7 +1284,7 @@ export default function LatexResumePage() {
                   >
                     <ZoomOut className="h-3.5 w-3.5" />
                   </button>
-                  <span className="w-12 text-center font-mono text-[11px] font-bold text-foreground">
+                  <span className="w-12 text-center font-mono text-xs font-bold text-foreground">
                     {zoom}%
                   </span>
                   <button
@@ -1286,14 +1296,14 @@ export default function LatexResumePage() {
                   </button>
                   <button
                     onClick={() => setZoom(100)}
-                    className="rounded border border-border px-2 py-0.5 text-[10px] hover:bg-surface-subtle text-foreground"
+                    className="rounded border border-border px-2 py-0.5 text-xs hover:bg-surface-subtle text-foreground"
                     title="Reset to 100%"
                   >
                     100%
                   </button>
                   <button
                     onClick={() => setZoom(viewMode === "split" ? 85 : 110)}
-                    className="rounded border border-border px-2 py-0.5 text-[10px] hover:bg-surface-subtle text-foreground"
+                    className="rounded border border-border px-2 py-0.5 text-xs hover:bg-surface-subtle text-foreground"
                     title="Fit to comfortable reading width"
                   >
                     Fit
@@ -1331,7 +1341,7 @@ export default function LatexResumePage() {
             <Shield className="h-3.5 w-3.5 text-accent" />
             <span>100% Private in Browser RAM. Your resume data is never sent to any server.</span>
           </div>
-          <span className="hidden sm:inline text-[11px]">LaTeX ATS Standard Compliant</span>
+          <span className="hidden sm:inline text-xs">LaTeX ATS Standard Compliant</span>
         </div>
       </div>
     </ToolPageLayout>

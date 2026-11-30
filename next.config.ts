@@ -34,8 +34,13 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        source: "/:asset(brand-32.png|brand-64.png|social-card.png|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|pdf.worker.min.mjs)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400" }],
+      },
+      {
         source: "/(.*)",
         headers: [
+          { key: "Content-Security-Policy", value: "base-uri 'self'; frame-ancestors 'none'; object-src 'none'; form-action 'self'" },
           {
             key: "X-Content-Type-Options",
             value: "nosniff",

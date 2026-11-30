@@ -75,7 +75,7 @@ export default function TextToHandwritingPage() {
     >
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         <div className="lg:col-span-6 space-y-4">
-          <textarea
+          <textarea aria-label="Text to convert"
             rows={10}
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -85,8 +85,8 @@ export default function TextToHandwritingPage() {
 
           <div className="grid grid-cols-2 gap-3 text-xs rounded-xl border border-border bg-surface-subtle/40 p-4">
             <div>
-              <label className="block font-semibold text-foreground mb-1">Paper</label>
-              <select value={paper} onChange={(e) => setPaper(e.target.value as PaperStyle)} className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5">
+              <label htmlFor="paper" className="block font-semibold text-foreground mb-1">Paper</label>
+              <select id="paper" value={paper} onChange={(e) => setPaper(e.target.value as PaperStyle)} className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5">
                 <option value="ruled">Ruled Notebook</option>
                 <option value="grid">Graph Grid</option>
                 <option value="blank">Plain White</option>
@@ -94,24 +94,24 @@ export default function TextToHandwritingPage() {
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-foreground mb-1">Style</label>
-              <select value={fontStyle} onChange={(e) => setFontStyle(e.target.value as HandwritingFontStyle)} className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5">
+              <label htmlFor="fontStyle" className="block font-semibold text-foreground mb-1">Style</label>
+              <select id="fontStyle" value={fontStyle} onChange={(e) => setFontStyle(e.target.value as HandwritingFontStyle)} className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5">
                 <option value="neat-cursive">Neat Cursive</option>
                 <option value="casual-print">Casual Print</option>
                 <option value="classic-script">Classic Script</option>
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-foreground mb-1">Ink Color</label>
-              <select value={inkColor} onChange={(e) => setInkColor(e.target.value)} className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5">
+              <label htmlFor="inkColor" className="block font-semibold text-foreground mb-1">Ink Color</label>
+              <select id="inkColor" value={inkColor} onChange={(e) => setInkColor(e.target.value)} className="w-full rounded-lg border border-border bg-surface px-2.5 py-1.5">
                 <option value="#1d3b8b">Ballpoint Blue</option>
                 <option value="#1c1915">Dark Black</option>
                 <option value="#9b2226">Red Pen</option>
               </select>
             </div>
             <div>
-              <label className="block font-semibold text-foreground mb-1">Natural Jitter ({jitter})</label>
-              <input type="range" min={0} max={2.5} step={0.2} value={jitter} onChange={(e) => setJitter(parseFloat(e.target.value))} className="w-full" />
+              <label htmlFor="jitter" className="block font-semibold text-foreground mb-1">Natural Jitter ({jitter})</label>
+              <input id="jitter" type="range" min={0} max={2.5} step={0.2} value={jitter} onChange={(e) => setJitter(parseFloat(e.target.value))} className="w-full" />
             </div>
           </div>
 

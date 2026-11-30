@@ -431,7 +431,7 @@ const _RAW_PDF_TOOLS: ToolDefinition[] = [
     ],
     faq: [
       { q: "How does local compression work?", a: "It cleans redundant PDF objects and compresses embedded raster graphics using client-side canvas re-encoding." },
-      { q: "Can I compress a PDF to 500 KB?", a: "Select Target file size and choose 500 KB. The tool tries its compression presets and returns the smallest result it found if the file stays above your target." },
+      { q: "Can I compress a PDF to 500 KB?", a: "Some files can reach 500 KB, depending on their images and how much they are already compressed. Select Target file size and choose 500 KB. The tool tries its compression presets and returns the smallest result it found if the file stays above your target." },
     ],
   },
   {
@@ -473,7 +473,7 @@ const _RAW_PDF_TOOLS: ToolDefinition[] = [
     category: "convert",
     categoryName: "Convert and Compress",
     sidebarCategory: "create-convert-pdf",
-    description: "Convert XLSX/XLS spreadsheets to PDF, keeping tables, colours and merged cells approximated.",
+    description: "Convert XLSX/XLS spreadsheets to PDF, keeping tables, colors and merged cells approximated.",
     shortDesc: "Convert Excel spreadsheets to PDF.",
     iconName: "FileSpreadsheet",
     keywords: ["excel to pdf", "xlsx to pdf", "spreadsheet", "table"],
@@ -1368,8 +1368,8 @@ const _RAW_PDF_TOOLS: ToolDefinition[] = [
   },
   {
     id: "invert",
-    name: "Invert PDF Colours",
-    title: "Invert PDF Colours — Dark Mode, Sepia & Grayscale",
+    name: "Invert PDF Colors",
+    title: "Invert PDF Colors — Dark Mode, Sepia & Grayscale",
     href: "/invert-pdf",
     category: "convert",
     categoryName: "Convert and Compress",

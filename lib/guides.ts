@@ -76,7 +76,7 @@ El área visible original de ${size(w, h)} ocupará ${size(w * scale, h * scale)
 3. Descarga la copia y comprueba el tamaño en las propiedades del PDF. Un texto de 12 pt medirá aproximadamente ${num(12 * scale)} pt. Si imprimes a tamaño real, revisa que el contenido quede dentro del área imprimible.`,
   };
   return {
-    summary: `Fit the entire ${from} page onto ${to} at ${num(scale * 100)}% scale. The resulting portrait PDF page measures ${size(tw, th)}.`,
+    summary: `Fit the entire ${from} page onto ${to} at ${num(scale * 100)}% scale. Check the margins before printing. The resulting portrait PDF page measures ${size(tw, th)}.`,
     body: `## Where the margins go
 
 The original visible area of ${size(w, h)} occupies ${size(w * scale, h * scale)} after resizing. Centering it adds ${side} pt on each side and ${end} pt at the top and bottom. Any margins already in the document sit inside that area.
@@ -126,7 +126,7 @@ export function getGuide(path: string, today = publicationCutoff()) {
 
   const heading = topic ? title(topic, lang) : en ? "PDF print guides" : "Guías de impresión en PDF";
   const {summary, body} = topic ? (topic.pair ? conversion(topic.pair, lang) : checklist(lang, topic.slug)) : {
-    summary: en ? "Find the scale and margins for your paper sizes, or use the print checklist to prepare a PDF for paper." : "Consulta la escala y los márgenes para cada tamaño de papel o revisa el PDF antes de enviarlo a la impresora.",
+    summary: en ? "Find the scale and margins for your paper sizes, then use the print checklist to check page orientation, reading order and text size on a test sheet." : "Consulta la escala y los márgenes para cada tamaño de papel y revisa la orientación, el orden de las páginas y el tamaño del texto antes de imprimir una copia.",
     body: released.map(t => `- [${title(t, lang)}](${path}/${t.slug})`).join("\n"),
   };
   const published = topic?.date ?? launch;

@@ -6,7 +6,7 @@ import { generatePageMetadata } from "@/lib/seo";
 
 export const metadata = generatePageMetadata({
   title: "MCP and Public Tool API",
-  description: "Connect an MCP client to the public EditMyPDF tool catalog or use its read-only JSON API.",
+  description: "Connect an MCP client to the public EditMyPDF catalog or use its read-only JSON API. Look up tool descriptions, supported file types and browser tool links.",
   canonical: "/mcp",
   includeMarkdown: false,
 });

@@ -86,7 +86,6 @@ export function InstallAppButton({ className = "", compact = false, id }: { clas
         id={id}
         type="button"
         onClick={handleInstallClick}
-        aria-label="Install EditMyPDF Application"
         className={`inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 text-xs font-semibold text-foreground transition hover:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0 whitespace-nowrap ${className}`}
       >
         <Download className="h-3.5 w-3.5" />

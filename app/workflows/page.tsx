@@ -334,10 +334,10 @@ function WorkflowsContent() {
 
             {activePreset === "merge-compress" && (
               <div>
-                <label className="block text-xs font-semibold text-black dark:text-white mb-1">
+                <label htmlFor="compressionPreset" className="block text-xs font-semibold text-black dark:text-white mb-1">
                   Compression Mode:
                 </label>
-                <select
+                <select id="compressionPreset"
                   value={compressionPreset}
                   onChange={(e) => setCompressionPreset(e.target.value as CompressionPreset)}
                   className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-black dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black"
@@ -352,10 +352,10 @@ function WorkflowsContent() {
             {activePreset === "compress-protect" && (
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-semibold text-black dark:text-white mb-1">
+                  <label htmlFor="password" className="block text-xs font-semibold text-black dark:text-white mb-1">
                     AES-256 Encryption Password:
                   </label>
-                  <input
+                  <input id="password"
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -369,10 +369,10 @@ function WorkflowsContent() {
             {activePreset === "rotate-numbers" && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-black dark:text-white mb-1">
+                  <label htmlFor="rotationAngle" className="block text-xs font-semibold text-black dark:text-white mb-1">
                     Rotation Angle:
                   </label>
-                  <select
+                  <select id="rotationAngle"
                     value={rotationAngle}
                     onChange={(e) => setRotationAngle(Number(e.target.value))}
                     className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-black dark:text-white focus:outline-none"
@@ -383,10 +383,10 @@ function WorkflowsContent() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-black dark:text-white mb-1">
+                  <label htmlFor="pageNumberPosition" className="block text-xs font-semibold text-black dark:text-white mb-1">
                     Page Number Placement:
                   </label>
-                  <select
+                  <select id="pageNumberPosition"
                     value={pageNumberPosition}
                     onChange={(e) => setPageNumberPosition(e.target.value as any)}
                     className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-black dark:text-white focus:outline-none"

@@ -58,22 +58,6 @@ export function ToolJsonLd({ toolId }: ToolJsonLdProps) {
     },
   ];
 
-  // 3. FAQPage Schema
-  if (tool.faq && tool.faq.length > 0) {
-    schemas.push({
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      "mainEntity": tool.faq.map((item) => ({
-        "@type": "Question",
-        "name": item.q,
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": item.a,
-        },
-      })),
-    });
-  }
-
   return (
     <>
       {schemas.map((schema, index) => (

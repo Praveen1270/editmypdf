@@ -155,7 +155,6 @@ export function DropZone({
         role="button"
         tabIndex={disabled || reading ? -1 : 0}
         aria-disabled={disabled || reading}
-        aria-label={title}
         onKeyDown={e => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); if (!disabled && !reading) inputRef.current?.click(); } }}
         onClick={e => { if (e.target !== inputRef.current && !disabled && !reading) inputRef.current?.click(); }}
         className={`group relative flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed p-6 sm:p-10 text-center transition duration-150 ${

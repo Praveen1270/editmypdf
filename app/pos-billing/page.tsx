@@ -138,19 +138,19 @@ export default function PosBillingPage() {
           ))}
         </div>
 
-        <input placeholder="Shop name" value={shopName} onChange={(e) => setShopName(e.target.value)} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs w-48" />
+        <input aria-label="Shop name" placeholder="Shop name" value={shopName} onChange={(e) => setShopName(e.target.value)} className="rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs w-48" />
 
         {tab === "products" && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <input placeholder="Name" value={pName} onChange={(e) => setPName(e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
-              <input placeholder="SKU" value={pSku} onChange={(e) => setPSku(e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
-              <input type="number" placeholder="Price" value={pPrice} onChange={(e) => setPPrice(Number(e.target.value))} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
-              <input type="number" placeholder="GST%" value={pGst} onChange={(e) => setPGst(Number(e.target.value))} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
-              <input type="number" placeholder="Stock" value={pStock} onChange={(e) => setPStock(Number(e.target.value))} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
-              <input placeholder="Unit" value={pUnit} onChange={(e) => setPUnit(e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
-              <input placeholder="HSN" value={pHsn} onChange={(e) => setPHsn(e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
-              <input placeholder="Category" value={pCategory} onChange={(e) => setPCategory(e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
+              <input aria-label="Name" placeholder="Name" value={pName} onChange={(e) => setPName(e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
+              <input aria-label="SKU" placeholder="SKU" value={pSku} onChange={(e) => setPSku(e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
+              <input type="number" aria-label="Price" placeholder="Price" value={pPrice} onChange={(e) => setPPrice(Number(e.target.value))} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
+              <input type="number" aria-label="GST%" placeholder="GST%" value={pGst} onChange={(e) => setPGst(Number(e.target.value))} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
+              <input type="number" aria-label="Stock" placeholder="Stock" value={pStock} onChange={(e) => setPStock(Number(e.target.value))} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
+              <input aria-label="Unit" placeholder="Unit" value={pUnit} onChange={(e) => setPUnit(e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
+              <input aria-label="HSN" placeholder="HSN" value={pHsn} onChange={(e) => setPHsn(e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
+              <input aria-label="Category" placeholder="Category" value={pCategory} onChange={(e) => setPCategory(e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1.5 text-xs" />
             </div>
             <button onClick={addProduct} className="inline-flex items-center gap-1.5 rounded-lg bg-action-primary px-3 py-1.5 text-xs font-semibold text-action-primary-text hover:opacity-90">
               <Plus className="h-3.5 w-3.5" /> Add Product
@@ -170,7 +170,7 @@ export default function PosBillingPage() {
         {tab === "billing" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="space-y-3">
-              <input placeholder="Search product..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
+              <input aria-label="Search product..." placeholder="Search product..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
               <div className="space-y-2 max-h-64 overflow-auto">
                 {filteredProducts.map((p) => (
                   <button key={p.id} onClick={() => addToCart(p)} className="w-full flex items-center justify-between rounded-lg border border-border p-2 text-xs hover:bg-surface-subtle text-left">
@@ -181,11 +181,11 @@ export default function PosBillingPage() {
               </div>
             </div>
             <div className="space-y-3">
-              <h4 className="text-xs font-bold">Cart</h4>
+              <h2 className="text-xs font-bold">Cart</h2>
               {cart.map((l) => (
                 <div key={l.product.id} className="flex items-center justify-between gap-2 rounded-lg border border-border p-2 text-xs">
                   <span className="flex-1">{l.product.name}</span>
-                  <input type="number" value={l.qty} onChange={(e) => updateQty(l.product.id, Number(e.target.value))} className="w-12 rounded border border-border bg-surface-base px-1 py-0.5 text-xs" />
+                  <input aria-label={"Quantity for " + l.product.name} type="number" value={l.qty} onChange={(e) => updateQty(l.product.id, Number(e.target.value))} className="w-12 rounded border border-border bg-surface-base px-1 py-0.5 text-xs" />
                   <span>₹{(l.product.price * l.qty).toFixed(2)}</span>
                   <button onClick={() => removeFromCart(l.product.id)} className="text-muted-foreground hover:text-destructive"><Trash2 className="h-3 w-3" /></button>
                 </div>
@@ -197,10 +197,10 @@ export default function PosBillingPage() {
                   <div className="flex justify-between"><span>Tax</span><span>₹{cartTax(cart).toFixed(2)}</span></div>
                   <div className="flex justify-between font-bold"><span>Total</span><span>₹{cartTotal(cart).toFixed(2)}</span></div>
                   <div className="flex gap-2 items-center">
-                    <select value={payment} onChange={(e) => setPayment(e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1 text-xs">
+                    <select aria-label="Payment method" value={payment} onChange={(e) => setPayment(e.target.value)} className="rounded-lg border border-border bg-surface-base px-2 py-1 text-xs">
                       <option>Cash</option><option>UPI</option><option>Card</option><option>Split</option>
                     </select>
-                    <input type="number" placeholder="Paid amount" value={paid} onChange={(e) => setPaid(Number(e.target.value))} className="rounded-lg border border-border bg-surface-base px-2 py-1 text-xs w-28" />
+                    <input type="number" aria-label="Paid amount" placeholder="Paid amount" value={paid} onChange={(e) => setPaid(Number(e.target.value))} className="rounded-lg border border-border bg-surface-base px-2 py-1 text-xs w-28" />
                   </div>
                   {isProcessing ? (
                     <div className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /><span>Processing…</span></div>
