@@ -158,8 +158,9 @@ export default function ResizePdfPage() {
                     <input
                       type="number"
                       min={50}
-                      value={customWidth}
-                      onChange={(e) => setCustomWidth(parseInt(e.target.value) || 612)}
+                      step="any"
+                      defaultValue={customWidth}
+                      onChange={(e) => setCustomWidth(parseFloat(e.target.value) || 612)}
                       className="mt-1 w-full rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-focus"
                     />
                   </div>
@@ -168,8 +169,9 @@ export default function ResizePdfPage() {
                     <input
                       type="number"
                       min={50}
-                      value={customHeight}
-                      onChange={(e) => setCustomHeight(parseInt(e.target.value) || 792)}
+                      step="any"
+                      defaultValue={customHeight}
+                      onChange={(e) => setCustomHeight(parseFloat(e.target.value) || 792)}
                       className="mt-1 w-full rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-focus"
                     />
                   </div>

@@ -2,6 +2,10 @@ import { MetadataRoute } from "next";
 import { PDF_TOOLS } from "@/lib/tools-data";
 import { SITE_CONFIG } from "@/lib/site-config";
 
+import { guideEntries } from "@/lib/guides";
+
+export const dynamic = "force-dynamic";
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = SITE_CONFIG.url;
 
@@ -31,5 +35,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [...staticRoutes, ...toolRoutes].map((r) => ({
     ...r,
     lastModified: now,
-  }));
+  })).concat(guideEntries().map(g => ({ url: baseUrl + g.path, lastModified: new Date(g.date) })));
 }

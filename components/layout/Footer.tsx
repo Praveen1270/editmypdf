@@ -5,7 +5,7 @@ import { POPULAR_TOOLS } from "@/lib/tools-data";
 export function Footer() {
   const groups = [
     { title: "Popular tools", links: POPULAR_TOOLS.map(tool => [tool.href, tool.name]) },
-    { title: "EditMyPDF", links: [["/about","About"],["/how-it-works","How it works"],["/faq","FAQ"],["/contact","Contact"]] },
+    { title: "EditMyPDF", links: [["/guides/en","PDF print guides"],["/about","About"],["/how-it-works","How it works"],["/faq","FAQ"],["/contact","Contact"]] },
     { title: "Policies", links: [["/security","Security"],["/privacy-policy","Privacy"],["/terms","Terms"],["/accessibility","Accessibility"],["/cookie-policy","Cookies"],["/disclaimer","Disclaimer"]] },
   ];
   return <footer className="border-t border-border bg-surface-subtle pb-[env(safe-area-inset-bottom)]">

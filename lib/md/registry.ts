@@ -1,3 +1,4 @@
+import { getGuide, guideEntries } from "@/lib/guides";
 import { SITE_FAQ } from "@/lib/site-faq";
 import { ANALYTICS_NOTICE, PROCESSING_NOTICE, STORAGE_NOTICE } from "@/lib/privacy-copy";
 import { toolCapability } from "@/lib/tool-capabilities";
@@ -19,6 +20,7 @@ export interface MarkdownRouteMeta {
 
 export interface RenderedPage {
   markdown: string;
+  modified?: string;
   canonical: string;
 }
 
@@ -413,6 +415,10 @@ function renderToolPage(tool: ToolItem): RenderedPage {
 
 export function renderRoute(rawPath: string): RenderedPage | null {
   const path = normalizePath(rawPath);
+  if (path.startsWith("/guides/")) {
+    const guide = getGuide(path);
+    return guide && { markdown: guide.markdown, canonical: toAbsoluteUrl(path), modified: guide.modified };
+  }
 
   switch (path) {
     case "/":
@@ -572,5 +578,9 @@ export function listMarkdownRoutes(): MarkdownRouteMeta[] {
     };
   });
 
-  return [...coreRoutes, ...toolRoutes];
+  const guides: MarkdownRouteMeta[] = guideEntries().map(({ path, title }) => ({
+    path, title, url: toAbsoluteUrl(path), mdUrl: toAbsoluteUrl(path + ".md"),
+    description: title, category: "informational", inLlmsFull: false,
+  }));
+  return [...coreRoutes, ...toolRoutes, ...guides];
 }

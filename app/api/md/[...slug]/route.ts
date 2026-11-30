@@ -65,7 +65,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
   return createMarkdownResponse(rendered.markdown, rendered.canonical, {
     isNegotiated,
-    lastModified: new Date("2026-11-27T00:00:00Z"),
+    lastModified: new Date(rendered.modified ?? "2026-11-27T00:00:00Z"),
   });
 }
 
@@ -92,7 +92,7 @@ export async function HEAD(request: NextRequest, { params }: RouteParams) {
   return createMarkdownResponse(rendered.markdown, rendered.canonical, {
     isNegotiated,
     isHead: true,
-    lastModified: new Date("2026-11-27T00:00:00Z"),
+    lastModified: new Date(rendered.modified ?? "2026-11-27T00:00:00Z"),
   });
 }
 

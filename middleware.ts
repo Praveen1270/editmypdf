@@ -7,7 +7,7 @@ const DESCRIBED_BY_LINK = `<${SITE_CONFIG.url}/llms.txt>; rel="describedby", <${
 
 // Explicit allowlist of public content routes eligible for Accept: text/markdown negotiation
 const ALLOWED_NEGOTIATION_PATHS = new Set<string>(
-  listMarkdownRoutes().map((r) => r.path)
+  listMarkdownRoutes().filter(r => !r.path.startsWith("/guides/")).map((r) => r.path)
 );
 
 const EXCLUDED_PREFIXES = ["/api/", "/_next/", "/.well-known/"];
@@ -53,14 +53,15 @@ export function middleware(request: NextRequest) {
       },
     });
 
-    response.headers.set("Link", DESCRIBED_BY_LINK);
+    // The Markdown handler supplies the canonical Link header.
     return response;
   }
 
   // 3. Content negotiation via Accept header (strictly gated by explicit content allowlist)
   const normalizedPath = normalizePath(pathname);
   const acceptHeader = request.headers.get("accept");
-  if (ALLOWED_NEGOTIATION_PATHS.has(normalizedPath) && prefersMarkdown(acceptHeader)) {
+  const negotiable = normalizedPath.startsWith("/guides/") || ALLOWED_NEGOTIATION_PATHS.has(normalizedPath);
+  if (negotiable && prefersMarkdown(acceptHeader)) {
     const targetSlug = normalizedPath === "/" ? "index" : normalizedPath.slice(1);
     const rewriteUrl = new URL(`/api/md/${targetSlug}`, request.url);
 
@@ -73,17 +74,18 @@ export function middleware(request: NextRequest) {
       },
     });
 
-    response.headers.set("Link", DESCRIBED_BY_LINK);
+    // The Markdown handler supplies the canonical Link header.
     return response;
   }
 
   // 4. Default HTML response — attach describedby discovery Link header
   const response = NextResponse.next();
+  if (negotiable) response.headers.append("Vary", "Accept");
   const existingLink = response.headers.get("Link");
   if (existingLink) {
     response.headers.set("Link", `${existingLink}, ${DESCRIBED_BY_LINK}`);
   } else {
-    response.headers.set("Link", DESCRIBED_BY_LINK);
+    // The Markdown handler supplies the canonical Link header.
   }
 
   return response;

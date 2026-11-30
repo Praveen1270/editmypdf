@@ -4,6 +4,7 @@ import path from "node:path";
 import { chromium } from "playwright";
 import { generatePageMetadata, generateToolMetadataById } from "../lib/seo.ts";
 import { SITE_CONFIG } from "../lib/site-config.ts";
+import { getGuide, guideEntries } from "../lib/guides.ts";
 import { metadata as verification } from "../app/tool-test/page.tsx";
 
 // Run against a local Next server. Parsing the HTTP response also checks what crawlers see.
@@ -11,6 +12,7 @@ const origin = process.env.METADATA_TEST_ORIGIN || "http://localhost:3000";
 const routes = readdirSync("app", { recursive: true })
   .filter((file) => path.basename(file) === "page.tsx")
   .map((file) => "/" + path.dirname(file).split(path.sep).filter((part) => part !== ".").join("/"))
+  .flatMap(route => route === "/guides/[lang]/[[...slug]]" ? guideEntries().map(g => g.path) : [route])
   .sort();
 const privateRoutes = new Set(["/recent", "/starred", "/offline", "/tool-test"]);
 const titles = new Set();
@@ -77,7 +79,7 @@ try {
     assert.equal(head.ogTitle, head.title, route);
     assert.equal(head.ogDescription, head.description, route);
     assert.equal(head.site, SITE_CONFIG.name, route);
-    assert.equal(head.type, "website", route);
+    assert.equal(head.type, getGuide(route)?.isArticle ? "article" : "website", route);
     assert.equal(head.card, "summary_large_image", route);
     assert.ok(head.alt && Number(head.width) > 0 && Number(head.height) > 0, route);
     assert.equal(new URL(head.image).protocol, "https:", route);
