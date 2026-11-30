@@ -1,5 +1,12 @@
 import { notFound } from "next/navigation";
-export const metadata = { title: "Tool verification", robots: { index: false, follow: false } };
+import { generatePageMetadata } from "@/lib/seo";
+
+export const metadata = generatePageMetadata({
+  title: "Tool verification",
+  description: "Run the development browser checks for PDF tools and inspect the results of the local tool verification suite.",
+  canonical: "/tool-test",
+  noindex: true,
+});
 
 export default async function ToolTestPage() {
   if (process.env.NODE_ENV !== "development") notFound();

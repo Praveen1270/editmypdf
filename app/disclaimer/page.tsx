@@ -4,7 +4,7 @@ import { AlertTriangle } from "lucide-react";
 import { generatePageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = generatePageMetadata({
-  title: "Disclaimer & Document Advisory — EditMyPDF",
+  title: "Disclaimer and PDF Output Advisory",
   description:
     "Important notices regarding PDF document variations, OCR scanned files, and output verification guidelines for EditMyPDF client-side tools.",
   canonical: "/disclaimer",

@@ -7,7 +7,12 @@ export function PrivacySecuritySection() {
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Merge, sign, redact, and edit PDFs in your browser. These tools read your selected file on your device and create a copy for you to download.</p>
     </div>
     <div><h3 className="font-semibold">Tools that connect online</h3>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Translation, optional AI services, transcription, and peer sharing can send content to another service or device. Check the processing details before you start.</p>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+        <Link className="font-medium text-primary underline" href="/ai-summarizer">Summarize PDF</Link>{" "}
+        can produce a summary on your device. Its optional Gemini mode and{" "}
+        <Link className="font-medium text-primary underline" href="/chat-with-pdf">Chat with PDF</Link>{" "}
+        send extracted text to Google using your key. Translation, transcription and peer sharing can also send content to another service or device.
+      </p>
       <Link className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-primary" href="/privacy-policy">Read the privacy policy →</Link>
     </div>
   </section>;

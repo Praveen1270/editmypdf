@@ -3,9 +3,9 @@ import { generatePageMetadata } from "@/lib/seo";
 import { PROCESSING_NOTICE, STORAGE_NOTICE, ANALYTICS_NOTICE } from "@/lib/privacy-copy";
 
 export const metadata = generatePageMetadata({
-  title: "Privacy policy | EditMyPDF",
+  title: "Privacy Policy",
   canonical: "/privacy-policy",
-  description: "How EditMyPDF handles document processing, local storage and usage analytics.",
+  description: "Learn which EditMyPDF tools process files on your device, what optional connected tools can share, and how browser storage and analytics are used.",
 });
 
 export default function PolicyPage() {

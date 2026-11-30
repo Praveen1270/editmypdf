@@ -18,6 +18,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/how-it-works` },
     { url: `${baseUrl}/security` },
     { url: `${baseUrl}/accessibility` },
+    { url: `${baseUrl}/mcp` },
+    { url: `${baseUrl}/cli` },
   ];
 
   // All PDF tools (exclude workflow preset URLs, which are query variants of /workflows)

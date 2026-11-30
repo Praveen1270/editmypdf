@@ -1,12 +1,6 @@
 import Link from "next/link";
 import { HelpCircle, Shield, FileQuestion, Bug, Sparkles, ExternalLink } from "lucide-react";
 
-export const metadata = {
-  title: "Help & Support — EditMyPDF",
-  description:
-    "Self-service assistance, troubleshooting guidance, bug reporting channels, and architecture questions for EditMyPDF.",
-};
-
 export default function ContactPage() {
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors pb-16">
@@ -21,7 +15,7 @@ export default function ContactPage() {
             Support & Resources
           </h1>
           <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
-            EditMyPDF is designed for 100% local, client-side document processing. Because files never leave your computer, here is how to get help, report issues, and resolve common workflow questions.
+            Get help with a PDF tool, report a bug, or contact the developer about a privacy or security question.
           </p>
         </div>
 
@@ -31,7 +25,7 @@ export default function ContactPage() {
             <Shield className="h-5 w-5 text-foreground shrink-0 mt-0.5" />
             <div className="text-xs text-muted-foreground leading-relaxed">
               <span className="font-semibold text-foreground block mb-0.5">Privacy First Workspace</span>
-              EditMyPDF processes all documents directly in your browser&apos;s volatile RAM. We do not operate document servers, cloud databases, or remote file queues.
+              Core PDF tools process files on your device. Features that connect online show what they send and where before you use them.
             </div>
           </div>
 

@@ -10,7 +10,9 @@
     "test:regressions": "npx tsx tests/verify-regressions.mjs",
     "audit:reference": "npx tsx scripts/reference-inventory.mts",
     "test:edit-pdf": "node scripts/make-edit-pdf-test-pdfs.mjs && npx tsx tests/verify-edit-pdf.mjs && npx tsx tests/verify-editor-fonts.mjs",
+    "test:metadata": "tsx tests/verify-metadata.mjs",
     "test:markdown": "npx tsx tests/verify-markdown-coverage.mjs",
+    "test:catalog": "tsx --test tests/public-catalog.test.mts",
     "lint": "eslint --ext .js,.jsx,.ts,.tsx app components lib middleware.ts next.config.ts",
     "test:browser": "playwright test",
     "typecheck": "tsc --noEmit"

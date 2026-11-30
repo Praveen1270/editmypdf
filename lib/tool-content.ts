@@ -75,31 +75,6 @@ export const TOOL_CONTENT: Record<string, ToolContentData> = {
     ],
     privacy: "Files are handled in your browser and aren't stored.",
   },
-  "pdf-to-word": {
-    title: "Convert PDF to editable Word (.docx)",
-    intro:
-      "Need to change text in a PDF? Converting it to Word lets you edit paragraphs, fix typos and reuse content in a normal document.",
-    valueProp:
-      "Converts the text, headings and images of your PDF into an editable .docx you can open in Word, Google Docs or LibreOffice - without uploading the file. Best results come from PDFs that were exported from a word processor (real text, simple layouts). Honest limitations: complex multi-column layouts, heavy design and scanned images of text may need manual cleanup, because a PDF stores positions, not paragraphs.",
-    steps: [
-      "Upload your PDF.",
-      "Click Convert.",
-      "Download the .docx and open it in Word, Google Docs or LibreOffice.",
-    ],
-    notes: [
-      "Best results: PDFs created from Word or Google Docs, with real selectable text and simple layouts.",
-      "Fair results: reports with images and tables; expect some manual tidying.",
-      "Weaker results: scanned pages, multi-column magazines and heavily designed brochures.",
-      "Quick check before converting: try selecting text in your PDF. If you can highlight words, the file has real text and will convert well. If you can't, it's a scan.",
-      "Input: .pdf. Output: .docx. Password-protected PDFs must be unlocked first.",
-    ],
-    faqs: [
-      { q: "Are fonts kept?", a: "Fonts are matched where available; otherwise a similar font is used." },
-      { q: "Will images be included?", a: "Yes." },
-      { q: "Can I convert a scanned PDF?", a: "Text won't be editable without OCR. Use the OCR PDF tool first for scanned documents." },
-    ],
-    privacy: "Your PDF is processed on your device and not retained.",
-  },
   "ebook-to-pdf": {
     title: "Convert eBooks to PDF",
     intro:
@@ -246,8 +221,6 @@ export const TOOL_CONTENT: Record<string, ToolContentData> = {
 export const VALUE_PROPS: Record<string, string> = {
   about:
     "EditMyPDF exists because most free PDF sites make you upload private documents to a stranger's server and then bury the download behind a signup or watermark. This site was built by one developer in India to do the opposite: tools that run in your browser, with no account, no watermark and no file retention. There's no team of marketers behind it - bugs get reported to and fixed by the person who wrote the code. Contact: founder@editmypdf.co.in",
-  "pdf-to-word":
-    "Converts the text, headings and images of your PDF into an editable .docx you can open in Word, Google Docs or LibreOffice - without uploading the file. Best results come from PDFs that were exported from a word processor (real text, simple layouts). Honest limitations: complex multi-column layouts, heavy design and scanned images of text may need manual cleanup, because a PDF stores positions, not paragraphs.",
   "pdf-to-excel":
     "Pulls tables out of a PDF into rows and columns you can sort and calculate. It works best on PDFs with real, ruled or clearly aligned tables, such as bank statements, invoices and reports. Tables that span pages are detected per page; merged cells and tables inside scanned images may need manual adjustment. Review totals after export.",
   "pdf-to-html":

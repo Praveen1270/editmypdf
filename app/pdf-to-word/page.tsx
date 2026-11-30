@@ -13,8 +13,6 @@ import {
   LayoutTemplate,
 } from "lucide-react";
 import { ToolPageLayout } from "@/components/tools/ToolPageLayout";
-import { ToolContent } from "@/components/tools/ToolContent";
-import { TOOL_CONTENT } from "@/lib/tool-content";
 import { DropZone } from "@/components/tools/DropZone";
 import { ResultCard } from "@/components/tools/ResultCard";
 import { pdfToWord } from "@/lib/pdf/pdf-to-word";
@@ -84,7 +82,6 @@ export default function PdfToWordPage() {
       toolId="pdf-to-word"
       toolName="PDF to Word"
       description="Convert a PDF's text into an editable Word document with selectable layout modes."
-      content={<ToolContent data={TOOL_CONTENT["pdf-to-word"]} />}
     >
       {/* Global Error Notice */}
       {errorMessage && (

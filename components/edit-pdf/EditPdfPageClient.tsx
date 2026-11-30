@@ -16,7 +16,7 @@ export function EditPdfPageClient({ toolMeta }: { toolMeta: any }) {
           <header className="tp-header">
             <h1 className="tp-title">Edit PDF</h1>
             <p className="tp-lead">
-              Edit the text already in your PDF, in its own fonts. Add text, images, shapes and signatures.
+              Edit existing text, add images or signatures, and download for free without an added watermark. Your PDF stays on your device.
             </p>
           </header>
         </div>

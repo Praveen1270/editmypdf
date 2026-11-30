@@ -3,9 +3,9 @@ import { generatePageMetadata } from "@/lib/seo";
 import { ANALYTICS_NOTICE, STORAGE_NOTICE } from "@/lib/privacy-copy";
 
 export const metadata = generatePageMetadata({
-  title: "Cookies and browser storage | EditMyPDF",
+  title: "Cookie Policy and Browser Storage",
   canonical: "/cookie-policy",
-  description: "How EditMyPDF handles document processing, local storage and usage analytics.",
+  description: "See what EditMyPDF saves in your browser for preferences and offline use, how usage analytics work, and how to clear local data.",
 });
 
 export default function PolicyPage() {

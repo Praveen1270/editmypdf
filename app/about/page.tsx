@@ -6,9 +6,9 @@ import { PrivacyBadge } from "@/components/layout/PrivacyBadge";
 import { generatePageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = generatePageMetadata({
-  title: "About EditMyPDF: Privacy-First Browser PDF Tools",
+  title: "About Our Browser-Based PDF Tools",
   description:
-    "Learn how EditMyPDF processes PDFs locally in your browser and how optional online features work.",
+    "See how EditMyPDF lets you edit, merge, convert and redact PDFs for free in your browser, and learn when optional features connect to external services.",
   canonical: "/about",
   keywords: ["about editmypdf", "privacy pdf tools", "offline pdf philosophy"],
 });
@@ -35,7 +35,7 @@ export default function AboutPage() {
         <div className="mt-12 space-y-8 text-sm leading-relaxed text-text-secondary">
           <div>
             <p className="text-text-secondary leading-relaxed">
-              EditMyPDF exists because most free PDF sites upload private documents to remote servers and lock exports behind sign-up gates. You can{" "}
+              EditMyPDF is an independent project built in India to make everyday PDF work possible in the browser. You can{" "}
               <Link href="/edit-pdf" className="text-text-primary font-semibold hover:underline">
                 edit PDF text and sign forms
               </Link>
@@ -51,7 +51,7 @@ export default function AboutPage() {
               <Link href="/redact-pdf" className="text-text-primary font-semibold hover:underline">
                 permanently redact sensitive PDFs
               </Link>{" "}
-              directly in browser memory with no file retention. Built by an independent developer in India; contact: founder@editmypdf.co.in.
+              on your device. For example, you can join an application and its supporting documents into one PDF, then annotate or sign the result before sharing it.
             </p>
           </div>
           <div>

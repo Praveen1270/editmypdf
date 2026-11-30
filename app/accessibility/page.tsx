@@ -2,7 +2,7 @@ import { Eye, CheckCircle2 } from "lucide-react";
 import { generatePageMetadata } from "@/lib/seo";
 
 export const metadata = generatePageMetadata({
-  title: "Accessibility Statement — EditMyPDF",
+  title: "Accessibility Statement",
   description: "Accessibility standards, WCAG 2.2 AA conformance, keyboard navigation, and reporting channels for EditMyPDF.",
   canonical: "/accessibility",
   keywords: ["pdf accessibility", "wcag pdf tools", "accessible pdf editor"],

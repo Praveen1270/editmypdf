@@ -18,45 +18,17 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
-  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_CONFIG.url),
-  title: {
-    default: "EditMyPDF — Free Online PDF Tools",
-    template: "%s | EditMyPDF",
-  },
+  title: SITE_CONFIG.name,
   description:
     SITE_CONFIG.description,
   applicationName: "EditMyPDF",
   authors: [{ name: "EditMyPDF Team" }],
   creator: "EditMyPDF",
   publisher: "EditMyPDF",
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: SITE_CONFIG.url,
-    siteName: "EditMyPDF",
-    title: "EditMyPDF — Privacy-First PDF Tools in Your Browser",
-    description:
-      SITE_CONFIG.description,
-    images: [
-      {
-        url: "/icon-512.png",
-        width: 512,
-        height: 512,
-        alt: "EditMyPDF — Privacy-First PDF Tools",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "EditMyPDF — Privacy-First PDF Tools in Your Browser",
-    description:
-      SITE_CONFIG.description,
-    images: ["/icon-512.png"],
-  },
   robots: {
     index: true,
     follow: true,

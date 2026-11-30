@@ -1,0 +1,12 @@
+{
+  "name": "editmypdf-catalog",
+  "version": "1.0.0",
+  "private": true,
+  "bin": {
+    "editmypdf-catalog": "./cli.mjs"
+  },
+  "files": ["cli.mjs"],
+  "engines": {
+    "node": ">=20"
+  }
+}

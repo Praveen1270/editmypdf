@@ -1,13 +1,11 @@
-import type { Metadata } from "next";
+import { generatePageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = generatePageMetadata({
   title: "Starred Tools",
-  description: "Quick access to your favorite and starred PDF utilities.",
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+  description: "Open the PDF tools you have starred in this browser and manage your personal list of favorite utilities.",
+  canonical: "/starred",
+  noindex: true,
+});
 
 export default function StarredLayout({
   children,

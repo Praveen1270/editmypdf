@@ -3,7 +3,7 @@ import Link from "next/link";
 import { generatePageMetadata } from "@/lib/seo";
 
 export const metadata = generatePageMetadata({
-  title: "Security Architecture & Cryptography: EditMyPDF",
+  title: "PDF Security and Local Processing",
   description:
     "EditMyPDF executes AES-256 PDF encryption, non-recoverable redaction, and password removal locally via window.crypto.subtle with zero remote CDNs.",
   canonical: "/security",

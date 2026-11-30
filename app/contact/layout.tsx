@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { generatePageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = generatePageMetadata({
-  title: "Contact & Support — EditMyPDF",
+  title: "Help and Support",
   description:
-    "Get in touch with the EditMyPDF team for technical support, feature requests, security disclosures, and feedback.",
+    "Get help with EditMyPDF, troubleshoot PDF and browser issues, report a bug, or contact the developer with a privacy question or feature request.",
   canonical: "/contact",
   keywords: ["contact editmypdf", "pdf tools support", "privacy pdf help"],
 });

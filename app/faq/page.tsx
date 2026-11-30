@@ -3,72 +3,13 @@
 import { useState } from "react";
 import { HelpCircle, ChevronDown, Search, ShieldCheck } from "lucide-react";
 import Link from "next/link";
-import { MAIN_PDF_TOOLS } from "@/lib/tools-data";
-
-interface FaqItem {
-  q: string;
-  a: string;
-  category: "privacy" | "technical" | "tools" | "security";
-}
-
-const FAQ_DATA: FaqItem[] = [
-  {
-    category: "privacy",
-    q: "Are my PDF files uploaded to any server or cloud storage?",
-    a: "Never. All document operations happen entirely on your computer or mobile device inside your browser's local runtime. Neither your files, extracted text, or passwords are ever transmitted over the network.",
-  },
-  {
-    category: "privacy",
-    q: "How can I independently verify that files stay on my device?",
-    a: "Open your browser Developer Tools (F12 or Cmd+Option+I), navigate to the Network tab, and process any file. You will observe zero POST or upload requests. You can also turn off your internet connection completely after loading the page and the tools will still function.",
-  },
-  {
-    category: "technical",
-    q: "What are the file size limits?",
-    a: "There are no arbitrary software limits imposed by EditMyPDF. Because processing relies on client-side RAM, documents up to several hundred megabytes process smoothly on most modern laptops and desktops. Mobile devices with limited RAM may experience memory constraints with extremely large files.",
-  },
-  {
-    category: "technical",
-    q: "Which browsers are supported?",
-    a: "EditMyPDF is compatible with all modern standards-compliant web browsers supporting WebAssembly and the HTML5 File API, including Google Chrome, Mozilla Firefox, Apple Safari, and Microsoft Edge on desktop, tablet, and mobile.",
-  },
-  {
-    category: "tools",
-    q: "Why did PDF to Text return no text from my document?",
-    a: "If your PDF was created by scanning physical paper with an office scanner or photo app without OCR (Optical Character Recognition), the document contains only bitmap pictures of pages. Text extraction requires selectable digital characters. Pure image scans require OCR software.",
-  },
-  {
-    category: "tools",
-    q: "How does the local PDF compression tool work?",
-    a: "Our compression engine eliminates duplicate structural objects, optimizes cross-reference streams, and re-encodes oversized embedded raster graphics at calibrated resolutions. We report honest before-and-after measurements and never display fabricated savings.",
-  },
-  {
-    category: "security",
-    q: "What encryption standard does Protect PDF use?",
-    a: "We use AES-256 bit encryption (PDF 2.0 / ISO 32000-2) and AES-128 via the native Web Crypto API. Resulting protected files open cleanly in Adobe Acrobat, Apple Preview, Google Chrome, and standard PDF viewers.",
-  },
-  {
-    category: "security",
-    q: "Can Unlock PDF recover a forgotten password?",
-    a: "No. EditMyPDF decrypts PDFs when you enter the valid password and never cracks or bypasses encryption.",
-  },
-  {
-    category: "technical",
-    q: "Can I use EditMyPDF completely offline?",
-    a: `Yes. Once the initial application scripts and PDF worker load into your browser cache, all ${MAIN_PDF_TOOLS.length} primary PDF utilities continue working offline.`,
-  },
-  {
-    category: "privacy",
-    q: "Do I need an account or subscription to use EditMyPDF?",
-    a: `No. EditMyPDF requires zero account, registration, or credit card across all ${MAIN_PDF_TOOLS.length} primary tools.`,
-  },
-];
+import { SITE_FAQ } from "@/lib/site-faq";
 
 export default function FaqPage() {
   const [search, setSearch] = useState("");
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [openQuestion, setOpenQuestion] = useState<string | null>(SITE_FAQ[0].q);
 
-  const filteredFaqs = FAQ_DATA.filter(
+  const filteredFaqs = SITE_FAQ.filter(
     (item) =>
       item.q.toLowerCase().includes(search.toLowerCase()) ||
       item.a.toLowerCase().includes(search.toLowerCase())
@@ -94,7 +35,8 @@ export default function FaqPage() {
           <div className="mt-6 relative max-w-md mx-auto">
             <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-text-tertiary" />
             <input
-              type="text"
+              type="search"
+              aria-label="Search frequently asked questions"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search questions (e.g. privacy, compression, offline)..."
@@ -111,15 +53,18 @@ export default function FaqPage() {
             </div>
           ) : (
             filteredFaqs.map((item, idx) => {
-              const isOpen = openIndex === idx;
+              const isOpen = openQuestion === item.q;
+              const answerId = `faq-answer-${idx}`;
               return (
                 <div
-                  key={idx}
+                  key={item.q}
                   className="rounded-xl border border-border bg-surface-base shadow-sm overflow-hidden transition"
                 >
                   <button
                     type="button"
-                    onClick={() => setOpenIndex(isOpen ? null : idx)}
+                    onClick={() => setOpenQuestion(isOpen ? null : item.q)}
+                    aria-expanded={isOpen}
+                    aria-controls={answerId}
                     className="flex w-full items-center justify-between p-5 text-left font-semibold text-text-primary text-sm hover:bg-surface-raised"
                   >
                     <span>{item.q}</span>
@@ -130,11 +75,9 @@ export default function FaqPage() {
                     />
                   </button>
 
-                  {isOpen && (
-                    <div className="border-t border-border bg-surface-raised/40 px-5 py-4 text-xs text-text-secondary leading-relaxed">
-                      {item.a}
-                    </div>
-                  )}
+                  <div id={answerId} hidden={!isOpen} className="border-t border-border bg-surface-raised/40 px-5 py-4 text-xs text-text-secondary leading-relaxed">
+                    {item.a}
+                  </div>
                 </div>
               );
             })

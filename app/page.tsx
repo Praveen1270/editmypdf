@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import { HomeClient } from "@/components/home/HomeClient";
 import { WebsiteJsonLd } from "@/components/seo/JsonLd";
 import { SITE_CONFIG } from "@/lib/site-config";
+import { generatePageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: {
-    absolute: "EditMyPDF | Free PDF Editor, Converter and Document Tools",
-  },
+export const metadata: Metadata = generatePageMetadata({
+  title: "EditMyPDF | Free PDF Editor, Converter and Document Tools",
   description:
-    "Merge, split, compress, convert, edit, redact, and sign PDFs for free in your browser. Core PDF tools process documents locally on your device.",
+    "Edit, merge, compress, convert and sign PDFs for free. Core PDF tools process files in your browser, and the editor adds no watermark to your download.",
   keywords: [
     "PDF tools",
     "edit PDF text",
@@ -23,29 +22,9 @@ export const metadata: Metadata = {
     "compare PDF",
     "client-side PDF",
   ],
-  alternates: {
-    canonical: "/",
-    types: {
-      "text/markdown": `${SITE_CONFIG.url}/index.md`,
-    },
-  },
-  other: {
-    "ai-summary": SITE_CONFIG.aiSummary,
-  },
-  openGraph: {
-    title: "EditMyPDF — Privacy-First PDF Utilities",
-    description: SITE_CONFIG.description,
-    type: "website",
-    images: [
-      {
-        url: "/icon-512.png",
-        width: 512,
-        height: 512,
-        alt: "EditMyPDF — Privacy-First PDF Tools",
-      },
-    ],
-  },
-};
+  canonical: "/",
+  aiSummary: SITE_CONFIG.aiSummary,
+});
 
 export default function HomePage() {
   const jsonLd = {

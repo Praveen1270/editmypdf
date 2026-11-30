@@ -12,6 +12,8 @@ const EXPLICIT_SKIPS = new Map([
   ["offline", "PWA offline fallback cache page; client-only service worker view"],
   ["recent", "User local document processing history; client-only localStorage view"],
   ["starred", "User bookmarked tool favorites; client-only localStorage view"],
+  ["mcp", "Catalog integration docs paired with MCP discovery and OpenAPI"],
+  ["cli", "Catalog CLI docs paired with the OpenAPI description"],
 ]);
 
 async function runCoverageCheck() {
@@ -88,7 +90,7 @@ async function runCoverageCheck() {
   }
 
   console.log(`\n✅ Verified ${verifiedCount} public routes with active markdown renderers.`);
-  console.log(`ℹ️ Skipped ${skippedCount} client-only routes documented in skip list.`);
+  console.log(`ℹ️ Skipped ${skippedCount} routes documented in the skip list.`);
 
   // Verify route catalog count matches
   const catalog = listMarkdownRoutes();

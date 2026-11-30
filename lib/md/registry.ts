@@ -1,3 +1,4 @@
+import { SITE_FAQ } from "@/lib/site-faq";
 import { ANALYTICS_NOTICE, PROCESSING_NOTICE, STORAGE_NOTICE } from "@/lib/privacy-copy";
 import { toolCapability } from "@/lib/tool-capabilities";
 import { PDF_TOOLS, ToolItem } from "@/lib/tools-data";
@@ -181,31 +182,8 @@ Password protection and authorized unlocking run in your browser. Review redacte
 }
 
 function renderFaqPage(): RenderedPage {
-  const faqs = [
-    {
-      q: "Are my files uploaded to your servers?",
-      a: "The core PDF tools run locally. Optional online tools disclose the provider and content sent.",
-    },
-    {
-      q: "Is EditMyPDF really free?",
-      a: "Yes. All 73 primary PDF tools are 100% free with no hidden fees, subscriptions, or watermarks added to your documents.",
-    },
-    {
-      q: "What is the maximum file size limit?",
-      a: "Because processing happens locally in your device's memory, file size limits depend on your computer or phone's available RAM and browser limits rather than a server quota. Most modern devices comfortably handle files of several hundred megabytes.",
-    },
-    {
-      q: "Can I use EditMyPDF offline?",
-      a: "Yes. EditMyPDF is configured as a Progressive Web App (PWA). Once loaded, the utility engine runs without an active internet connection.",
-    },
-    {
-      q: "Which browsers are supported?",
-      a: "All modern evergreen browsers including Google Chrome, Mozilla Firefox, Apple Safari, Microsoft Edge, and mobile browsers on iOS and Android.",
-    },
-  ];
-
   let content = "## Frequently Asked Questions\n\n";
-  for (const item of faqs) {
+  for (const item of SITE_FAQ) {
     content += `### ${item.q}\n${item.a}\n\n`;
   }
 

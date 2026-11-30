@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { PDF_TOOLS, SIDEBAR_CATEGORIES, type SidebarCategoryId } from "@/lib/tools-data";
+import { getToolDirectoryGroups } from "@/lib/tool-directory";
 import { ToolCard } from "./ToolCard";
 import styles from "./catalog.module.css";
 
@@ -29,14 +30,7 @@ export function ToolDirectory() {
     return () => { window.removeEventListener("hashchange", sync); window.removeEventListener("catalog-navigate", sync); };
   }, []);
 
-  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const groups = SIDEBAR_CATEGORIES.filter(group => category === "all" || category === group.id).map(group => ({
-    ...group, tools: PDF_TOOLS.filter(tool => {
-      if (tool.sidebarCategory !== group.id) return false;
-      const searchable = [tool.name, tool.description, tool.shortDesc, group.label, ...tool.keywords, ...tool.supportedFileTypes].join(" ").toLowerCase();
-      return terms.every(term => searchable.includes(term));
-    }),
-  })).filter(group => group.tools.length);
+  const groups = getToolDirectoryGroups(query, category);
   const count = groups.reduce((total, group) => total + group.tools.length, 0);
 
   return <section id="tools" className={styles.directory} aria-labelledby="directory-title">

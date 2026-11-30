@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { WifiOff, ArrowLeft, Shield } from "lucide-react";
 
-export const metadata = {
-  title: "Offline Mode — EditMyPDF",
-  description: "EditMyPDF operates offline in your browser. All loaded PDF tools function without internet access.",
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+import { generatePageMetadata } from "@/lib/seo";
+
+export const metadata = generatePageMetadata({
+  title: "Offline Mode",
+  description: "Open previously loaded PDF tools while your device is offline and keep working with documents in your browser.",
+  canonical: "/offline",
+  noindex: true,
+});
 
 export default function OfflinePage() {
   return (

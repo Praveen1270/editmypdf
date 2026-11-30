@@ -1,13 +1,11 @@
-import type { Metadata } from "next";
+import { generatePageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata = generatePageMetadata({
   title: "Recent Files",
-  description: "View and manage recent PDF files processed locally in your browser.",
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+  description: "View PDF files you recently processed in this browser and remove individual entries or clear your local history.",
+  canonical: "/recent",
+  noindex: true,
+});
 
 export default function RecentLayout({
   children,

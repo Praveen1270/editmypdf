@@ -1,7 +1,7 @@
-import { PDF_TOOLS } from "@/lib/tools-data";
+import { getToolById } from "@/lib/tool-directory";
 import { EditPdfPageClient } from "@/components/edit-pdf/EditPdfPageClient";
 
-const toolMeta = PDF_TOOLS.find((t) => t.id === "edit-pdf");
+const toolMeta = getToolById("edit-pdf");
 
 export default function EditPdfPage() {
   return <EditPdfPageClient toolMeta={toolMeta} />;

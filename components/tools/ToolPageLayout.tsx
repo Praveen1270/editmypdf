@@ -11,7 +11,8 @@ import {
 import Link from "next/link";
 import { RelatedTools } from "./RelatedTools";
 import { toolCapability } from "@/lib/tool-capabilities";
-import { PDF_TOOLS, getMasterCategoryId, MASTER_CATEGORIES } from "@/lib/tools-data";
+import { getMasterCategoryId, MASTER_CATEGORIES } from "@/lib/tools-data";
+import { getToolById } from "@/lib/tool-directory";
 
 interface ToolPageLayoutProps {
   toolId: string;
@@ -29,7 +30,7 @@ export function ToolPageLayout({
   content,
 }: ToolPageLayoutProps) {
   const capability = toolCapability(toolId);
-  const toolMeta = PDF_TOOLS.find((t) => t.id === toolId);
+  const toolMeta = getToolById(toolId);
 
   const categoryId = toolMeta ? getMasterCategoryId(toolMeta) : undefined;
   const category = MASTER_CATEGORIES.find(item => item.id === categoryId);

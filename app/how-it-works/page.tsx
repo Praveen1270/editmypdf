@@ -4,7 +4,7 @@ import { MAIN_PDF_TOOLS } from "@/lib/tools-data";
 import { generatePageMetadata } from "@/lib/seo";
 
 export const metadata = generatePageMetadata({
-  title: "How EditMyPDF Works: Local In-Browser Processing",
+  title: "How Browser-Based PDF Processing Works",
   description:
     "EditMyPDF processes PDFs locally in your browser using pdf-lib, PDF.js, and Web Crypto AES-256 with zero server uploads.",
   canonical: "/how-it-works",

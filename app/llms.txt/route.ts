@@ -1,5 +1,6 @@
 import { listMarkdownRoutes } from "@/lib/md/registry";
 import { SITE_CONFIG } from "@/lib/site-config";
+import { CLI_URL, DOCS_URL, OPENAPI_URL } from "@/lib/public-catalog/discovery";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +34,10 @@ export async function GET() {
   lines.push(
     ``,
     `## Machine-readable`,
+    `- [MCP and public API](${DOCS_URL}): Read-only catalog documentation and client setup`,
+    `- [MCP discovery](${SITE_CONFIG.url}/.well-known/mcp.json): Endpoint and available tool schemas`,
+    `- [OpenAPI](${OPENAPI_URL}): Public REST paths and response schemas`,
+    `- [Catalog CLI](${CLI_URL}): Terminal commands for the public catalog`,
     `- [Full content](${SITE_CONFIG.url}/llms-full.txt): Every page concatenated into a single fetchable file`,
     `- [Markdown catalog](${SITE_CONFIG.url}/api/md/_catalog): JSON and markdown registry of all routes`,
     `- [Sitemap](${SITE_CONFIG.url}/sitemap.xml): Machine-readable XML sitemap of HTML pages`,
