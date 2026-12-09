@@ -6,5 +6,4 @@ Use npm run dev for local development, npm run typecheck to check types, and npm
 
 Keep local tools on-device. Describe network use for optional connected tools in the UI. Use sample documents when testing.
 
-Repository: https://github.com/Praveen1270/editmypdf
 Catalog API: https://editmypdf.co.in/mcp

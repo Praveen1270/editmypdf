@@ -154,7 +154,7 @@ export default function GstFilingPrepPage() {
                 </span>
               </span>
               {result.exceedsMaxParts && (
-                <span className="text-amber-600 font-medium">
+                <span className="text-warning-text font-medium">
                   Exceeds {maxParts}-slot limit — consider stronger compression
                 </span>
               )}

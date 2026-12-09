@@ -130,9 +130,9 @@ export default function FingerprintPdfPage() {
             <div className="rounded-xl border border-border bg-surface-raised p-4 text-xs space-y-1">
               <p className="font-semibold">Found IDs: {verifyResult.foundIds.join(", ") || "none"}</p>
               {verifyResult.matched.length > 0 ? (
-                <p className="text-green-600">Matched recipient(s): {verifyResult.matched.map((m) => m.name).join(", ")}</p>
+                <p className="text-success-text">Matched recipient(s): {verifyResult.matched.map((m) => m.name).join(", ")}</p>
               ) : (
-                <p className="text-amber-600">No recipient matched.</p>
+                <p className="text-warning-text">No recipient matched.</p>
               )}
             </div>
           )}

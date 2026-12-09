@@ -204,8 +204,8 @@ export default function ThumbmarkGeneratorPage() {
             </button>
           </div>
 
-          <div className="lg:col-span-7 rounded-xl border border-border p-4 bg-[radial-gradient(#d4d4ce_1px,transparent_1px)] [background-size:16px_16px] bg-white">
-            <p className="text-[11px] font-medium text-zinc-600 mb-2">
+          <div className="lg:col-span-7 rounded-xl border border-border p-4 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:16px_16px] bg-card">
+            <p className="text-[11px] font-medium text-muted-foreground mb-2">
               Transparent Background Preview (checkerboard = transparent)
             </p>
             <canvas ref={canvasRef} className="mx-auto max-h-[440px] w-auto object-contain" />

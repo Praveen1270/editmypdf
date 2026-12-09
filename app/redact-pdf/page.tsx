@@ -131,9 +131,9 @@ export default function RedactPdfPage() {
         <div className="space-y-4">
           <div className="mx-auto max-w-xl flex items-center gap-2 rounded-xl border border-border bg-surface px-4 py-3 text-xs">
             {verified ? (
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="h-4 w-4 text-success-text shrink-0" />
             ) : (
-              <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+              <AlertTriangle className="h-4 w-4 text-warning-text shrink-0" />
             )}
             <span className="font-medium text-foreground">
               Redacted {redactedCount} area(s).{" "}

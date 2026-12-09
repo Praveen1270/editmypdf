@@ -175,7 +175,7 @@ export function InlineTextEditor(props: InlineEditorProps) {
       </div>
 
       {props.fallbackNotice && (
-        <div className="pointer-events-none absolute -bottom-7 left-0 z-40 flex items-center gap-1 rounded bg-amber-500/90 px-1.5 py-0.5 text-[10px] font-medium text-white shadow">
+        <div className="pointer-events-none absolute -bottom-7 left-0 z-40 flex items-center gap-1 rounded bg-chart-1 px-1.5 py-0.5 text-[10px] font-medium text-black shadow">
           <TriangleAlert className="h-3 w-3" />
           <span>Some characters are missing from this font and use a fallback.</span>
         </div>

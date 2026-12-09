@@ -8,7 +8,6 @@ export const SITE_CONFIG = {
   aiSummary:
     "EditMyPDF processes core PDF operations on your device. Optional translation, AI and sharing tools connect to external services or peers.",
   contactEmail: "founder@editmypdf.co.in",
-  githubUrl: "https://github.com/Praveen1270/editmypdf",
   logoUrl: "https://editmypdf.co.in/logo.png",
   logoSvgUrl: "https://editmypdf.co.in/logo.svg",
   foundingYear: "2024",

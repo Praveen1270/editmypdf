@@ -15,6 +15,7 @@
     "test:catalog": "tsx --test tests/public-catalog.test.mts",
     "lint": "eslint --ext .js,.jsx,.ts,.tsx app components lib middleware.ts next.config.ts",
     "test:browser": "playwright test",
+    "i18n:build": "tsx scripts/build-ui-translations.mts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

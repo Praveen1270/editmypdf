@@ -15,6 +15,10 @@ const config: Config = {
         mono: ["var(--font-mono)", "monospace"],
       },
       colors: {
+        "success-text": "rgb(from color-mix(in oklch, var(--success) 45%, var(--foreground)) r g b / <alpha-value>)",
+        "info-text": "rgb(from color-mix(in oklch, var(--chart-2) 45%, var(--foreground)) r g b / <alpha-value>)",
+        "warning-text": "rgb(from color-mix(in oklch, var(--chart-1) 45%, var(--foreground)) r g b / <alpha-value>)",
+        "error-text": "rgb(from color-mix(in oklch, var(--destructive) 45%, var(--foreground)) r g b / <alpha-value>)",
         background: "rgb(from var(--background) r g b / <alpha-value>)",
         foreground: "rgb(from var(--foreground) r g b / <alpha-value>)",
         surface: {
@@ -33,7 +37,7 @@ const config: Config = {
         primary: {
           DEFAULT: "rgb(from var(--primary) r g b / <alpha-value>)",
           foreground: "rgb(from var(--primary-foreground) r g b / <alpha-value>)",
-          hover: "rgb(from var(--primary) r g b / <alpha-value>)",
+          hover: "rgb(from var(--primary-hover) r g b / <alpha-value>)",
         },
         secondary: {
           DEFAULT: "rgb(from var(--secondary) r g b / <alpha-value>)",

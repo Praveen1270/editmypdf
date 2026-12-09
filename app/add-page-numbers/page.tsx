@@ -177,7 +177,7 @@ export default function AddPageNumbersPage() {
               </div>
             ) : (
               <div className="flex h-full w-full items-end justify-center p-4">
-                <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-medium text-amber-900">
+                <span className="rounded-full bg-chart-1/10 px-2.5 py-0.5 text-[10px] font-medium text-warning-text">
                   Page 1 skipped
                 </span>
               </div>

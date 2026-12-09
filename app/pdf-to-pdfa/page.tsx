@@ -88,7 +88,7 @@ export default function PdfToPdfaPage() {
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                   result.allPassed
                     ? "bg-success/15 text-success"
-                    : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                    : "bg-chart-1/15 text-warning-text"
                 }`}
               >
                 {result.allPassed ? "Structural checks passed" : "Review Warnings"}
@@ -103,7 +103,7 @@ export default function PdfToPdfaPage() {
                   {c.passed ? (
                     <CheckCircle2 className="h-4 w-4 shrink-0 text-success mt-0.5" />
                   ) : (
-                    <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+                    <ShieldAlert className="h-4 w-4 shrink-0 text-warning-text mt-0.5" />
                   )}
                   <div>
                     <p className="font-semibold text-foreground">{c.name}</p>

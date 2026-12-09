@@ -16,7 +16,7 @@ export async function GET() {
     ``,
     `> ${SITE_CONFIG.description}`,
     ``,
-    `${SITE_CONFIG.aiSummary} Contact: ${SITE_CONFIG.contactEmail}. Repository: ${SITE_CONFIG.githubUrl}.`,
+    `${SITE_CONFIG.aiSummary} Contact: ${SITE_CONFIG.contactEmail}.`,
     ``,
     `## Core pages`,
     ...coreRoutes.map((r) => `- [${r.title}](${r.mdUrl}): ${r.description}`),

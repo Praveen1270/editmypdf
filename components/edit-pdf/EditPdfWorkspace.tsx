@@ -1990,8 +1990,8 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
               style={{ touchAction: "pan-x pan-y" }}
             >
               {scannedNotice(pages, scannedSrcPages) && (
-                <div className="mx-auto mb-4 flex max-w-2xl items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                <div className="mx-auto mb-4 flex max-w-2xl items-start gap-3 rounded-xl border border-chart-1/25 bg-chart-1/10 p-4 text-xs text-warning-text dark:bg-chart-1/30">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning-text" />
                   <div className="leading-relaxed">
                     <span className="mb-0.5 block font-bold">No editable text found on some pages</span>
                     Those pages look scanned (image-only) — you can still add text, whiteout and sign.
@@ -2373,9 +2373,9 @@ function PropsPanel(props: {
         </h3>
         {!sel && (
           <div className="mt-2 space-y-2.5">
-            <div className="rounded-xl border border-blue-500/20 bg-blue-50/50 dark:bg-blue-950/20 p-3 text-xs text-blue-900 dark:text-blue-200">
+            <div className="rounded-xl border border-chart-2/20 bg-chart-2/10 p-3 text-xs text-info-text">
               <span className="font-semibold block mb-1">Click Any Text to Edit</span>
-              <p className="text-[11px] leading-relaxed text-blue-800/80 dark:text-blue-300/80">
+              <p className="text-[11px] leading-relaxed text-info-text">
                 Move your cursor over any word or paragraph on the page. A blue highlight will appear — click it to edit the text with the same font, size, and color.
               </p>
             </div>

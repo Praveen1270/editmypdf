@@ -73,7 +73,7 @@ export function InstallAppButton({ className = "", compact = false, id }: { clas
   // If already running inside installed standalone app, show subtle monochrome status
   if (isStandalone || installed) {
     return (
-      <div id={id} className={`inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-zinc-50 dark:bg-zinc-800 px-2.5 text-xs font-medium text-zinc-600 dark:text-zinc-300 shrink-0 whitespace-nowrap ${className}`}>
+      <div id={id} className={`inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-muted px-2.5 text-xs font-medium text-muted-foreground shrink-0 whitespace-nowrap ${className}`}>
         <Check className="h-3.5 w-3.5 text-text-primary" />
         <span>Installed</span>
       </div>

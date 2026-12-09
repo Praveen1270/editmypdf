@@ -95,7 +95,7 @@ export default function FlattenPdfPage() {
 
           {report && resultBytes && (
             <div className="rounded-xl border border-border bg-surface-raised p-4 text-xs space-y-1">
-              <div className="flex items-center gap-2 font-semibold text-foreground"><CheckCircle2 className="h-4 w-4 text-green-500" />Done</div>
+              <div className="flex items-center gap-2 font-semibold text-foreground"><CheckCircle2 className="h-4 w-4 text-success-text" />Done</div>
               <p>Fields flattened: {report.fieldsFlattened}</p>
               <p>Annotations removed: {report.annotationsRemoved}</p>
               <p>Scripts removed: {report.scriptsRemoved ? "Yes" : "No"}</p>

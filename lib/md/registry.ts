@@ -104,7 +104,6 @@ ${PROCESSING_NOTICE}
 - **Founded**: ${SITE_CONFIG.foundingYear}
 - **Author/Developer**: ${SITE_CONFIG.author}
 - **Contact**: [${SITE_CONFIG.contactEmail}](mailto:${SITE_CONFIG.contactEmail})
-- **Source Code / Repository**: [${SITE_CONFIG.githubUrl}](${SITE_CONFIG.githubUrl})
 - **Pricing**: 100% Free. No subscriptions, credits, or watermarks on output files.
 - **Architecture**: Single Page Application powered by Next.js and client-side WebAssembly/PDF engines.
 
@@ -212,9 +211,8 @@ We welcome bug reports, feature requests, and feedback directly from users.
 
 - **Developer / Founder**: Praveen
 - **Primary Email**: [${SITE_CONFIG.contactEmail}](mailto:${SITE_CONFIG.contactEmail})
-- **GitHub Repository & Issues**: [${SITE_CONFIG.githubUrl}](${SITE_CONFIG.githubUrl})
 
-If you encounter an issue with a specific PDF format or have suggestions for new client-side utilities, please reach out via email or open an issue on GitHub.
+If you encounter an issue with a specific PDF format or have suggestions for new client-side utilities, please reach out via email.
 `;
 
   return {
@@ -513,7 +511,7 @@ export function listMarkdownRoutes(): MarkdownRouteMeta[] {
       url: toAbsoluteUrl("/contact"),
       mdUrl: toAbsoluteUrl("/contact.md"),
       title: "Contact",
-      description: "Developer contact email and GitHub repository details.",
+      description: "Developer contact email and support information.",
       category: "informational",
       inLlmsFull: true,
     },

@@ -95,7 +95,6 @@ export function WebsiteJsonLd() {
     "name": SITE_CONFIG.name,
     "url": baseUrl,
     "logo": SITE_CONFIG.logoSvgUrl,
-    "sameAs": [SITE_CONFIG.githubUrl],
     "contactPoint": {
       "@type": "ContactPoint",
       "email": SITE_CONFIG.contactEmail,

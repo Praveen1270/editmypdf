@@ -75,7 +75,7 @@ export default function RepairPdfPage() {
 
           {resultBytes && (
             <div className="rounded-xl border border-border bg-surface-raised p-4 text-xs space-y-1">
-              <div className="flex items-center gap-2 font-semibold text-foreground"><CheckCircle2 className="h-4 w-4 text-green-500" />Recovered</div>
+              <div className="flex items-center gap-2 font-semibold text-foreground"><CheckCircle2 className="h-4 w-4 text-success-text" />Recovered</div>
               <p>Strategy: {strategy}</p>
               <p>Pages recovered: {pagesRecovered}</p>
               <button onClick={handleDownload} className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-action-primary px-3 py-1.5 text-xs font-semibold text-action-primary-text hover:opacity-90">

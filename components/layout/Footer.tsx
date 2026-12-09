@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/BrandLogo";
-import { SITE_CONFIG } from "@/lib/site-config";
 import { POPULAR_TOOLS } from "@/lib/tools-data";
 
 export function Footer() {
@@ -11,7 +10,7 @@ export function Footer() {
   ];
   return <footer className="border-t border-border bg-surface-subtle pb-[env(safe-area-inset-bottom)]">
     <div className="mx-auto grid max-w-[1216px] grid-cols-2 gap-6 px-4 py-8 sm:grid-cols-4 sm:px-6">
-      <div className="col-span-2 sm:col-span-1"><BrandLogo/><p className="mt-2 text-xs text-muted-foreground">© {new Date().getFullYear()} EditMyPDF</p><a className="inline-flex min-h-11 items-center text-sm hover:underline" href={SITE_CONFIG.githubUrl}>GitHub</a></div>
+      <div className="col-span-2 sm:col-span-1"><BrandLogo/><p className="mt-2 text-xs text-muted-foreground">© {new Date().getFullYear()} EditMyPDF</p></div>
       {groups.map(group => <nav key={group.title} aria-label={group.title + " footer links"}>
         <h2 className="mb-1 text-sm font-semibold">{group.title}</h2>
         {group.links.map(([href,name]) => <Link key={href} href={href} prefetch={false} className="flex min-h-11 items-center text-sm text-muted-foreground hover:text-primary">{name}</Link>)}

@@ -113,7 +113,7 @@ export default function ScanToPdfPage() {
 
         <DropZone accept="image/png,image/jpeg,image/webp" multiple disabled={isProcessing} maxSizeBytes={32 * 1048576}
           title="Choose or drop document photos" subtitle="JPG, PNG or WebP" onFilesSelected={addPhotos} />
-        {stream && <div className="rounded-xl border border-border bg-black/5 overflow-hidden">
+        {stream && <div className="rounded-xl border border-border bg-muted overflow-hidden">
           <video ref={videoRef} autoPlay playsInline muted className="w-full max-h-80 object-contain bg-black" />
         </div>}
 

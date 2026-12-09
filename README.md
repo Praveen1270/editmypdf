@@ -13,6 +13,12 @@
 
 Core PDF operations run on the device. Optional translation, AI, speech and peer sharing have separate network requirements. The browser can store an active document and local business records. The architecture report describes these boundaries and the existing analytics integrations. [Architecture](docs/architecture.md).
 
+## Interface languages
+
+The interface uses a previously saved language preference or the visitor's first supported browser language. Shared translations live in `lib/i18n/core.json`, with additional catalogs in `lib/i18n/catalogs`. The app falls back to English for unsupported languages and unlisted copy. Arabic and Urdu use right-to-left layout.
+
+To generate additional tool and page translations, set `GOOGLE_TRANSLATION_API_KEY` for a project with Cloud Translation Basic enabled, then run `npm run i18n:build` before deploying. Run `npm run i18n:build -- es` to generate a single locale, or pass `--list` to inspect the source copy without contacting a service. Review generated catalogs before deploying. Only app source strings are sent during generation. The runtime loads the resulting JSON alongside the site assets.
+
 ## Selected PDF tools
 
 | Tool | Route | Capabilities |

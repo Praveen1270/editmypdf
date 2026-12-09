@@ -119,7 +119,7 @@ export function ResultCard({
             <FileText className="h-5 w-5 shrink-0 text-primary" />
           )}
           <div className="overflow-hidden">
-            <p className="truncate text-xs sm:text-sm font-semibold text-foreground">
+            <p translate="no" className="truncate text-xs sm:text-sm font-semibold text-foreground">
               {getSanitizedFilename()}
             </p>
             {filesize !== undefined && (
@@ -158,6 +158,7 @@ export function ResultCard({
         </label>
         <div className="relative">
           <input
+            translate="no"
             id="output-file-name"
             type="text"
             value={userFilename}

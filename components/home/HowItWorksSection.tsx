@@ -49,7 +49,7 @@ export function HowItWorksSection() {
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-secondary border border-border text-foreground">
                   <Icon className="h-5 w-5 text-foreground stroke-[2]" />
                 </div>
-                <span className="font-mono text-2xl font-black text-zinc-300 dark:text-zinc-700">
+                <span className="font-mono text-2xl font-black text-muted-foreground">
                   {s.step}
                 </span>
               </div>

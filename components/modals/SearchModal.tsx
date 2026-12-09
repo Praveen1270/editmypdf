@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { PDF_TOOLS, type ToolItem, getSidebarCategoryLabel } from "@/lib/tools-data";
 import { getToolIcon } from "@/lib/tool-icons";
 import { toolCapability } from "@/lib/tool-capabilities";
+import { UiMessages } from "@/components/i18n/UiMessages";
+import { matchesToolQuery } from "@/lib/tool-directory";
+import { translateLabel } from "@/lib/i18n/messages";
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -19,6 +22,7 @@ export function SearchModal({ isOpen, onClose, initialQuery = "" }: SearchModalP
   const [query, setQuery] = useState(initialQuery);
   const [index, setIndex] = useState(0);
   const router = useRouter();
+  const messages = useContext(UiMessages);
 
   useEffect(() => {
     if (!isOpen) { dialog.current?.close(); return; }
@@ -32,13 +36,13 @@ export function SearchModal({ isOpen, onClose, initialQuery = "" }: SearchModalP
   }, [isOpen, index]);
 
   const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = isOpen ? PDF_TOOLS.filter(tool => {
-    const search = [tool.name, tool.shortDesc, tool.description, getSidebarCategoryLabel(tool.sidebarCategory), ...tool.supportedFileTypes, ...tool.keywords].join(" ").toLowerCase();
-    return terms.every(term => search.includes(term));
-  }) : [];
+  const matches = isOpen ? PDF_TOOLS.filter(tool => matchesToolQuery(tool, getSidebarCategoryLabel(tool.sidebarCategory), terms, messages)) : [];
   if (terms.length) {
     const phrase = terms.join(" ");
-    const rank = (tool: ToolItem) => tool.name.toLowerCase() === phrase ? 0 : tool.name.toLowerCase().startsWith(phrase) ? 1 : 2;
+    const rank = (tool: ToolItem) => {
+      const names = [tool.name, translateLabel(messages, tool.name)].map(name => name.toLowerCase());
+      return names.includes(phrase) ? 0 : names.some(name => name.startsWith(phrase)) ? 1 : 2;
+    };
     matches.sort((left, right) => rank(left) - rank(right));
   }
   function choose(tool: ToolItem) {

@@ -249,7 +249,7 @@ export default function AutoRedactPiiPage() {
                 ))}
               </div>
 
-              <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
+              <div className="flex items-start gap-2 rounded-xl border border-chart-1/30 bg-chart-1/10 p-3 text-xs text-warning-text">
                 <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>
                   Selected text runs are blacked out. All pages are saved as images, including pages without redactions.

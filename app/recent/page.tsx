@@ -154,7 +154,7 @@ export default function RecentFilesPage() {
                   <div className="flex items-center gap-2 shrink-0 ml-4">
                     <Link
                       href={toolHref}
-                      className="inline-flex items-center gap-1 rounded-lg bg-surface-subtle border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent hover:text-white hover:border-accent transition"
+                      className="inline-flex items-center gap-1 rounded-lg bg-surface-subtle border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-accent hover:text-accent-foreground hover:border-accent transition"
                     >
                       <span>Open tool</span>
                       <ArrowRight className="h-3 w-3" />
@@ -190,7 +190,7 @@ export default function RecentFilesPage() {
             <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-white shadow-paper hover:bg-accent-hover transition"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-paper hover:bg-primary-hover transition"
               >
                 <span>Go to Document Workspace</span>
                 <ArrowRight className="h-3 w-3" />

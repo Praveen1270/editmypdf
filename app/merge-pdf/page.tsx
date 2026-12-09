@@ -217,7 +217,7 @@ export default function MergePdfPage() {
                       {idx + 1}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-foreground">{file.name}</p>
+                        <p translate="no" className="truncate text-xs font-semibold text-foreground">{file.name}</p>
                       <p className="text-[11px] text-muted-foreground">
                         {formatFileSize(file.size)} · {file.pageCount} {file.pageCount === 1 ? "page" : "pages"}
                         {file.firstPageLabel ? ` · ${file.firstPageLabel} pt` : ""}

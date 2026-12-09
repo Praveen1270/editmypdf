@@ -15,7 +15,6 @@ name: ${SITE_CONFIG.name}
 url: ${SITE_CONFIG.url}
 description: ${SITE_CONFIG.description}
 contact: ${SITE_CONFIG.contactEmail}
-repository: ${SITE_CONFIG.githubUrl}
 
 [permissions]
 allowed: summarise

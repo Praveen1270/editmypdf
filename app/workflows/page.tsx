@@ -260,7 +260,7 @@ function WorkflowsContent() {
         <div className="space-y-6">
           {/* Preset Selector Tabs */}
           <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-black dark:text-white mb-3">
+            <div className="text-xs font-bold uppercase tracking-wider text-foreground mb-3">
               Select an Automated Pipeline Preset:
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -279,12 +279,12 @@ function WorkflowsContent() {
                     }}
                     className={`flex flex-col text-left p-4 rounded-2xl border transition-all duration-150 ${
                       isSelected
-                        ? "border-black dark:border-white bg-zinc-50 dark:bg-zinc-900 shadow-xs ring-1 ring-black dark:ring-white"
-                        : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 hover:border-black/40 dark:hover:border-white/40"
+                        ? "border-primary bg-muted shadow-xs ring-1 ring-ring"
+                        : "border-border bg-card hover:border-primary/40"
                     }`}
                   >
                     <div className="flex items-center justify-between mb-3">
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-black dark:text-white">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-secondary border border-border text-foreground">
                         <Icon className="h-4 w-4 stroke-[2]" />
                       </div>
                       {isSelected && (
@@ -293,10 +293,10 @@ function WorkflowsContent() {
                         </span>
                       )}
                     </div>
-                    <div className="font-bold text-sm text-black dark:text-white">
+                    <div className="font-bold text-sm text-foreground">
                       {preset.title}
                     </div>
-                    <p className="mt-1 text-xs text-[#52504e] dark:text-[#d6d3d1] line-clamp-2 leading-relaxed">
+                    <p className="mt-1 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
                       {preset.shortDesc}
                     </p>
                   </button>
@@ -305,42 +305,42 @@ function WorkflowsContent() {
             </div>
           </div>
 
-          <p className="mt-4 text-sm text-[#52504e] dark:text-[#d6d3d1] leading-relaxed">
+          <p className="mt-4 text-sm text-muted-foreground leading-relaxed">
             {currentPresetDef.description}
           </p>
 
           {/* Workflow Pipeline Sequence Overview */}
-          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-4">
-            <div className="text-xs font-bold uppercase tracking-wider text-black dark:text-white mb-2">
+          <div className="rounded-2xl border border-border bg-muted p-4">
+            <div className="text-xs font-bold uppercase tracking-wider text-foreground mb-2">
               Pipeline Steps for {currentPresetDef.title}:
             </div>
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-xs font-medium text-black dark:text-white">
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-3 py-1.5">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-xs font-medium text-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-card border border-border px-3 py-1.5">
                 {currentPresetDef.step1}
               </span>
-              <ArrowRight className="hidden sm:block h-3.5 w-3.5 text-zinc-400" />
-              <span className="inline-flex items-center gap-1.5 rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 px-3 py-1.5">
+              <ArrowRight className="hidden sm:block h-3.5 w-3.5 text-muted-foreground" />
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-card border border-border px-3 py-1.5">
                 {currentPresetDef.step2}
               </span>
             </div>
           </div>
 
           {/* Pipeline Options based on preset */}
-          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-black dark:text-white">
+          <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-foreground">
               <Settings2 className="h-4 w-4" />
               <span>Pipeline Configuration</span>
             </div>
 
             {activePreset === "merge-compress" && (
               <div>
-                <label htmlFor="compressionPreset" className="block text-xs font-semibold text-black dark:text-white mb-1">
+                <label htmlFor="compressionPreset" className="block text-xs font-semibold text-foreground mb-1">
                   Compression Mode:
                 </label>
                 <select id="compressionPreset"
                   value={compressionPreset}
                   onChange={(e) => setCompressionPreset(e.target.value as CompressionPreset)}
-                  className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-black dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-black"
+                  className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <option value="low">Lossless Structural & Object Streams (Fastest)</option>
                   <option value="recommended">Balanced 150 DPI Compression</option>
@@ -352,7 +352,7 @@ function WorkflowsContent() {
             {activePreset === "compress-protect" && (
               <div className="space-y-3">
                 <div>
-                  <label htmlFor="password" className="block text-xs font-semibold text-black dark:text-white mb-1">
+                  <label htmlFor="password" className="block text-xs font-semibold text-foreground mb-1">
                     AES-256 Encryption Password:
                   </label>
                   <input id="password"
@@ -360,7 +360,7 @@ function WorkflowsContent() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter document password"
-                    className="w-full sm:w-80 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs text-black dark:text-white placeholder:text-zinc-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-black"
+                    className="w-full sm:w-80 rounded-lg border border-border bg-card px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   />
                 </div>
               </div>
@@ -369,13 +369,13 @@ function WorkflowsContent() {
             {activePreset === "rotate-numbers" && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="rotationAngle" className="block text-xs font-semibold text-black dark:text-white mb-1">
+                  <label htmlFor="rotationAngle" className="block text-xs font-semibold text-foreground mb-1">
                     Rotation Angle:
                   </label>
                   <select id="rotationAngle"
                     value={rotationAngle}
                     onChange={(e) => setRotationAngle(Number(e.target.value))}
-                    className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-black dark:text-white focus:outline-none"
+                    className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground focus:outline-none"
                   >
                     <option value={90}>Rotate 90° Clockwise</option>
                     <option value={180}>Rotate 180° (Upside Down)</option>
@@ -383,13 +383,13 @@ function WorkflowsContent() {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="pageNumberPosition" className="block text-xs font-semibold text-black dark:text-white mb-1">
+                  <label htmlFor="pageNumberPosition" className="block text-xs font-semibold text-foreground mb-1">
                     Page Number Placement:
                   </label>
                   <select id="pageNumberPosition"
                     value={pageNumberPosition}
                     onChange={(e) => setPageNumberPosition(e.target.value as any)}
-                    className="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-3 py-1.5 text-xs font-medium text-black dark:text-white focus:outline-none"
+                    className="rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground focus:outline-none"
                   >
                     <option value="bottom-center">Bottom Center</option>
                     <option value="bottom-right">Bottom Right</option>
@@ -399,7 +399,7 @@ function WorkflowsContent() {
             )}
 
             {activePreset === "flatten-sanitize" && (
-              <p className="text-xs text-[#52504e] dark:text-[#d6d3d1]">
+              <p className="text-xs text-muted-foreground">
                 This pipeline flattens all AcroForms, text annotations, and comments into permanent vector content, then scrubs all author, creator, and producer metadata tags.
               </p>
             )}
@@ -425,29 +425,29 @@ function WorkflowsContent() {
 
             {/* Selected Files List */}
             {files.length > 0 && (
-              <div className="mt-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
-                <div className="text-xs font-bold uppercase tracking-wider text-black dark:text-white mb-3">
+              <div className="mt-4 rounded-2xl border border-border bg-card p-4">
+                <div className="text-xs font-bold uppercase tracking-wider text-foreground mb-3">
                   Selected Documents ({files.length}):
                 </div>
                 <div className="space-y-2">
                   {files.map((f, idx) => (
                     <div
                       key={idx}
-                      className="flex items-center justify-between p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 text-xs"
+                      className="flex items-center justify-between p-2.5 rounded-xl border border-border bg-muted text-xs"
                     >
                       <div className="flex items-center gap-2.5 truncate">
-                        <FileText className="h-4 w-4 text-black dark:text-white shrink-0" />
-                        <span className="font-semibold text-black dark:text-white truncate">
+                        <FileText className="h-4 w-4 text-foreground shrink-0" />
+                        <span className="font-semibold text-foreground truncate">
                           {f.name}
                         </span>
-                        <span className="text-[11px] text-zinc-500 shrink-0">
+                        <span className="text-[11px] text-muted-foreground shrink-0">
                           ({formatFileSize(f.size)})
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => removeFile(idx)}
-                        className="rounded p-1 text-zinc-400 hover:text-black dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-800 transition"
+                        className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-accent transition"
                       >
                         <X className="h-4 w-4" />
                       </button>
@@ -459,26 +459,26 @@ function WorkflowsContent() {
           </div>
 
           {errorMessage && (
-            <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-3.5 text-xs text-red-600 dark:text-red-400 font-medium">
+            <div className="rounded-xl border border-destructive/25 bg-destructive/10 p-3.5 text-xs text-error-text font-medium">
               {errorMessage}
             </div>
           )}
 
           {isProcessing && (
-            <div className="flex items-center justify-center gap-3 py-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-xs font-medium text-black dark:text-white">
+            <div className="flex items-center justify-center gap-3 py-6 rounded-2xl border border-border bg-muted text-xs font-medium text-foreground">
               <Loader2 className="h-5 w-5 animate-spin stroke-[2]" />
               <span>{currentStep || "Running multi-step pipeline in browser RAM..."}</span>
             </div>
           )}
 
           {/* Action Trigger */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-zinc-200 dark:border-zinc-800">
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-border">
             {files.length > 0 && (
               <button
                 type="button"
                 onClick={handleReset}
                 disabled={isProcessing}
-                className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-2 text-xs font-bold text-black dark:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
+                className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-bold text-foreground hover:bg-accent transition"
               >
                 Clear Files
               </button>

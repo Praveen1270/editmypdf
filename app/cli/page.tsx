@@ -26,7 +26,7 @@ export default function CliPage() {
       </header>
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">Run from a checkout</h2>
-        <p>Run these commands from the root of the <a className="text-primary underline" href={SITE_CONFIG.githubUrl}>EditMyPDF repository</a>.</p>
+        <p>Run these commands from the root of the EditMyPDF checkout.</p>
         <pre className="overflow-x-auto rounded-lg border border-border bg-surface-subtle p-4 text-sm"><code>{commands}</code></pre>
         <p className="text-sm leading-relaxed text-muted-foreground">
           The CLI uses <code>{SITE_CONFIG.url}</code> by default. Set <code>EDITMYPDF_API_URL</code> to your local origin

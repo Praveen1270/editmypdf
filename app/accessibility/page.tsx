@@ -88,17 +88,15 @@ export default function AccessibilityPage() {
               Reporting Accessibility Barriers
             </h2>
             <p className="text-xs text-text-secondary leading-relaxed">
-              We continually audit our user interfaces. If you encounter an accessibility hurdle, keyboard trap, or unreadable element while using any of our tools, you can report it directly on our project repository:
+              We continually audit our user interfaces. If you encounter an accessibility hurdle, keyboard trap, or unreadable element while using any of our tools, please email us.
             </p>
             <p className="text-xs text-text-primary font-medium">
-              Submit an issue at:{" "}
+              Email{" "}
               <a
-                href="https://github.com/Praveen1270/editmypdf/issues"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="mailto:founder@editmypdf.co.in?subject=EditMyPDF%20accessibility%20feedback"
                 className="text-text-primary hover:underline font-semibold"
               >
-                GitHub Issues Tracker
+                founder@editmypdf.co.in
               </a>
             </p>
           </section>

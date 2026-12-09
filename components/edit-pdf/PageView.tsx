@@ -475,7 +475,7 @@ export function PageView(props: PageViewProps) {
         }}
       >
         <canvas ref={canvasRef} className="absolute inset-0 block" />
-        {renderError && <p role="alert" className="absolute inset-x-2 top-2 z-30 rounded-lg bg-red-50 p-3 text-xs text-red-700">{renderError}</p>}
+        {renderError && <p role="alert" className="absolute inset-x-2 top-2 z-30 rounded-lg bg-destructive/10 p-3 text-xs text-error-text">{renderError}</p>}
         {rendering && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-surface-subtle/50">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />

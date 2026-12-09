@@ -129,7 +129,7 @@ export function DropZone({
                   {activeDocFile.pageCount} pages · {formatFileSize(activeDocFile.size)}
                 </span>
               </div>
-              <p className="text-xs sm:text-sm font-bold text-foreground truncate max-w-sm">
+              <p translate="no" className="text-xs sm:text-sm font-bold text-foreground truncate max-w-sm">
                 {activeDocFile.name}
               </p>
             </div>
@@ -184,7 +184,10 @@ export function DropZone({
         </div>
 
         <p role="status" className="mt-3 text-[11.5px] text-muted-foreground">
-          {reading ? "Reading selection…" : `Choose ${multiple ? "files" : "a file"} · ${Math.round(maxSizeBytes / 1048576)} MB per selection`}
+          {reading ? "Reading selection…" : <>
+            <span>{multiple ? "Choose files" : "Choose a file"}</span>
+            {" · "}{Math.round(maxSizeBytes / 1048576)}{" "}<span>MB per selection</span>
+          </>}
         </p>
       </div>
 

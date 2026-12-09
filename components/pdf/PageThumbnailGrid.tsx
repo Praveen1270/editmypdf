@@ -98,7 +98,7 @@ function ThumbnailItem({
             />
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center gap-1.5 p-4 text-zinc-400">
+          <div className="flex flex-col items-center justify-center gap-1.5 p-4 text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin text-foreground stroke-[2]" />
             <span className="text-[10px] font-mono font-medium text-muted-foreground">
               #{pageIndex + 1}
@@ -109,10 +109,10 @@ function ThumbnailItem({
         {selectable && (
           <button type="button" onClick={onToggleSelect} aria-pressed={isSelected} aria-label={`Select page ${pageIndex + 1}`} className="absolute inset-0 rounded-lg focus-visible:ring-2 focus-visible:ring-ring">
           <span
-            className={`absolute top-2 left-2 flex h-5 w-5 items-center justify-center rounded-full border text-white transition-colors ${
+            className={`absolute top-2 left-2 flex h-5 w-5 items-center justify-center rounded-full border transition-colors ${
               isSelected
                 ? "border-primary bg-primary text-primary-foreground"
-                : "border-input bg-white/90 dark:bg-zinc-900/90 text-transparent"
+                : "border-input bg-card/90 text-transparent"
             }`}
           >
             {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
@@ -138,7 +138,7 @@ function ThumbnailItem({
 
       <div className="mt-2 flex w-full items-center justify-between px-1 text-xs text-muted-foreground">
         <span className="font-semibold text-foreground">Page {pageIndex + 1}</span>
-        {rotation > 0 && <span className="font-mono text-[10px] text-zinc-500 font-bold">{rotation}°</span>}
+        {rotation > 0 && <span className="font-mono text-[10px] text-muted-foreground font-bold">{rotation}°</span>}
       </div>
     </div>
   );

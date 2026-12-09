@@ -94,14 +94,14 @@ export default function RedactionCheckerPage() {
               report.status === "clean"
                 ? "border-success/30 bg-success/10"
                 : report.status === "warning"
-                ? "border-amber-500/30 bg-amber-500/10"
+                ? "border-chart-1/30 bg-chart-1/10"
                 : "border-destructive/30 bg-destructive/10"
             }`}
           >
             {report.status === "clean" ? (
               <CheckCircle2 className="h-6 w-6 shrink-0 text-success" />
             ) : report.status === "warning" ? (
-              <AlertTriangle className="h-6 w-6 shrink-0 text-amber-600" />
+              <AlertTriangle className="h-6 w-6 shrink-0 text-warning-text" />
             ) : (
               <ShieldAlert className="h-6 w-6 shrink-0 text-destructive" />
             )}

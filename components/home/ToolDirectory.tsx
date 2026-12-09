@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+import { UiMessages } from "@/components/i18n/UiMessages";
 import { Search } from "lucide-react";
 import { PDF_TOOLS, SIDEBAR_CATEGORIES, type SidebarCategoryId } from "@/lib/tools-data";
 import { getToolDirectoryGroups } from "@/lib/tool-directory";
@@ -10,6 +11,7 @@ import styles from "./catalog.module.css";
 export function ToolDirectory() {
   const [category, setCategory] = useState<SidebarCategoryId | "all">("all");
   const [query, setQuery] = useState("");
+  const messages = useContext(UiMessages);
 
   useEffect(() => {
     const sync = () => {
@@ -30,7 +32,7 @@ export function ToolDirectory() {
     return () => { window.removeEventListener("hashchange", sync); window.removeEventListener("catalog-navigate", sync); };
   }, []);
 
-  const groups = getToolDirectoryGroups(query, category);
+  const groups = getToolDirectoryGroups(query, category, messages);
   const count = groups.reduce((total, group) => total + group.tools.length, 0);
 
   return <section id="tools" className={styles.directory} aria-labelledby="directory-title">

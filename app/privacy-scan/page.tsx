@@ -9,9 +9,9 @@ import { downloadBytes } from "@/lib/files/download";
 import { formatFileSize } from "@/lib/utils";
 
 const LEVEL_COLOR: Record<string, string> = {
-  high: "text-red-600 bg-red-50 border-red-200",
-  medium: "text-amber-600 bg-amber-50 border-amber-200",
-  low: "text-blue-600 bg-blue-50 border-blue-200",
+  high: "text-error-text bg-destructive/10 border-destructive/25",
+  medium: "text-warning-text bg-chart-1/10 border-chart-1/25",
+  low: "text-info-text bg-chart-2/10 border-chart-2/25",
 };
 
 export default function PrivacyScanPage() {
@@ -82,7 +82,7 @@ export default function PrivacyScanPage() {
           {scanned && (
             <div className="space-y-3">
               {findings.length === 0 ? (
-                <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-700">
+                <div className="flex items-center gap-2 rounded-xl border border-success/25 bg-success/10 p-4 text-sm text-success-text">
                   <CheckCircle2 className="h-5 w-5" /> No privacy risks found.
                 </div>
               ) : (

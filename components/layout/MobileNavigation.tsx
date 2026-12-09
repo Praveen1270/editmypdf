@@ -34,7 +34,7 @@ export function MobileNavigation({ isOpen, onClose, onOpenSearch }: MobileNaviga
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex flex-col bg-white/98 dark:bg-black/98 backdrop-blur-md lg:hidden animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex flex-col bg-background/98 backdrop-blur-md lg:hidden animate-in fade-in duration-150"
     >
       {/* Top Bar inside Drawer */}
       <div className="flex h-16 items-center justify-between border-b border-border px-4">
@@ -61,10 +61,10 @@ export function MobileNavigation({ isOpen, onClose, onOpenSearch }: MobileNaviga
             onClose();
             onOpenSearch();
           }}
-          className="flex w-full items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-sm text-zinc-600 dark:text-zinc-300 shadow-xs transition hover:border-primary hover:text-black dark:hover:text-white"
+          className="flex w-full items-center justify-between rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-xs transition hover:border-primary hover:text-foreground"
         >
           <span>Find a PDF tool...</span>
-          <kbd className="rounded border border-border bg-secondary px-2 py-0.5 font-mono text-[11px] text-zinc-700 dark:text-zinc-300">
+          <kbd className="rounded border border-border bg-secondary px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
             Search
           </kbd>
         </button>
@@ -164,23 +164,23 @@ export function MobileNavigation({ isOpen, onClose, onOpenSearch }: MobileNaviga
                   <button
                     type="button"
                     onClick={() => setExpandedCat(isExpanded ? null : cat.id)}
-                    className="flex w-full items-center justify-between p-3.5 text-left text-xs font-bold text-foreground hover:bg-zinc-50 dark:hover:bg-zinc-800 transition"
+                    className="flex w-full items-center justify-between p-3.5 text-left text-xs font-bold text-foreground hover:bg-accent transition"
                   >
                     <span>{cat.name} ({tools.length})</span>
                     <ChevronDown className={`h-4 w-4 text-foreground stroke-[2.5] transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`} />
                   </button>
 
                   {isExpanded && (
-                    <div className="px-3 pb-3 space-y-1 border-t border-zinc-100 dark:border-zinc-800 pt-2 bg-muted">
+                    <div className="px-3 pb-3 space-y-1 border-t border-border pt-2 bg-muted">
                       {tools.map((tool) => (
                         <Link
                           key={tool.id}
                           href={tool.href}
                           onClick={onClose}
-                          className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-zinc-800 dark:text-zinc-200 hover:text-black dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-800 transition font-medium"
+                          className="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs text-foreground hover:bg-accent transition font-medium"
                         >
                           <span>{tool.name}</span>
-                          <ArrowRight className="h-3 w-3 text-zinc-400 dark:text-zinc-500" />
+                          <ArrowRight className="h-3 w-3 text-muted-foreground" />
                         </Link>
                       ))}
                     </div>

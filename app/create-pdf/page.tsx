@@ -64,7 +64,7 @@ export default function CreatePdfPage() {
           </select>
         </div>
 
-        <div className="rounded-xl border border-border bg-white p-4 min-h-[400px]">
+        <div className="rounded-xl border border-border bg-card p-4 min-h-[400px]">
           <EditorContent editor={editor} className="prose prose-sm max-w-none" />
         </div>
 

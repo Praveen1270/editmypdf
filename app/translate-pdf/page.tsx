@@ -24,21 +24,7 @@ import { downloadBytes } from "@/lib/files/download";
 import { formatFileSize } from "@/lib/utils";
 import { txtToPdf } from "@/lib/pdf/txt-to-pdf";
 import { translateText } from "@/lib/ai/translate";
-
-const LANGUAGES = [
-  { code: "en", name: "English" },
-  { code: "es", name: "Spanish (Español)" },
-  { code: "fr", name: "French (Français)" },
-  { code: "de", name: "German (Deutsch)" },
-  { code: "it", name: "Italian (Italiano)" },
-  { code: "pt", name: "Portuguese (Português)" },
-  { code: "hi", name: "Hindi (हिन्दी)" },
-  { code: "zh", name: "Chinese (中文)" },
-  { code: "ja", name: "Japanese (日本語)" },
-  { code: "ar", name: "Arabic (العربية)" },
-  { code: "ru", name: "Russian (Русский)" },
-  { code: "nl", name: "Dutch (Nederlands)" },
-];
+import { DOCUMENT_LANGUAGES as LANGUAGES } from "@/lib/languages";
 
 export default function TranslatePdfPage() {
   const [file, setFile] = useState<{
@@ -90,9 +76,6 @@ export default function TranslatePdfPage() {
       const totalPages = doc.numPages;
 
       const results: Array<{ pageNum: number; sourceText: string; translatedText: string }> = [];
-      const tgtObj = LANGUAGES.find((l) => l.code === targetLang);
-      const tgtName = tgtObj?.name || targetLang;
-
       for (let p = 1; p <= totalPages; p++) {
         setProgressMsg(`Translating page ${p} of ${totalPages}…`);
         const page = await doc.getPage(p);
@@ -268,6 +251,7 @@ export default function TranslatePdfPage() {
               </div>
               <textarea
                 readOnly
+                dir="auto"
                 value={pageResults[activePageIndex].sourceText}
                 className="w-full h-96 rounded-xl border border-border bg-surface-subtle p-3.5 text-xs text-foreground font-mono focus:outline-none resize-none"
               />
@@ -287,6 +271,7 @@ export default function TranslatePdfPage() {
               </div>
               <textarea
                 readOnly
+                dir="auto"
                 value={pageResults[activePageIndex].translatedText}
                 className="w-full h-96 rounded-xl border border-border bg-surface p-3.5 text-xs text-foreground font-mono focus:outline-none resize-none shadow-inner"
               />
@@ -330,35 +315,39 @@ export default function TranslatePdfPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                <label htmlFor="translation-source" className="block text-xs font-medium text-muted-foreground mb-1">
                   Source Language
                 </label>
                 <select
+                  id="translation-source"
+                  disabled={isProcessing}
                   value={sourceLang}
                   onChange={(e) => setSourceLang(e.target.value)}
                   className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   <option value="auto">Auto-detect (Gemini key required)</option>
                   {LANGUAGES.map((l) => (
-                    <option key={l.code} value={l.code}>
-                      {l.name}
+                    <option key={l.code} value={l.code} translate="no">
+                      {l.name === l.nativeName ? l.name : `${l.name} (${l.nativeName})`}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                <label htmlFor="translation-target" className="block text-xs font-medium text-muted-foreground mb-1">
                   Target Language
                 </label>
                 <select
+                  id="translation-target"
+                  disabled={isProcessing}
                   value={targetLang}
                   onChange={(e) => setTargetLang(e.target.value)}
                   className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground focus:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   {LANGUAGES.map((l) => (
-                    <option key={l.code} value={l.code}>
-                      {l.name}
+                    <option key={l.code} value={l.code} translate="no">
+                      {l.name === l.nativeName ? l.name : `${l.name} (${l.nativeName})`}
                     </option>
                   ))}
                 </select>

@@ -49,15 +49,13 @@ export default function ContactPage() {
                 Issue Reporting & Feature Requests
               </h2>
               <p className="text-xs text-muted-foreground mt-1">
-                EditMyPDF is an open-source client-side utility platform. All technical issues, browser compatibility errors, and tool suggestions are tracked publicly.
+                EditMyPDF is an open-source client-side utility platform. Email us about technical issues, browser compatibility errors, or tool suggestions.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <a
-                href="https://github.com/Praveen1270/editmypdf/issues"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="mailto:founder@editmypdf.co.in?subject=EditMyPDF%20bug%20report"
                 className="group flex flex-col justify-between rounded-xl border border-border bg-surface-subtle/50 p-4 transition hover:border-foreground/40 hover:bg-surface"
               >
                 <div>
@@ -71,18 +69,16 @@ export default function ContactPage() {
                     Report a Bug
                   </h3>
                   <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                    Found an issue with a PDF tool, formatting discrepancy, or layout glitch? Open a ticket on GitHub.
+                    Found an issue with a PDF tool, formatting discrepancy, or layout glitch? Send us the details by email.
                   </p>
                 </div>
                 <span className="mt-4 text-xs font-semibold text-foreground flex items-center gap-1 group-hover:underline">
-                  Submit Issue <span aria-hidden="true">&rarr;</span>
+                  Email a Bug Report <span aria-hidden="true">&rarr;</span>
                 </span>
               </a>
 
               <a
-                href="https://github.com/Praveen1270/editmypdf/issues"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="mailto:founder@editmypdf.co.in?subject=EditMyPDF%20feature%20request"
                 className="group flex flex-col justify-between rounded-xl border border-border bg-surface-subtle/50 p-4 transition hover:border-foreground/40 hover:bg-surface"
               >
                 <div>
@@ -100,7 +96,7 @@ export default function ContactPage() {
                   </p>
                 </div>
                 <span className="mt-4 text-xs font-semibold text-foreground flex items-center gap-1 group-hover:underline">
-                  Propose Idea <span aria-hidden="true">&rarr;</span>
+                  Email a Feature Request <span aria-hidden="true">&rarr;</span>
                 </span>
               </a>
             </div>
