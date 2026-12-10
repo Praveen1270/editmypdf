@@ -91,6 +91,19 @@ export default function ILovePdfAlternativesPage() {
         </p>
       </section>
 
+      <section className="mt-10 space-y-4" aria-labelledby="merge-check">
+        <h2 id="merge-check" className="text-2xl font-bold">A five-page merge test</h2>
+        <p>
+          We generated a two-page PDF and a three-page PDF with sample text. On December 10, 2026,
+          EditMyPDF’s automated merge check returned one five-page PDF. A separate test through
+          PDFgear’s browser tool also returned a five-page download.
+        </p>
+        <p className="text-sm text-text-secondary">
+          This test checked page count. The table uses published plan and feature details for
+          file handling, free limits, and the other workflows.
+        </p>
+      </section>
+
       <section className="mt-10 space-y-4" aria-labelledby="switching">
         <h2 id="switching" className="text-2xl font-bold">What to check before switching</h2>
         <ul className="list-disc space-y-2 pl-6">
