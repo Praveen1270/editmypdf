@@ -22,6 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/accessibility` },
     { url: `${baseUrl}/mcp` },
     { url: `${baseUrl}/cli` },
+    { url: `${baseUrl}/ilovepdf-alternatives` },
   ];
 
   // All PDF tools (exclude workflow preset URLs, which are query variants of /workflows)
