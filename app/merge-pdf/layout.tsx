@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { generateToolMetadataById } from "@/lib/seo";
 import { ToolJsonLd } from "@/components/seo/JsonLd";
+import { PdfAlternativesLink } from "@/components/seo/PdfAlternativesLink";
 
 export const metadata: Metadata = generateToolMetadataById("merge");
 
@@ -9,6 +10,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <>
       <ToolJsonLd toolId="merge" />
       {children}
+      <PdfAlternativesLink />
     </>
   );
 }
