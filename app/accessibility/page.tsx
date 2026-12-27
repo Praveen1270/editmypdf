@@ -1,3 +1,4 @@
+import { PDF_TOOLS } from "@/lib/tools-data";
 import { Eye, CheckCircle2 } from "lucide-react";
 import { generatePageMetadata } from "@/lib/seo";
 
@@ -31,7 +32,7 @@ export default function AccessibilityPage() {
               Conformance Standards (WCAG 2.2 AA)
             </h2>
             <p className="text-text-secondary">
-              EditMyPDF conforms with the Web Content Accessibility Guidelines (WCAG) 2.2 Level AA. We prioritize clean semantic markup, high-contrast typography, and intuitive keyboard navigation across all 73 primary PDF utilities.
+              EditMyPDF conforms with the Web Content Accessibility Guidelines (WCAG) 2.2 Level AA. We prioritize clean semantic markup, high-contrast typography, and intuitive keyboard navigation across all {PDF_TOOLS.length} PDF tools.
             </p>
           </section>
 

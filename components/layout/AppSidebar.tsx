@@ -15,7 +15,7 @@ import {
   X,
 } from "lucide-react";
 import {
-  MAIN_PDF_TOOLS,
+  PDF_TOOLS,
   SIDEBAR_CATEGORIES,
   SidebarCategoryId,
   getSidebarCategoryCounts,
@@ -43,7 +43,7 @@ export function AppSidebar({
   const counts = getSidebarCategoryCounts();
 
   useEffect(() => {
-    const activeTool = MAIN_PDF_TOOLS.find((t) => t.href === pathname);
+    const activeTool = PDF_TOOLS.find((t) => t.href === pathname);
     if (activeTool) {
       setExpanded((prev) => ({ ...prev, [activeTool.sidebarCategory]: true }));
     }

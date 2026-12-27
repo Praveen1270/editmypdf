@@ -1,6 +1,6 @@
 import { Cpu, Terminal } from "lucide-react";
 import Link from "next/link";
-import { MAIN_PDF_TOOLS } from "@/lib/tools-data";
+import { PDF_TOOLS } from "@/lib/tools-data";
 import { generatePageMetadata } from "@/lib/seo";
 
 export const metadata = generatePageMetadata({
@@ -141,7 +141,7 @@ export default function HowItWorksPage() {
               href="/#tools"
               className="inline-flex items-center justify-center rounded-lg bg-action-primary px-6 py-2.5 text-xs font-semibold text-action-primary-text shadow-sm hover:opacity-90 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
             >
-              Explore All {MAIN_PDF_TOOLS.length} PDF Tools
+              Explore All {PDF_TOOLS.length} PDF Tools
             </Link>
           </div>
         </div>

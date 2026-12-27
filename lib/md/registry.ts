@@ -42,7 +42,6 @@ export function normalizePath(rawPath: string): string {
 function renderHomePage(): RenderedPage {
   const toolsByCategory: Record<string, ToolItem[]> = {};
   for (const tool of PDF_TOOLS) {
-    if (tool.href.includes("?")) continue; // skip query variants
     const cat = tool.categoryName || "Other Tools";
     if (!toolsByCategory[cat]) toolsByCategory[cat] = [];
     toolsByCategory[cat].push(tool);
@@ -55,7 +54,7 @@ ${PROCESSING_NOTICE}
 ## Key Principles
 - **100% Client-Side Processing**: Document rendering, merging, splitting, OCR, and compression execute inside your browser thread or Web Worker.
 - **Storage**: ${STORAGE_NOTICE}
-- **No Account or Subscription Required**: All 73 tools are completely free to use without signing up.
+- **No Account or Subscription Required**: All ${PDF_TOOLS.length} tools are completely free to use without signing up.
 - **Offline Capable**: Works offline after initial loading as a Progressive Web App (PWA).
 
 ## PDF Utility Catalog by Category
@@ -466,7 +465,7 @@ export function listMarkdownRoutes(): MarkdownRouteMeta[] {
       url: toAbsoluteUrl("/"),
       mdUrl: toAbsoluteUrl("/index.md"),
       title: "Home",
-      description: "Overview of EditMyPDF and complete directory of 73 browser-based PDF utilities.",
+      description: `Overview of EditMyPDF and complete directory of ${PDF_TOOLS.length} browser-based PDF utilities.`,
       category: "core",
       inLlmsFull: true,
     },

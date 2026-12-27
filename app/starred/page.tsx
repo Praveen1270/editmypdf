@@ -83,7 +83,7 @@ export default function StarredToolsPage() {
             href="/"
             className="mt-5 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground"
           >
-            Explore 73 PDF tools
+            Explore {PDF_TOOLS.length} PDF tools
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>

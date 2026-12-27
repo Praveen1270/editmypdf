@@ -1809,13 +1809,13 @@ export function getSidebarCategoryLabel(categoryId: SidebarCategoryId): string {
 }
 
 export function getToolsBySidebarCategory(categoryId: SidebarCategoryId): ToolItem[] {
-  return MAIN_PDF_TOOLS.filter((t) => t.sidebarCategory === categoryId);
+  return PDF_TOOLS.filter((t) => t.sidebarCategory === categoryId);
 }
 
 export function getSidebarCategoryCounts(): Record<SidebarCategoryId, number> {
   const counts: Partial<Record<SidebarCategoryId, number>> = {};
   for (const cat of SIDEBAR_CATEGORIES) {
-    counts[cat.id] = MAIN_PDF_TOOLS.filter((t) => t.sidebarCategory === cat.id).length;
+    counts[cat.id] = getToolsBySidebarCategory(cat.id).length;
   }
   return counts as Record<SidebarCategoryId, number>;
 }

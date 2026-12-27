@@ -1,4 +1,4 @@
-import { MAIN_PDF_TOOLS } from "@/lib/tools-data";
+import { PDF_TOOLS } from "@/lib/tools-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FileText, Shield, ArrowRight, Zap } from "lucide-react";
@@ -25,7 +25,7 @@ export default function AboutPage() {
             About EditMyPDF
           </h1>
           <p className="mt-3 text-base text-text-secondary">
-            EditMyPDF offers {MAIN_PDF_TOOLS.length} primary tools. Core PDF operations run on your device. Optional connected features identify the service they use.
+            EditMyPDF offers {PDF_TOOLS.length} tools. Core PDF operations run on your device. Optional connected features identify the service they use.
           </p>
           <div className="mt-4">
             <PrivacyBadge />
@@ -108,7 +108,7 @@ export default function AboutPage() {
                 href="/#tools"
                 className="inline-flex items-center gap-1.5 rounded-lg bg-action-primary px-5 py-2.5 text-xs font-semibold text-action-primary-text transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
-                <span>Explore All {MAIN_PDF_TOOLS.length} Tools</span>
+                <span>Explore All {PDF_TOOLS.length} Tools</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
