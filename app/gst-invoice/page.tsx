@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Receipt, Plus, Trash2, Download, Save, RefreshCw, Loader2 } from "lucide-react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Eye, Plus, Trash2, Download, Save, Loader2 } from "lucide-react";
+import { PdfOutputViewer } from "@/components/pdf/PdfOutputViewer";
 import { ToolPageLayout } from "@/components/tools/ToolPageLayout";
-import { generateInvoicePdf, SellerProfile, BuyerInfo, InvoiceData } from "@/lib/business/invoice";
+import { generateInvoicePdf, SellerProfile, BuyerInfo, InvoiceData, GeneratedInvoice } from "@/lib/business/invoice";
 import { dbPut, dbGetAll, dbDelete, uid } from "@/lib/business/storage";
 import { validateGstin, stateName } from "@/lib/business/tax";
 import { downloadBytes } from "@/lib/files/download";
@@ -25,6 +26,28 @@ export default function GstInvoicePage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [history, setHistory] = useState<any[]>([]);
   const [gstinInfo, setGstinInfo] = useState("");
+  const draft = useMemo<InvoiceData>(() => ({
+    id: "",
+    number: invoiceNo,
+    date,
+    seller: { ...seller, state: seller.state || "27" },
+    buyer: { ...buyer, state: buyer.state || seller.state },
+    items,
+    notes,
+    reverseCharge,
+    shippingAddress: shipping || undefined,
+  }), [invoiceNo, date, seller, buyer, items, notes, reverseCharge, shipping]);
+  const [preview, setPreview] = useState<{ draft: InvoiceData; pdf: GeneratedInvoice } | null>(null);
+  const currentPdf = preview?.draft === draft ? preview.pdf : null;
+  const actions = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (!window.location.hash) window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
+
+  useEffect(() => {
+    if (currentPdf) actions.current?.scrollIntoView({ block: "start" });
+  }, [currentPdf, preview]);
 
   useEffect(() => { dbGetAll("invoices").then(setHistory); }, []);
 
@@ -46,25 +69,16 @@ export default function GstInvoicePage() {
     setItems((i) => i.map((it, k) => (k === idx ? { ...it, [key]: val } : it)));
   };
 
-  const handleGenerate = async () => {
+  const handleGenerate = async (download: boolean) => {
     if (!seller.name || !buyer.name || items.length === 0) { setErrorMessage("Seller, buyer and at least one item are required."); return; }
     setIsProcessing(true);
     setErrorMessage(null);
     try {
-      const inv: InvoiceData = {
-        id: uid(),
-        number: invoiceNo,
-        date,
-        seller: { ...seller, state: seller.state || "27" },
-        buyer: { ...buyer, state: buyer.state || seller.state },
-        items,
-        notes,
-        reverseCharge,
-        shippingAddress: shipping || undefined,
-      };
-      const { bytes } = await generateInvoicePdf(inv);
-      downloadBytes(bytes, `${invoiceNo}.pdf`, "application/pdf");
-      await dbPut("invoices", { ...inv, savedAt: Date.now() });
+      const pdf = currentPdf ?? await generateInvoicePdf(draft);
+      setPreview({ draft, pdf });
+      if (!download) return;
+      downloadBytes(pdf.bytes, `${invoiceNo}.pdf`, "application/pdf");
+      await dbPut("invoices", { ...draft, id: uid(), savedAt: Date.now() });
       setHistory(await dbGetAll("invoices"));
     } catch (err: any) {
       setErrorMessage(`Failed: ${err?.message || "Unknown error"}`);
@@ -92,7 +106,6 @@ export default function GstInvoicePage() {
   return (
     <ToolPageLayout toolId="gst-invoice" toolName="GST Invoice Generator" description="Create GST-compliant tax invoices with CGST/SGST or IGST and download a PDF with no watermark.">
       <div className="space-y-8">
-        {errorMessage && <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">{errorMessage}</div>}
 
         {/* Seller */}
         <section className="space-y-3">
@@ -168,15 +181,30 @@ export default function GstInvoicePage() {
           <textarea aria-label="Notes" placeholder="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} className="w-full rounded-lg border border-border bg-surface-base px-3 py-1.5 text-xs" />
         </section>
 
-        <div className="flex gap-2">
+        {errorMessage && <div role="alert" className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">{errorMessage}</div>}
+        <div ref={actions} className="flex flex-wrap gap-2">
+          <button type="button" disabled={isProcessing} onClick={() => handleGenerate(false)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-4 py-2 text-sm font-semibold hover:bg-surface-subtle disabled:opacity-50">
+            <Eye className="h-4 w-4" /> Preview invoice
+          </button>
           {isProcessing ? (
             <div className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /><span className="text-xs">Generating…</span></div>
           ) : (
-            <button onClick={handleGenerate} className="inline-flex items-center gap-1.5 rounded-lg bg-action-primary px-4 py-2 text-sm font-semibold text-action-primary-text hover:opacity-90">
+            <button onClick={() => handleGenerate(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-action-primary px-4 py-2 text-sm font-semibold text-action-primary-text hover:opacity-90">
               <Download className="h-4 w-4" /> Generate & Download Invoice
             </button>
           )}
         </div>
+
+        {currentPdf && (
+          <section aria-labelledby="invoice-preview" className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <h2 id="invoice-preview" className="font-bold">Invoice preview</h2>
+              <span>Grand total ₹{currentPdf.totals.grandTotal.toFixed(2)}</span>
+            </div>
+            <PdfOutputViewer pdfBytes={currentPdf.bytes} />
+          </section>
+        )}
 
         {/* History */}
         <section className="space-y-3">

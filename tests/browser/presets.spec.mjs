@@ -127,14 +127,35 @@ test("scan exports selected photos with camera disabled", async ({ page }) => {
   expect(doc.getPage(0).node.Resources().lookup(PDFName.of("XObject")).keys().length).toBe(1);
 });
 
-test("invoice exports the entered parties, the total and a local history record", async ({ page }) => {
-  await page.goto("/gst-invoice");
+test("invoice opens at the top, previews edits and only saves on download", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  await page.getByRole("button", { name: "Business", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.locator('article a[href="/gst-invoice"]').click();
+  await expect(page.getByRole("heading", { level: 1, name: "GST Invoice Generator" })).toBeInViewport();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   for (const [field, value] of [
     ["Business name", "Fixture Seller"], ["Buyer name", "Fixture Buyer"], ["Invoice number", "INV-TEST-401"],
     ["State code (e.g. 27)", "27"], ["State code", "27"], ["Description", "Fixture Pencils"],
     ["Qty", "2"], ["Rate", "100"], ["GST%", "18"],
   ]) await page.getByPlaceholder(field, { exact: true }).fill(value);
+  await page.getByRole("button", { name: "Preview invoice" }).click();
+  const preview = page.getByRole("region", { name: "Invoice preview" });
+  await expect(preview.locator("canvas")).toBeInViewport();
+  await expect.poll(() => preview.locator("canvas").evaluate(canvas => {
+    const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+    return pixels.some((value, i) => i % 4 === 0 && value < 180 && pixels[i + 3] === 255);
+  })).toBe(true);
+  await expect(preview).toContainText("236.00");
+  await expect(page.getByRole("heading", { name: "Saved Invoices (0)" })).toBeVisible();
+  await page.getByPlaceholder("Rate", { exact: true }).fill("150");
+  await expect(preview).toHaveCount(0);
+  await page.getByRole("button", { name: "Preview invoice" }).click();
+  await expect(preview).toContainText("354.00");
+  await page.getByPlaceholder("Rate", { exact: true }).fill("100");
   const doc = await PDFDocument.load(await download(page, /generate & download invoice/i));
+  await expect(preview.locator("canvas")).toBeVisible();
   const text = doc.getPages().map(p => {
     const hex = Array.from(contentOperators(p).matchAll(/<([a-f0-9]+)>\s*Tj/gi), match => Buffer.from(match[1], "hex").toString("latin1"));
     return hex.join(" ");
