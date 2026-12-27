@@ -121,13 +121,19 @@ function WorkflowsContent() {
   const currentPresetDef = PRESETS.find((p) => p.id === activePreset)!;
 
   const handleFilesSelected = (selected: File[]) => {
-    setFiles(selected);
+    const nextFiles = currentPresetDef.requiresMultipleFiles ? [...files, ...selected] : selected;
+    if (nextFiles.reduce((total, file) => total + file.size, 0) > 150 * 1048576) {
+      setErrorMessage("The combined files exceed the 150 MB local limit.");
+      return;
+    }
+    setFiles(nextFiles);
     setResultBytes(null);
     setErrorMessage(null);
   };
 
   const removeFile = (idx: number) => {
     setFiles((prev) => prev.filter((_, i) => i !== idx));
+    setErrorMessage(null);
   };
 
   const handleRunWorkflow = async () => {
@@ -409,7 +415,9 @@ function WorkflowsContent() {
           <div>
             <DropZone
               accept=".pdf"
-              multiple={currentPresetDef.requiresMultipleFiles || activePreset === "merge-compress"}
+              key={activePreset}
+              disabled={isProcessing}
+              multiple={currentPresetDef.requiresMultipleFiles}
               title={
                 currentPresetDef.requiresMultipleFiles
                   ? "Drop PDFs to Merge & Process"
@@ -417,7 +425,7 @@ function WorkflowsContent() {
               }
               subtitle={
                 currentPresetDef.requiresMultipleFiles
-                  ? "Select two or more PDF documents"
+                  ? "Choose at least two PDFs together or add them one at a time"
                   : "Select PDF document to process through pipeline"
               }
               onFilesSelected={handleFilesSelected}
@@ -447,6 +455,8 @@ function WorkflowsContent() {
                       <button
                         type="button"
                         onClick={() => removeFile(idx)}
+                        disabled={isProcessing}
+                        aria-label={`Remove ${f.name}`}
                         className="rounded p-1 text-muted-foreground hover:text-foreground hover:bg-accent transition"
                       >
                         <X className="h-4 w-4" />

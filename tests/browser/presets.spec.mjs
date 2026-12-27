@@ -19,6 +19,21 @@ function contentOperators(page) {
   return streams.map(ref => Buffer.from(decodePDFRawStream(page.doc.context.lookup(ref)).decode()).toString("latin1")).join("\n");
 }
 
+test("Merge & Compress card keeps PDFs added one at a time in order", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('article a[href="/workflows?preset=merge-compress"]').first().click();
+  const picker = page.locator('input[type=file]').first();
+  const run = page.getByRole("button", { name: /^run merge & compress workflow$/i });
+  await picker.setInputFiles(pdfFile("first.pdf", await pages([311, 411])));
+  await expect(page.getByText("first.pdf", { exact: true }).first()).toBeVisible();
+  await expect(run).toBeDisabled();
+  await picker.setInputFiles(pdfFile("second.pdf", await pages([511])));
+  await expect(run).toBeEnabled();
+  await run.click();
+  const doc = await PDFDocument.load(await download(page));
+  expect(doc.getPages().map(p => p.getWidth())).toEqual([311, 411, 511]);
+});
+
 for (const preset of ["merge-compress", "compress-protect", "rotate-numbers", "flatten-sanitize"]) {
   test(`workflow output: ${preset}`, async ({ page }) => {
     await page.goto("/workflows?preset=" + preset);
