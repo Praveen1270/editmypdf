@@ -2,4 +2,4 @@ export const PROCESSING_NOTICE = "Merge, split, editing, OCR and password tools 
 
 export const STORAGE_NOTICE = "The browser stores preferences, favorites and recent tool visits. Opening a PDF for reuse across tools can save a copy in IndexedDB. Business tools can save items and sales locally. Clearing this site's data in browser settings removes these records and cached application assets.";
 
-export const ANALYTICS_NOTICE = "EditMyPDF uses Microsoft Clarity for usage analytics and Vercel Analytics on Vercel deployments. Clarity can use cookies. Application content is marked for masking. Hosting services receive ordinary page and asset requests.";
+export const ANALYTICS_NOTICE = "EditMyPDF uses Microsoft Clarity for usage analytics and Vercel Analytics on Vercel deployments. When you download an edited, merged or compressed PDF, we count the export by tool and referral category. This event excludes filenames and document contents. Clarity can use cookies. Application content is marked for masking. Hosting services receive ordinary page and asset requests.";

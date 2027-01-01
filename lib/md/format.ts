@@ -1,3 +1,4 @@
+import { pageDates } from "@/lib/page-dates";
 import { SITE_CONFIG } from "@/lib/site-config";
 
 export interface MarkdownPageData {
@@ -37,7 +38,7 @@ export function formatList(items: string[], ordered = false): string {
 
 export function buildMarkdownPage(data: MarkdownPageData): string {
   const canonicalUrl = toAbsoluteUrl(data.canonicalPath);
-  const updatedDate = data.lastUpdated || "2026-10-26";
+  const updatedDate = data.lastUpdated ?? pageDates[data.canonicalPath] ?? "Unknown";
 
   const parts: string[] = [];
 

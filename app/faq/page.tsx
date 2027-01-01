@@ -7,7 +7,7 @@ import { SITE_FAQ } from "@/lib/site-faq";
 
 export default function FaqPage() {
   const [search, setSearch] = useState("");
-  const [openQuestion, setOpenQuestion] = useState<string | null>(SITE_FAQ[0].q);
+  const [openQuestion, setOpenQuestion] = useState<string | null>(SITE_FAQ.find(item => item.id === "free-limits")?.q ?? null);
 
   const filteredFaqs = SITE_FAQ.filter(
     (item) =>
@@ -53,12 +53,14 @@ export default function FaqPage() {
             </div>
           ) : (
             filteredFaqs.map((item, idx) => {
+              const limits = item.id === "free-limits";
               const isOpen = openQuestion === item.q;
               const answerId = `faq-answer-${idx}`;
               return (
                 <div
                   key={item.q}
-                  className="rounded-xl border border-border bg-surface-base shadow-sm overflow-hidden transition"
+                  id={item.id}
+                  className="scroll-mt-24 rounded-xl border border-border bg-surface-base shadow-sm overflow-hidden transition"
                 >
                   <button
                     type="button"
@@ -77,6 +79,12 @@ export default function FaqPage() {
 
                   <div id={answerId} hidden={!isOpen} className="border-t border-border bg-surface-raised/40 px-5 py-4 text-xs text-text-secondary leading-relaxed">
                     {item.a}
+                    {limits && <p className="mt-3 flex flex-wrap gap-4 underline">
+                      <Link href="/edit-pdf">Edit text</Link>
+                      <Link href="/merge-pdf">Merge files</Link>
+                      <Link href="/compress-pdf">Compress a PDF</Link>
+                      <Link href="/security">Connected feature exceptions</Link>
+                    </p>}
                   </div>
                 </div>
               );

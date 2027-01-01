@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const routes = listMarkdownRoutes();
 
-  const coreRoutes = routes.filter((r) => r.category === "core" || r.category === "informational");
+  const coreRoutes = routes.filter((r) => r.inLlmsFull && (r.category === "core" || r.category === "informational"));
   const toolRoutes = routes.filter((r) => r.category === "tool");
   const legalRoutes = routes.filter((r) => r.category === "legal");
 
@@ -21,13 +21,18 @@ export async function GET() {
     `## Core pages`,
     ...coreRoutes.map((r) => `- [${r.title}](${r.mdUrl}): ${r.description}`),
     ``,
+    `- [Free tools and limits](${SITE_CONFIG.url}/faq#free-limits): Editing, merging and compression limits.`,
+    ``,
+    `## Guides (available separately)`,
+    ...routes.filter(r => !r.inLlmsFull).map(r => `- [${r.title}](${r.mdUrl})`),
+    ``,
     `## PDF Tools`,
     ...toolRoutes.slice(0, 50).map((r) => `- [${r.title}](${r.mdUrl}): ${r.description}`),
   ];
 
   if (toolRoutes.length > 50) {
     lines.push(
-      `- [All ${toolRoutes.length} Tools](${SITE_CONFIG.url}/api/md/_catalog): Complete list of all PDF manipulation tools.`
+      `- [All ${toolRoutes.length} Tools](${SITE_CONFIG.url}/api/md/_catalog): All tool routes. The homepage also lists workflow presets.`
     );
   }
 
@@ -38,7 +43,7 @@ export async function GET() {
     `- [MCP discovery](${SITE_CONFIG.url}/.well-known/mcp.json): Endpoint and available tool schemas`,
     `- [OpenAPI](${OPENAPI_URL}): Public REST paths and response schemas`,
     `- [Catalog CLI](${CLI_URL}): Terminal commands for the public catalog`,
-    `- [Full content](${SITE_CONFIG.url}/llms-full.txt): Every page concatenated into a single fetchable file`,
+    `- [Full content](${SITE_CONFIG.url}/llms-full.txt): Core pages, tools and policies in one file. Guides are linked separately above.`,
     `- [Markdown catalog](${SITE_CONFIG.url}/api/md/_catalog): JSON and markdown registry of all routes`,
     `- [Sitemap](${SITE_CONFIG.url}/sitemap.xml): Machine-readable XML sitemap of HTML pages`,
     `- [AI usage policy](${SITE_CONFIG.url}/ai.txt): Policy and licensing terms for AI crawlers and agents`,

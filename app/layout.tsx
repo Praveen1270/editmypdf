@@ -7,6 +7,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { PwaProvider } from "@/components/pwa/PwaProvider";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
+import { ExportAttribution } from "@/components/ExportAttribution";
 import { Analytics } from "@vercel/analytics/react";
 import Script from "next/script";
 import { SITE_CONFIG } from "@/lib/site-config";
@@ -94,7 +95,7 @@ export default function RootLayout({
             <AppShell>{children}</AppShell>
           </PwaProvider>
         </ThemeProvider>
-        {process.env.VERCEL === "1" && <Analytics />}
+        {process.env.VERCEL === "1" && <><Analytics /><ExportAttribution /></>}
         <Script
           id="microsoft-clarity"
           strategy="afterInteractive"

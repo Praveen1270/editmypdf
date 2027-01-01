@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   // Permanent redirects for consolidated/removed routes
   async redirects() {
     return [
+      { source: "/pricing", destination: "/faq#free-limits", permanent: true },
       { source: "/edit-pdf-text", destination: "/edit-pdf", permanent: true },
       { source: "/privacy", destination: "/privacy-policy", permanent: true },
       { source: "/jpg-to-pdf", destination: "/images-to-pdf", permanent: true },

@@ -1,3 +1,5 @@
+import { examples } from "@/lib/pdf-examples";
+import { alternatives, comparisonTitle } from "@/lib/pdf-alternatives";
 import { getGuide, guideEntries } from "@/lib/guides";
 import { SITE_FAQ } from "@/lib/site-faq";
 import { ANALYTICS_NOTICE, PROCESSING_NOTICE, STORAGE_NOTICE } from "@/lib/privacy-copy";
@@ -7,6 +9,9 @@ import { getRelatedTools } from "@/lib/related-tools";
 import { TOOL_CONTENT } from "@/lib/tool-content";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { buildMarkdownPage, formatList, formatTable, toAbsoluteUrl } from "./format";
+
+const presets = PDF_TOOLS.filter(t => t.href.includes("?preset=")).length;
+export const directorySummary = `${PDF_TOOLS.length - presets} tools and ${presets} workflow presets`;
 
 export interface MarkdownRouteMeta {
   path: string; // e.g. "/" or "/compress-pdf"
@@ -54,7 +59,7 @@ ${PROCESSING_NOTICE}
 ## Key Principles
 - **100% Client-Side Processing**: Document rendering, merging, splitting, OCR, and compression execute inside your browser thread or Web Worker.
 - **Storage**: ${STORAGE_NOTICE}
-- **No Account or Subscription Required**: All ${PDF_TOOLS.length} tools are completely free to use without signing up.
+- **No Account or Subscription Required**: The directory includes ${directorySummary}. Core tools are free without registration. [View free limits](${toAbsoluteUrl("/faq#free-limits")}).
 - **Offline Capable**: Works offline after initial loading as a Progressive Web App (PWA).
 
 ## PDF Utility Catalog by Category
@@ -95,7 +100,7 @@ ${PROCESSING_NOTICE}
 
 function renderAboutPage(): RenderedPage {
   const content = `## Our Mission
-EditMyPDF was created to provide a fast, trustworthy, and private alternative to conventional PDF utility websites. Most commercial PDF websites require uploading sensitive documents—such as tax returns, contracts, invoices, and medical records—to remote servers where they may be stored, indexed, or analyzed.
+EditMyPDF lets you edit, merge and compress documents in your browser without sending them to a processing server.
 
 ${PROCESSING_NOTICE}
 
@@ -114,7 +119,7 @@ Use the local tools for confidential files. Review the processing notice before 
     markdown: buildMarkdownPage({
       title: "About EditMyPDF — Privacy-First PDF Tools",
       description:
-        "Learn about EditMyPDF: an open, privacy-first PDF utility suite designed with minimal design and zero cloud dependencies.",
+        "EditMyPDF is an independent project built in India. Core PDF tools run locally and optional connected features use external services.",
       canonicalPath: "/about",
       content,
       related: [
@@ -131,7 +136,9 @@ function renderHowItWorksPage(): RenderedPage {
 
 Traditional online PDF tools operate on a client-server paradigm: you upload your PDF to their server, a remote backend worker parses and modifies the file, and you download the result from their cloud.
 
-EditMyPDF utilizes a **local execution model**:
+${PROCESSING_NOTICE}
+
+The following steps describe the core browser tools.
 
 1. **File Selection**: When you drop a file into EditMyPDF, the browser opens an \`ArrayBuffer\` or \`Blob\` in browser memory. No network transfer occurs.
 2. **Local Processing**:
@@ -139,14 +146,14 @@ EditMyPDF utilizes a **local execution model**:
    - Conversions (such as Excel to PDF, Images to PDF, Markdown to PDF) occur directly within browser memory using client-side parsing libraries.
    - Text extraction and OCR run locally using in-browser WebAssembly engines.
 3. **Instant Download**: The modified bytes are packaged into a downloadable \`Blob\` and saved directly to your local file system via browser download APIs.
-4. **Memory Cleanup**: As soon as you navigate away or refresh, the memory buffers are cleared by the browser's garbage collector.
+4. **Local storage**: ${STORAGE_NOTICE}
 `;
 
   return {
     markdown: buildMarkdownPage({
       title: "How EditMyPDF Works — Local In-Browser Processing",
       description:
-        "Understand how EditMyPDF manipulates PDF documents directly within your browser without sending bytes to external servers.",
+        "Core PDF tools run on your device. Optional AI, translation and sharing features can send content elsewhere.",
       canonicalPath: "/how-it-works",
       content,
       related: [
@@ -239,7 +246,7 @@ ${ANALYTICS_NOTICE}`;
   return {
     markdown: buildMarkdownPage({
       title: "Privacy Policy — EditMyPDF",
-      description: "Official privacy policy detailing zero server file uploads, no tracking of document contents, and local data handling.",
+      description: "How core tools handle files, what connected services receive and how analytics work.",
       canonicalPath: "/privacy-policy",
       content,
       related: [
@@ -253,7 +260,6 @@ ${ANALYTICS_NOTICE}`;
 
 function renderTermsPage(): RenderedPage {
   const content = `## Terms of Service
-Last updated: 2026-10-26
 
 By accessing and using EditMyPDF ("the Service"), you agree to the following terms:
 
@@ -272,6 +278,7 @@ In no event shall the authors or copyright holders of EditMyPDF be liable for an
       title: "Terms of Service — EditMyPDF",
       description: "Terms and conditions governing the use of EditMyPDF's free client-side PDF utilities.",
       canonicalPath: "/terms",
+      lastUpdated: "2026-10-26",
       content,
       related: [
         { title: "Privacy Policy", href: "/privacy-policy" },
@@ -383,6 +390,14 @@ function renderToolPage(tool: ToolItem): RenderedPage {
     }
   }
 
+  const example = examples[tool.id as keyof typeof examples];
+  if (example) {
+    content += `## ${example.title}\n\n${formatList([...example.steps], true)}\n\n`;
+    for (const [label, file] of example.files) {
+      content += `- [${label}](${toAbsoluteUrl("/examples/" + file + ".pdf")})\n`;
+    }
+    content += "\n";
+  }
   const capability = toolCapability(tool.id);
   content += `## Processing\n${capability?.detail || "This tool processes documents in your browser."}\n`;
 
@@ -420,6 +435,19 @@ export function renderRoute(rawPath: string): RenderedPage | null {
   switch (path) {
     case "/":
       return renderHomePage();
+    case "/ilovepdf-alternatives":
+      return {
+        canonical: toAbsoluteUrl(path),
+        markdown: buildMarkdownPage({
+          title: comparisonTitle, canonicalPath: path,
+          description: "Compare free access, local processing and limits for six PDF tools.",
+          content: formatTable(["Tool", "Best for", "Processing", "Access"], alternatives.map(a =>
+            [`[${a.name}](${toAbsoluteUrl(a.url)})`, a.use, a.processing, a.access])),
+          related: ["edit-pdf","merge-pdf","compress-pdf"].map(slug => ({
+            title: slug.replace("-pdf", " PDF example"), href: "/" + slug + "#worked-example",
+          })),
+        }),
+      };
     case "/about":
       return renderAboutPage();
     case "/how-it-works":
@@ -461,11 +489,19 @@ export function renderRoute(rawPath: string): RenderedPage | null {
 export function listMarkdownRoutes(): MarkdownRouteMeta[] {
   const coreRoutes: MarkdownRouteMeta[] = [
     {
+      path: "/ilovepdf-alternatives",
+      url: toAbsoluteUrl("/ilovepdf-alternatives"),
+      mdUrl: toAbsoluteUrl("/ilovepdf-alternatives.md"),
+      title: comparisonTitle,
+      description: "Compare free limits, local processing and editing features.",
+      category: "informational", inLlmsFull: true,
+    },
+    {
       path: "/",
       url: toAbsoluteUrl("/"),
       mdUrl: toAbsoluteUrl("/index.md"),
       title: "Home",
-      description: `Overview of EditMyPDF and complete directory of ${PDF_TOOLS.length} browser-based PDF utilities.`,
+      description: `EditMyPDF directory with ${directorySummary}.`,
       category: "core",
       inLlmsFull: true,
     },
@@ -483,7 +519,7 @@ export function listMarkdownRoutes(): MarkdownRouteMeta[] {
       url: toAbsoluteUrl("/how-it-works"),
       mdUrl: toAbsoluteUrl("/how-it-works.md"),
       title: "How It Works",
-      description: "Technical explanation of browser memory processing, WebAssembly runtimes, and zero-upload mechanics.",
+      description: "Local processing for core tools and exceptions for connected features.",
       category: "informational",
       inLlmsFull: true,
     },
@@ -492,7 +528,7 @@ export function listMarkdownRoutes(): MarkdownRouteMeta[] {
       url: toAbsoluteUrl("/security"),
       mdUrl: toAbsoluteUrl("/security.md"),
       title: "Security & Privacy Model",
-      description: "Technical safeguards, AES-256 encryption, zero data retention, and browser sandboxing.",
+      description: "Local document protection, browser storage and connected service boundaries.",
       category: "informational",
       inLlmsFull: true,
     },

@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { renderRoute, normalizePath, listMarkdownRoutes } from "@/lib/md/registry";
+import { renderRoute, normalizePath, listMarkdownRoutes, directorySummary } from "@/lib/md/registry";
 import {
   createMarkdownResponse,
   createMarkdown404,
   createMarkdownOptionsResponse,
 } from "@/lib/md/http";
+import { pageDates } from "@/lib/page-dates";
 import { SITE_CONFIG } from "@/lib/site-config";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ function handleCatalog(request: NextRequest) {
       `# Markdown Catalog for ${SITE_CONFIG.name}`,
       `> Directory of all ${routes.length} available machine-readable markdown endpoints.`,
       `\nCanonical: ${SITE_CONFIG.url}/api/md/_catalog`,
-      `Last updated: 2026-11-27\n`,
+      `Directory: ${directorySummary}\n`,
       `| Title | HTML URL | Markdown URL | Category |`,
       `| --- | --- | --- | --- |`,
       ...routes.map((r) => `| ${r.title} | ${r.url} | ${r.mdUrl} | ${r.category} |`),
@@ -35,6 +36,7 @@ function handleCatalog(request: NextRequest) {
       site: SITE_CONFIG.name,
       description: SITE_CONFIG.description,
       totalRoutes: routes.length,
+      directorySummary,
       routes,
     },
     {
@@ -63,9 +65,10 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     return createMarkdown404(normalized);
   }
 
+  const modified = rendered.modified ?? pageDates[normalized];
   return createMarkdownResponse(rendered.markdown, rendered.canonical, {
     isNegotiated,
-    lastModified: new Date(rendered.modified ?? "2026-11-27T00:00:00Z"),
+    lastModified: modified ? new Date(modified) : undefined,
   });
 }
 
@@ -89,10 +92,11 @@ export async function HEAD(request: NextRequest, { params }: RouteParams) {
     return createMarkdown404(normalized, true);
   }
 
+  const modified = rendered.modified ?? pageDates[normalized];
   return createMarkdownResponse(rendered.markdown, rendered.canonical, {
     isNegotiated,
     isHead: true,
-    lastModified: new Date(rendered.modified ?? "2026-11-27T00:00:00Z"),
+    lastModified: modified ? new Date(modified) : undefined,
   });
 }
 

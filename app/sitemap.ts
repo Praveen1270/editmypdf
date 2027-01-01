@@ -2,6 +2,7 @@ import { MetadataRoute } from "next";
 import { PDF_TOOLS } from "@/lib/tools-data";
 import { SITE_CONFIG } from "@/lib/site-config";
 
+import { pageDates } from "@/lib/page-dates";
 import { guideEntries } from "@/lib/guides";
 
 export default function sitemap(): MetadataRoute.Sitemap {
@@ -22,6 +23,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/accessibility` },
     { url: `${baseUrl}/mcp` },
     { url: `${baseUrl}/cli` },
+    { url: `${baseUrl}/ilovepdf-alternatives` },
   ];
 
   // All PDF tools (exclude workflow preset URLs, which are query variants of /workflows)
@@ -29,5 +31,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${baseUrl}${tool.href}`,
   }));
 
-  return [...staticRoutes, ...toolRoutes, ...guideEntries().map(g => ({ url: baseUrl + g.path, lastModified: new Date(g.date) }))];
+  const pages = [...staticRoutes, ...toolRoutes].map(page => {
+    const date = pageDates[new URL(page.url).pathname];
+    return date ? { ...page, lastModified: new Date(date) } : page;
+  });
+  return [...pages, ...guideEntries().map(g => ({ url: baseUrl + g.path, lastModified: new Date(g.date) }))];
 }

@@ -8,8 +8,9 @@ export const SITE_FAQ = [
     a: "Open your browser’s Network panel and run a core tool such as Merge PDF with a sample file. Check the requests for a document upload. Page assets and usage analytics can still generate network traffic.",
   },
   {
+    id: "free-limits",
     q: "What are the file size limits?",
-    a: "Edit PDF accepts files up to 50 MB, and Merge PDF accepts up to 150 MB across selected files. Other tools may have their own limits. The browser and your available memory also affect what your device can process.",
+    a: "Edit PDF accepts up to 50 MB. Merge PDF accepts 150 MB combined, so a 100 MB batch fits if you have enough memory. Compress PDF accepts 150 MB per selection. A 500 KB target is not guaranteed. All three run locally for free without an account. The editor adds no watermark.",
   },
   {
     q: "Which browsers are supported?",
@@ -21,7 +22,7 @@ export const SITE_FAQ = [
   },
   {
     q: "How does local PDF compression work?",
-    a: "Compress PDF can optimize the file structure and recompress embedded images. Scans with large images often have more room to shrink than PDFs that mostly contain text. Compare file sizes and check scan readability before sharing.",
+    a: "Low optimizes the file structure. Balanced and Maximum turn pages into images, which removes selectable text and interactive fields. Scans with large images often have more room to shrink than PDFs that mostly contain text. Compare file sizes and check scan readability before sharing.",
   },
   {
     q: "What encryption standard does Protect PDF use?",

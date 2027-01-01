@@ -7,6 +7,7 @@ import { DropZone } from "@/components/tools/DropZone";
 import { ResultCard } from "@/components/tools/ResultCard";
 import type { MergeSourceFile } from "@/lib/pdf/merge";
 import { runPageJob } from "@/lib/pdf/page-job";
+import { trackExport } from "@/lib/export-analytics";
 import { downloadBytes } from "@/lib/files/download";
 import { formatFileSize } from "@/lib/utils";
 
@@ -123,6 +124,7 @@ export default function MergePdfPage() {
   const handleDownload = (customFilename?: string) => {
     if (resultBytes) {
       downloadBytes(resultBytes, customFilename || outputFilename || "merged.pdf");
+      trackExport("merge");
     }
   };
 
@@ -149,7 +151,7 @@ export default function MergePdfPage() {
           accept=".pdf"
           multiple={true}
           title="Drop your PDF files here"
-          subtitle="or browse to select multiple files"
+          subtitle="Select multiple PDFs up to 150 MB combined"
           onFilesSelected={handleFilesSelected}
         />
         {errorMessage && <p role="alert" className="mt-3 text-sm text-destructive">{errorMessage}</p>}
@@ -262,7 +264,7 @@ export default function MergePdfPage() {
               multiple={true}
               disabled={isProcessing}
               title="Add more PDFs"
-              subtitle="drop more files here to append"
+              subtitle="Add files up to 150 MB combined"
               onFilesSelected={handleFilesSelected}
             />
 

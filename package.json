@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "tsx tests/aeo-registry.mts && next build",
+    "test:aeo": "tsx tests/aeo-registry.mts && tsx tests/aeo-cv.mjs && node tests/aeo-browser.mjs",
     "start": "next start",
     "test": "npx tsx tests/verify-tools.mjs",
     "test:regressions": "npx tsx tests/verify-regressions.mjs",

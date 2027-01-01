@@ -9,7 +9,7 @@ const questions = [
 
 export function FaqSection() {
   return <section className="mt-12 grid gap-6 border-t border-border pt-8 sm:grid-cols-[1fr_2fr]">
-    <div><h2 className="text-2xl font-semibold tracking-tight">Frequently asked questions</h2><Link href="/faq" className="inline-flex min-h-11 items-center text-sm font-medium text-primary">View all questions →</Link></div>
+    <div><h2 className="text-2xl font-semibold tracking-tight">Frequently asked questions</h2><Link href="/faq" className="inline-flex min-h-11 items-center text-sm font-medium text-primary">View all questions →</Link><Link className="block text-sm underline" href="/faq#free-limits">Free tools and file limits</Link></div>
     <div>{questions.map(([question,answer]) => <details className="border-b border-border" key={question}>
       <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium">{question}</summary><p className="pb-4 text-sm leading-relaxed text-muted-foreground">{answer}</p>
     </details>)}</div>

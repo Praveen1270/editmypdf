@@ -79,7 +79,6 @@ export function createMarkdown404(attemptedPath: string, isHead = false): Respon
 > The requested markdown document could not be found.
 
 Canonical: ${canonicalUrl}
-Last updated: 2026-11-27
 
 The route \`${attemptedPath}\` is not a registered public route on ${SITE_CONFIG.name}, or has been moved.
 

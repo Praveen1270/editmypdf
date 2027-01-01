@@ -416,21 +416,21 @@ const _RAW_PDF_TOOLS: ToolDefinition[] = [
     keywords: ["compress", "shrink", "reduce", "optimize", "smaller", "downsize"],
     steps: [
       { title: "Choose a PDF", desc: "Select the scan, report or other PDF you need to send or upload." },
-      { title: "Set a level or target", desc: "Start with Recommended for a balance of size and image quality. If a form or portal has an upload cap, enter that limit under Target file size." },
+      { title: "Set a level or target", desc: "Choose Low to preserve text or Balanced for scans. If a form or portal has an upload cap, enter that limit under Target file size." },
       { title: "Check the result and download", desc: "Compare the original and compressed sizes. Check that the result meets your limit and that small text in scans is readable." },
     ],
     features: [
-      "Low, Recommended, and High compression presets",
+      "Low, Balanced and Maximum compression presets",
       "Target-size mode tries the available presets against your size limit",
       "Before-and-after file size comparison",
       "Lossless structural object stream optimization",
-      "Downsamples oversized embedded raster imagery when needed",
+      "Balanced and Maximum turn pages into images, removing selectable text, links and interactive fields",
     ],
     limitations: [
       "Text-heavy or already optimized PDFs may see little reduction. Stronger compression can make scanned images less sharp.",
     ],
     faq: [
-      { q: "How does local compression work?", a: "It cleans redundant PDF objects and compresses embedded raster graphics using client-side canvas re-encoding." },
+      { q: "How does local compression work?", a: "Low optimizes the PDF structure. Balanced and Maximum render pages as JPEG images. Target mode tries these settings in order and stops when the result fits." },
       { q: "Can I compress a PDF to 500 KB?", a: "Some files can reach 500 KB, depending on their images and how much they are already compressed. Select Target file size and choose 500 KB. The tool tries its compression presets and returns the smallest result it found if the file stays above your target." },
     ],
   },
@@ -995,6 +995,7 @@ const _RAW_PDF_TOOLS: ToolDefinition[] = [
     ],
     limitations: [
       "Scanned (image-only) pages have no editable text; you can still add text, whiteout and sign.",
+      "A corrected word can still appear in extracted text alongside the original. Use redaction for sensitive data.",
       "Edits keep the document font when available. Individual characters missing from it use a fallback.",
       "Very large files (~100 pages) render pages lazily; initial text indexing takes a few seconds.",
     ],

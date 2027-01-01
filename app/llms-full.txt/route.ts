@@ -21,13 +21,13 @@ export async function GET() {
     return a.path.localeCompare(b.path);
   });
 
-  const parts: string[] = [
+  const sections: string[] = [];
+  const header = [
     `# ${SITE_CONFIG.name} - Full Content`,
     `> ${SITE_CONFIG.description}`,
-    `Generated: 2026-11-27`,
+    `Generated: ${new Date().toISOString()}`,
     `Source: ${SITE_CONFIG.url}`,
     `Contact: ${SITE_CONFIG.contactEmail}`,
-    `Total Documents: ${sortedRoutes.length}`,
   ];
 
   for (const route of sortedRoutes) {
@@ -35,10 +35,10 @@ export async function GET() {
     const rendered = renderRoute(route.path);
     if (!rendered) continue;
 
-    parts.push(`\n---\n<!-- source: ${route.url} -->\n${rendered.markdown.trim()}`);
+    sections.push(`\n---\n<!-- source: ${route.url} -->\n${rendered.markdown.trim()}`);
   }
 
-  const fullText = parts.join("\n") + "\n";
+  const fullText = [...header, `Total Documents: ${sections.length}`, ...sections].join("\n") + "\n";
 
   if (fullText.length > 500000) {
     console.warn(

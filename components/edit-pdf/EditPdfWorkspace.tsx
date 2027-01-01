@@ -47,6 +47,7 @@ import { SignatureModal, type SavedSignature } from "./SignatureModal";
 import { FindReplaceModal } from "./FindReplaceModal";
 import { applyFindReplace } from "@/lib/pdf/edit-pdf/find-replace";
 import { ResultCard } from "@/components/tools/ResultCard";
+import { trackExport } from "@/lib/export-analytics";
 import { downloadBytes } from "@/lib/files/download";
 import { formatFileSize } from "@/lib/utils";
 import { getActiveDocument, loadPersistedActiveDocument, setActiveDocument } from "@/lib/active-document";
@@ -1551,6 +1552,7 @@ export function EditPdfWorkspace(props?: { onStageChange?: (stage: Stage) => voi
       const base = fileName.replace(/\.pdf$/i, "") || "document";
       const finalName = `${base}-edited.pdf`;
       downloadBytes(out, finalName, "application/pdf");
+      trackExport("edit");
       pushToast("success", "PDF changes applied and downloaded successfully.");
       setDoneName(finalName);
       setDoneBytes(out);

@@ -7,6 +7,7 @@ import { DropZone } from "@/components/tools/DropZone";
 import { ResultCard } from "@/components/tools/ResultCard";
 import { compressPDF, CompressionPreset, CompressResult } from "@/lib/pdf/compress";
 import { getPdfInfo } from "@/lib/pdf/pdf-loader";
+import { trackExport } from "@/lib/export-analytics";
 import { downloadBytes } from "@/lib/files/download";
 import { formatFileSize } from "@/lib/utils";
 
@@ -80,12 +81,17 @@ export default function CompressPdfPage() {
           if (attempt.compressedSize <= targetBytes) {
             best = {
               ...attempt,
-              notes: `${attempt.notes} Matched under target size (${targetKb} KB) using ${candidate} profile.`,
+              notes: `${attempt.notes} Met target size (${targetKb} KB) using ${candidate === "recommended" ? "Balanced" : candidate === "high" ? "Maximum" : "Low"}.`,
             };
             break;
           }
         }
-        if (best && !controller.signal.aborted) setResult(best);
+        if (best && !controller.signal.aborted) {
+          setResult(best.compressedSize <= targetBytes ? best : {
+            ...best,
+            notes: `Still above ${targetKb} KB. This is the smallest result. ${best.notes}`,
+          });
+        }
       }
     } catch (err: any) {
       if (!controller.signal.aborted) setErrorMessage(err?.message || "Failed to compress PDF.");
@@ -105,6 +111,7 @@ export default function CompressPdfPage() {
   const handleDownload = (customFilename?: string) => {
     if (result) {
       downloadBytes(result.bytes, customFilename || (file ? `compressed-${file.name}` : "compressed.pdf"));
+      trackExport("compress");
     }
   };
 
@@ -206,13 +213,13 @@ export default function CompressPdfPage() {
                       id: "recommended",
                       title: "Balanced",
                       badge: "Popular",
-                      desc: "Recommended size reduction (150 DPI, 75% JPEG).",
+                      desc: "Turns pages into images (108 DPI, 75% JPEG).",
                     },
                     {
                       id: "high",
                       title: "Maximum",
                       badge: "Smallest",
-                      desc: "Smallest footprint for scans (100 DPI, 55% JPEG).",
+                      desc: "Turns pages into images (72 DPI, 55% JPEG).",
                     },
                   ] as const
                 ).map((item) => {
@@ -290,7 +297,7 @@ export default function CompressPdfPage() {
             <div className="flex items-start gap-2 rounded-xl border border-border bg-surface-subtle/40 p-3 text-[11px] text-muted-foreground">
               <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
               <span>
-                Everything compresses directly on your device. Documents that are already stream-optimized may see smaller reductions.
+                Low preserves selectable text. Balanced and Maximum flatten pages into images, losing text selection, links and form fields. Target mode can use these settings. Keep the original.
               </span>
             </div>
 
